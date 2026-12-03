@@ -1,7 +1,7 @@
 # Music Universe Development Workflow
 
 > Status: active engineering process
-> Last updated: 2026-10-05
+> Last updated: 2026-10-19
 
 This workflow keeps implementation aligned with the product direction while
 allowing small, reversible experiments.
@@ -74,6 +74,20 @@ all analysis APIs
 Keep a task small enough to review and revert. Separate behavior changes,
 mechanical refactors, asset additions, and infrastructure work unless they are
 inseparable for the accepted outcome.
+
+### Whole-experience design gate
+
+For a new authored world or a full experience redesign, use
+[`music-world-experience-authoring.md`](music-world-experience-authoring.md).
+Prepare the music brief, setting/story, scene sequence, spatial route, and scene
+cards (conditions, player input, feedback, state, missed/early/late behavior,
+audio lifecycle and accessibility) before expanding production assets/mechanics.
+First prove a complete start-to-ending whitebox and music pacing; a polished
+isolated mechanic does not pass this gate. Small enabling runtime spikes and
+repairs may reference the relevant scene without rewriting the whole script.
+Distinguish reviewed musical facts from interpretation and original fiction.
+Record which story decisions remain proposals; story quality and engineering
+validation have separate acceptance evidence.
 
 ## 4. Definition of ready
 
@@ -159,6 +173,31 @@ Do not add a world model, backend, state machine, editor framework, or renderer
 solely to anticipate a later phase.
 
 ## 6. Validation matrix
+
+### Fast inner dev loop vs. milestone gate
+
+To keep day-to-day iteration fast, separate routine development checks from full
+release/milestone gates:
+
+- **Inner dev loop (default during coding/tuning):**
+  - Run `npm run lint` (`tsc --noEmit`) and only the targeted unit test file(s),
+    e.g. `node --import tsx --test src/project/afternoonStory.test.ts`.
+  - For 3D positioning, camera, lighting, or UI tuning, iterate with `npm run dev`
+    and targeted scene/URL states (or `leva` dev controls) instead of running
+    `npm run assets:build` and full-route 127/131-check browser regressions on
+    every edit.
+- **Milestone / gate closure:**
+  - Run the full repository checks (`npm test`, `npm run lint`, `npm run build`)
+    and the matching browser/performance regression from the matrix below when
+    closing a delivery gate, merging, or changing shared runtime/asset pipelines.
+
+### Fast-path for approved micro-tasks
+
+When a task is a bounded fix, parameter adjustment, or polish item inside an
+already-approved scope (such as an open item in `NOW.md` or
+`docs/design/afternoon-final-delivery.md`), skip the 7-field Direction Gate
+form and skip creating a new `docs/validation/` report; summarize the change and
+the exact checks run in the response.
 
 Run validation in proportion to the change:
 
