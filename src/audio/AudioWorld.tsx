@@ -9,12 +9,21 @@ import { useRuntimeAsset } from '../assets/runtimeAssetManifest';
 import { FOOTSTEP_EVENT } from './audioEvents';
 import { useExperienceSettingsStore } from '../state/useExperienceSettingsStore';
 import SurfaceGroup from '../world/SurfaceGroup';
+import { FootstepEcho } from './FootstepEcho';
+import { useAudioPlayerStore } from '../music/player/useAudioPlayerStore';
+import { useProjectStore } from '../state/useProjectStore';
+import { useInteractionStore } from '../state/useInteractionStore';
+import { interactionEventBus } from '../interaction/interactionRuntime';
+import { windEchoLevel } from '../interaction/windGardenRuntime';
+import AfternoonActionAudio from './AfternoonActionAudio';
 
 interface AudioE2ETelemetry {
   spatialLoopsPlaying: number;
   uiHoverEvents: number;
   uiConfirmEvents: number;
   footstepEvents: number;
+  footstepEchoEvents?: number;
+  echoLevel?: number;
   contextState?: AudioContextState;
 }
 
@@ -97,6 +106,7 @@ function SpatialLoop({
 }
 
 function UiAndFootstepAudio({
+  context,
   uiHover,
   uiConfirm,
   footstepA,
@@ -104,6 +114,7 @@ function UiAndFootstepAudio({
   effectsVolume,
   effectsMuted,
 }: Pick<AudioUrls, 'uiHover' | 'uiConfirm' | 'footstepA' | 'footstepB'> & {
+  context: AudioContext;
   effectsVolume: number;
   effectsMuted: boolean;
 }) {
@@ -111,6 +122,12 @@ function UiAndFootstepAudio({
     const hover = new Audio(uiHover);
     const confirm = new Audio(uiConfirm);
     const footsteps = [new Audio(footstepA), new Audio(footstepB)];
+    const echo = new FootstepEcho(context, footsteps);
+    const clearEcho = () => { echo.clear(); updateAudioE2E(state => { state.echoLevel = 0; }); };
+    const unsubscribeAudio = useAudioPlayerStore.subscribe((state, previous) => {
+      if (!state.playing || state.seekRevision !== previous.seekRevision) clearEcho();
+    });
+    const unsubscribeReset = interactionEventBus.subscribe(event => { if (event.type === 'interaction.runtime-reset') clearEcho(); });
     const channelVolume = effectsMuted ? 0 : effectsVolume;
     hover.volume = 0.18 * channelVolume;
     confirm.volume = 0.28 * channelVolume;
@@ -151,10 +168,16 @@ function UiAndFootstepAudio({
       }
     };
     const onFootstep = () => {
+      const player = useAudioPlayerStore.getState();
+      const wind = useProjectStore.getState().project.scene.windGarden;
+      const level = wind?.catchOnCue && player.playing && !effectsMuted ? windEchoLevel(useInteractionStore.getState().interactionFlags, player.currentTime, player.duration) : 0;
+      echo.reflect(level);
       play(footsteps[footstepIndex % footsteps.length]);
       footstepIndex += 1;
       updateAudioE2E((state) => {
         state.footstepEvents += 1;
+        state.echoLevel = level;
+        if (level > 0) state.footstepEchoEvents = (state.footstepEchoEvents ?? 0) + 1;
       });
     };
 
@@ -162,6 +185,8 @@ function UiAndFootstepAudio({
     document.addEventListener('click', onConfirm);
     window.addEventListener(FOOTSTEP_EVENT, onFootstep);
     return () => {
+      unsubscribeAudio(); unsubscribeReset(); echo.dispose();
+      updateAudioE2E(state => { state.echoLevel = 0; });
       document.removeEventListener('pointerover', onHover);
       document.removeEventListener('click', onConfirm);
       window.removeEventListener(FOOTSTEP_EVENT, onFootstep);
@@ -170,7 +195,7 @@ function UiAndFootstepAudio({
         audio.removeAttribute('src');
       });
     };
-  }, [effectsMuted, effectsVolume, footstepA, footstepB, uiConfirm, uiHover]);
+  }, [context, effectsMuted, effectsVolume, footstepA, footstepB, uiConfirm, uiHover]);
 
   return null;
 }
@@ -191,6 +216,7 @@ function AudioRuntime({ urls }: { urls: AudioUrls }) {
 
   return (
     <>
+      <AfternoonActionAudio context={listener.context} />
       <SpatialLoop
         listener={listener}
         url={urls.portalHum}
@@ -206,6 +232,7 @@ function AudioRuntime({ urls }: { urls: AudioUrls }) {
         position={[0, 5, -9]}
       />
       <UiAndFootstepAudio
+        context={listener.context}
         uiHover={urls.uiHover}
         uiConfirm={urls.uiConfirm}
         footstepA={urls.footstepA}

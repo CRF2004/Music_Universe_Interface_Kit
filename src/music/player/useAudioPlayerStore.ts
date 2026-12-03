@@ -14,11 +14,13 @@ let requestVersion = 0;
 let pendingLoad: AbortController | null = null;
 let bindingTrack = false;
 let playbackVolume = 1;
+let storyOutputGain = 1;
 let loadedFile: File | null = null;
 let pendingAnalysis: AbortController | null = null;
 const AUDIO_LOAD_TIMEOUT_MS = 10_000;
 
 interface AudioStore {
+  seekRevision: number;
   track: LocalAudioTrack | null;
   currentTime: number;
   duration: number;
@@ -31,7 +33,7 @@ interface AudioStore {
   analysisError: string | null;
   analyze: () => Promise<void>;
   cancelAnalysis: () => void;
-  load: (file: File, options?: { assetTrack?: MusicWorldProjectTrack; reattach?: boolean }) => Promise<void>;
+  load: (file: File, options?: { assetTrack?: MusicWorldProjectTrack; reattach?: boolean; signal?: AbortSignal }) => Promise<void>;
   play: () => Promise<void>;
   restartJourney: () => Promise<void>;
   pause: () => void;
@@ -41,6 +43,7 @@ interface AudioStore {
 }
 
 const initialState = {
+  seekRevision: 0,
   track: null,
   currentTime: 0,
   duration: 0,
@@ -57,6 +60,7 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
   ...initialState,
 
   async load(file, options = {}) {
+    if (options.signal?.aborted) return;
     const request = ++requestVersion;
     pendingLoad?.abort();
     const abort = new AbortController();
@@ -69,6 +73,8 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
       return;
     }
     const candidate = new LocalAudioPlayer();
+    const cancel = () => abort.abort();
+    options.signal?.addEventListener('abort', cancel, { once: true });
     try {
       set({ status: 'loading', error: null });
       const identity = options.assetTrack ? null : await identifyAudioFile(file);
@@ -111,7 +117,7 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
       loadedFile = file;
       player.destroy();
       player = candidate;
-      player.setVolume(playbackVolume);
+      player.setVolume(playbackVolume * storyOutputGain);
       attachPlayerEvents(player);
       useInteractionStore
         .getState()
@@ -131,8 +137,12 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
     } catch (error) {
       if (request === requestVersion && !abort.signal.aborted) set({ status: 'error', error: error instanceof Error ? error.message : 'Unable to load this audio file.' });
     } finally {
+      options.signal?.removeEventListener('abort', cancel);
       if (candidate !== player) candidate.destroy();
-      if (pendingLoad === abort) pendingLoad = null;
+      if (pendingLoad === abort) {
+        pendingLoad = null;
+        if (abort.signal.aborted && request === requestVersion) set({ status: get().track ? 'ready' : 'idle' });
+      }
     }
   },
 
@@ -207,7 +217,7 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
 
   seek(seconds) {
     player.seek(seconds);
-    set({ currentTime: player.currentTime, ended: false });
+    set({ currentTime: player.currentTime, ended: false, seekRevision: get().seekRevision + 1 });
   },
 
   clear() {
@@ -218,7 +228,7 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
     pendingLoad = null;
     const previousPlayer = player;
     player = new LocalAudioPlayer();
-    player.setVolume(playbackVolume);
+    player.setVolume(playbackVolume * storyOutputGain);
     attachPlayerEvents(player);
     previousPlayer.destroy();
     useInteractionStore.getState().resetInteractionRuntime('track-replaced');
@@ -244,8 +254,13 @@ export function getAuthoritativeAudioTime(): number {
 
 export function setMusicPlaybackVolume(volume: number): void {
   playbackVolume = volume;
-  player.setVolume(volume);
+  player.setVolume(volume * storyOutputGain);
 }
+export function setStoryMusicOutputGain(gain: number): void {
+  storyOutputGain = Number.isFinite(gain) ? Math.max(0, Math.min(1, gain)) : 0;
+  player.setVolume(playbackVolume * storyOutputGain);
+}
+export const getStoryMusicOutputGain = () => storyOutputGain;
 
 function attachPlayerEvents(observed: LocalAudioPlayer) {
 const listen = (name: string, action: () => void) => observed.element.addEventListener(name, () => { if (player === observed) action(); });

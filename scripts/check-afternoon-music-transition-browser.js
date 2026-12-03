@@ -1,0 +1,46 @@
+async page=>{
+  const checks=[],errors=[],check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};page.on('pageerror',e=>errors.push(e.message));
+  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();
+  await page.getByRole('complementary',{name:'今天的约定',exact:true}).waitFor();
+  const get=()=>page.evaluate(async()=>{const {useAudioPlayerStore:a,getAuthoritativeAudioTime}=await import('/src/music/player/useAudioPlayerStore.ts');return {story:window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative,time:getAuthoritativeAudioTime(),playing:a.getState().playing,seek:a.getState().seekRevision,trace:window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__??[]};});
+  const fixture=async(id,revision)=>{
+    await page.evaluate(async({id,revision})=>{const {useAfternoonStoryStore:s}=await import('/src/state/useAfternoonStoryStore.ts');const {initialAfternoonStory}=await import('/src/project/afternoonStory.ts');const story=initialAfternoonStory();story.active=true;story.node='kite-ready';story.facts={...story.facts,boatRole:'playerHelm',boatShared:true,kiteUntangled:true,kiteChoice:'packed',ribbonOwner:'player',homeRecognized:true};story.musicRequest={id,revision};s.setState({story,inReach:true,dialogueOpen:false});const a=210*Math.PI/180;window.__MUSIC_UNIVERSE_E2E__.setPlayerTransform([0,61*Math.cos(a)-60,-61*Math.sin(a)],0);},{id,revision});
+    const start=id==='M2'?44:88.2;await page.waitForFunction(({start})=>{const n=window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative;return n.audio.playing&&n.audio.time>=start&&n.audio.time<start+3;},{start});
+  };
+  const seek=async time=>{await page.evaluate(async time=>{const {useAudioPlayerStore}=await import('/src/music/player/useAudioPlayerStore.ts');useAudioPlayerStore.getState().seek(time);},time);await page.waitForTimeout(60);};
+  const request=async(id,revision)=>page.evaluate(async({id,revision})=>{const {useAfternoonStoryStore:s}=await import('/src/state/useAfternoonStoryStore.ts');s.setState(v=>({story:{...v.story,musicRequest:{id,revision}}}));},{id,revision});
+  await fixture('M2',10);await seek(53.2);
+  await page.getByRole('group',{name:'故事配乐',exact:true}).locator('summary').first().click();
+  await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});await page.keyboard.press('KeyE');
+  await page.waitForFunction(()=>window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__?.some(t=>t.to==='M3'&&t.event==='release'));
+  let state=await get();const plan=state.trace.findLast(t=>t.to==='M3'&&t.event==='release');
+  check('real ready action schedules a bounded energy release',plan.plan.reason==='energy-valley'&&plan.plan.end-plan.time<=3&&state.story.node==='kite-action');
+  await page.getByRole('button',{name:'暂停配乐',exact:true}).click();const paused=await get();await page.waitForTimeout(600);
+  check('pause holds the outgoing source and pending scene',!(await get()).playing&&Math.abs((await get()).time-paused.time)<.05&&!(await get()).trace.some(t=>t.to==='M3'&&t.event==='start'));
+  const slider=page.getByRole('slider',{name:'当前乐段进度',exact:true});await slider.focus();await page.keyboard.press('Home');await page.waitForTimeout(100);
+  check('seek replans without starting paused incoming music',(await get()).trace.filter(t=>t.to==='M3'&&t.event==='release').length>=2&&!(await get()).playing);
+  await page.keyboard.press('End');await page.waitForTimeout(150);
+  check('paused seek to the outgoing end retains a usable resume control',await page.getByRole('button',{name:'继续配乐',exact:true}).isVisible()&&!(await get()).playing);
+  await slider.focus();await page.keyboard.press('Home');await page.waitForTimeout(60);
+  await page.getByRole('button',{name:'继续配乐',exact:true}).click();
+  await page.waitForFunction(()=>window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__?.some(t=>t.to==='M3'&&t.event==='start'));
+  check('resume enters M3 without deciding the kite fate',(await get()).playing&&(await get()).time>=88.2&&(await get()).story.facts.kiteFate==='unset');
+  await seek(122.2);const before=await get();await request('M4',12);
+  await page.waitForFunction(()=>window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__?.some(t=>t.revision===12&&t.event==='continue'));
+  await page.waitForTimeout(250);state=await get();
+  check('near-home M3/M4 never pauses seeks or restarts',state.seek===before.seek&&state.playing&&state.time>before.time&&state.time<before.time+1);
+  await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.audio.time>124.6);
+  check('adjacent source boundary has no forced gain hole',(await get()).story.audio.gain>.5);
+  await page.getByRole('button',{name:'暂停配乐',exact:true}).click();const carryPaused=await get();await page.waitForTimeout(250);
+  check('continued home tail still obeys pause',!(await get()).playing&&Math.abs((await get()).time-carryPaused.time)<.05);
+  await slider.focus();await page.keyboard.press('Home');check('continued tail seeks within M4',(await get()).time>=124.5&&(await get()).time<124.7);
+  await page.getByRole('button',{name:'继续配乐',exact:true}).click();
+  await fixture('M2',20);await seek(53.2);await request('M3',21);await page.waitForTimeout(100);await request('M4',22);
+  await page.waitForFunction(()=>window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__?.some(t=>t.revision===22&&t.event==='start'));
+  check('newest scene cancels the obsolete M3 start',!(await get()).trace.some(t=>t.revision===21&&t.event==='start')&&(await get()).time>=124.5);
+  await fixture('M2',30);await seek(53.2);await request('M3',31);await page.waitForTimeout(100);
+  await page.getByRole('button',{name:'重走这个下午',exact:true}).click();await page.waitForTimeout(1700);
+  check('restart cancels a queued exit and incoming segment',!(await get()).playing&&(await get()).story.musicRequest===null&&!(await get()).trace.some(t=>t.revision===31&&t.event==='start'));
+  check('no runtime exceptions',errors.length===0);
+  const report={checks,errors,trace:(await get()).trace};const download=page.waitForEvent('download');await page.evaluate(report=>{const u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='afternoon-music-transitions.json';a.click();},report);await(await download).saveAs('output/playwright/afternoon-music-transitions.json');return report;
+}

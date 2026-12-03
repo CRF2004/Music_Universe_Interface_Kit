@@ -8,8 +8,18 @@ import { useInteractionStore } from '../state/useInteractionStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { useProjectStore } from '../state/useProjectStore';
 import { planetRadius } from '../world/planetSurface';
+import { afternoonContactSnapshot } from '../world/afternoonContactSnapshot';
+import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
+import { afternoonStoryCard,afternoonStoryPresentation } from '../project/afternoonStory';
+import { useAudioPlayerStore,getStoryMusicOutputGain } from '../music/player/useAudioPlayerStore';
+
+function afternoonNarrativeSnapshot(){
+  const state=useAfternoonStoryStore.getState(),audio=useAudioPlayerStore.getState();
+  return {...state.story,dialogueOpen:state.dialogueOpen,inReach:state.inReach,card:afternoonStoryCard(state.story),presentation:afternoonStoryPresentation(state.story),audio:{time:audio.currentTime,playing:audio.playing,gain:getStoryMusicOutputGain()}};
+}
 
 interface WorldInspectionSnapshot {
+  afternoonNarrative:ReturnType<typeof afternoonNarrativeSnapshot>;
   planetRadius: number | null;
   editor: {
     mode: 'panel' | 'drag' | null;
@@ -41,6 +51,10 @@ interface WorldInspectionSnapshot {
     };
   };
   visuals: {
+    afternoonCompanion: { position: number[]; creekExitRemaining: number } | null;
+    afternoonContacts: ReturnType<typeof afternoonContactSnapshot>;
+    afternoonDeparture: { mapHolders: string[]; wheelHolders: string[]; wheelBearing: number | null; wheelRotor: number | null; chalkCount:number; mapPosition:number[]|null;mapScale:number[]|null };
+    afternoonCreek: { wheelAngle: number; bridgeAngle: number; weightY: number; floatY: number; flowing: boolean; firstRippleZ: number | null } | null;
     listenerGuide: {
       mounted: boolean;
       facingYaw: number;
@@ -139,6 +153,7 @@ export default function WorldInspectionProbe() {
     const player = scene.getObjectByName('player');
     const currentFlags = interactionState.interactionFlags;
     return {
+      afternoonNarrative:afternoonNarrativeSnapshot(),
       planetRadius: planetRadius(useProjectStore.getState().project.scene.environment.terrain),
       editor: (() => {
         const state = useProjectStore.getState();
@@ -178,6 +193,27 @@ export default function WorldInspectionProbe() {
         },
       },
       visuals: {
+        afternoonCompanion: (()=>{const child=scene.getObjectByName('afternoon-walking-companion');return child?{position:child.getWorldPosition(new THREE.Vector3()).toArray(),creekExitRemaining:Number(child.userData.creekExitRemaining??0)}:null;})(),
+        afternoonContacts: afternoonContactSnapshot(scene,useAfternoonStoryStore.getState().story),
+        afternoonDeparture: (() => {
+          const names = ['afternoon-map-at-luggage','afternoon-map-on-clip','afternoon-map-held-by-player','afternoon-map-held-by-xiaoman','afternoon-map-stowed-by-player','afternoon-map-stowed-by-xiaoman','afternoon-map-on-drawing-table','afternoon-map-in-handoff'];
+          const wheelNames = ['afternoon-windwheel-at-home','afternoon-windwheel-held-by-player','afternoon-windwheel-in-garden','afternoon-windwheel-stowed-by-player'];
+          const wheel = scene.getObjectByName('afternoon-paper-windwheel');
+          let chalkCount=0;scene.traverse(object=>{if(object.name==='afternoon-blue-chalk')chalkCount++;});
+          const map=names.map(name=>scene.getObjectByName(name)).find(Boolean);
+          return { mapHolders: names.filter(name=>scene.getObjectByName(name)), wheelHolders: wheelNames.filter(name=>scene.getObjectByName(name)), wheelBearing: wheel?.rotation.y ?? null, wheelRotor: wheel?.getObjectByName('wind-rotor')?.rotation.z ?? null,chalkCount,mapPosition:map?.getWorldPosition(new THREE.Vector3()).toArray()??null,mapScale:map?.getWorldScale(new THREE.Vector3()).toArray()??null };
+        })(),
+        afternoonCreek: (() => {
+          const wheel = scene.getObjectByName('afternoon-waterwheel-rotor');
+          const bridge = scene.getObjectByName('afternoon-return-bridge');
+          const weight = scene.getObjectByName('afternoon-bridge-counterweight');
+          const float = scene.getObjectByName('afternoon-outlet-float');
+          const ripples = scene.getObjectByName('afternoon-flow-ripples');
+          return wheel && bridge && weight && float && ripples ? {
+            wheelAngle: wheel.rotation.x, bridgeAngle: bridge.rotation.x,
+            weightY: weight.position.y, floatY: float.position.y, flowing: ripples.visible, firstRippleZ: ripples.children[0]?.position.z ?? null,
+          } : null;
+        })(),
         listenerGuide: (() => {
           const character = scene.getObjectByName('listener-guide-character');
           const identity = scene.getObjectByName('listener-guide-identity');

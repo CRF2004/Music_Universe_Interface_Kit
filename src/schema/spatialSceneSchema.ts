@@ -190,6 +190,7 @@ export interface SpatialSceneProvenance {
 export interface SpatialSceneDefinition {
   windGarden?: {
     version: 1;
+    catchOnCue?: boolean;
     pickupId: string;
     wheelId: string;
     checkpointId: string;

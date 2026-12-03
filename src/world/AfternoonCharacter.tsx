@@ -1,0 +1,108 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { createPortal, useFrame } from '@react-three/fiber';
+import { Group, Object3D, Vector3 } from 'three';
+import AfternoonAsset from './AfternoonAsset';
+import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
+import { useWorldStore } from '../state/useWorldStore';
+import { afternoonSeat } from '../project/afternoonStaging';
+import AfternoonHeldMap from './AfternoonHeldMap';
+import { AfternoonChalk, AfternoonWindWheel } from './AfternoonDepartureWorld';
+import { afternoonCooperationStage, afternoonPackedCarry, type AfternoonHand } from '../project/afternoonChoreography';
+import { afternoonPalm, aimAfternoonArm } from '../project/afternoonArm';
+import AfternoonFoldableKite from './AfternoonFoldableKite';
+import AfternoonCharacterFallback from './AfternoonCharacterFallback';
+import { afternoonMapCarry } from '../project/afternoonMapReturn';
+
+const carry=afternoonPackedCarry();
+
+export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman' | 'grandfather' }) {
+  const parts = useRef<Record<string, Object3D>>({});
+  const [hands, setHands] = useState<{left: Object3D; right: Object3D} | null>(null);
+  const facts = useAfternoonStoryStore(s=>s.story.facts), wheel = useAfternoonStoryStore(s=>s.story.departure.wheel);
+  const handKind = useAfternoonStoryStore(s=>s.story.hands.kind);
+  const handMode = useAfternoonStoryStore(s=>s.story.hands.mode), node=useAfternoonStoryStore(s=>s.story.node);
+  const drawingMap=node==='promise-action'&&facts.promiseChoice==='cityMap'&&handMode!=='idle';
+  const drawingTrail=node==='promise-action'&&facts.promiseChoice==='newTrail'&&handMode!=='idle';
+  const hasMap = facts.mapOwner === kind;
+  const hasWheel = kind === 'player' && wheel === 'player';
+  const holdsChalk = facts.chalkOwner === kind && (kind === 'xiaoman' || handKind === 'map');
+  const carrying = kind==='xiaoman'&&facts.kiteFate==='packed'&&!['bell','promise','promise-action','snack','end'].includes(node);
+  const contactScene=['untangle','ribbon','kite-choice','kite-ready','kite-action','bell','promise-action'].includes(node);
+  const stowed=carrying||contactScene&&(kind==='xiaoman'||handMode!=='idle');
+  const previous = useRef(new Vector3()), point = useRef(new Vector3()), root = useRef<Group>(null), phase = useRef(0);
+  const mapCarry=useMemo(()=>afternoonMapCarry(kind==='xiaoman'?.704:1),[kind]);
+  const ready = useCallback((instance: Group) => {
+    const result: Record<string, Object3D> = {};
+    for (const name of ['head','torso','left-arm','right-arm','left-forearm','right-forearm','left-leg','right-leg','left-shin','right-shin']) { const object = instance.getObjectByName(name); if (object) result[name] = object; }
+    parts.current = result;
+    if (result['left-forearm'] && result['right-forearm']) setHands({left: result['left-forearm'], right: result['right-forearm']});
+  }, []);
+  useFrame((_, dt) => {
+    if (!root.current) return;
+    root.current.getWorldPosition(point.current);
+    const speed = previous.current.lengthSq() === 0 ? 0 : Math.min(7, point.current.distanceTo(previous.current) / Math.max(.005,dt));
+    previous.current.copy(point.current); phase.current += Math.min(.05,dt) * Math.min(12, 4 + speed * 1.5);
+    const reduced = useWorldStore.getState().reducedEffects, s = useAfternoonStoryStore.getState().story;
+    const actor=afternoonCooperationStage(s)?.actors[kind];
+    const parentScale=root.current.parent?.getWorldScale(new Vector3()).y??1;
+    root.current.position.y+=((-(actor?.crouch??0)/parentScale)-root.current.position.y)*(1-Math.exp(-12*Math.min(.05,dt)));
+    const stride = reduced ? 0 : Math.sin(phase.current) * Math.min(.5,speed*.15);
+    const p = parts.current;
+    const saved={leftUpper:p['left-arm']?.quaternion.clone(),rightUpper:p['right-arm']?.quaternion.clone(),leftLower:p['left-forearm']?.quaternion.clone(),rightLower:p['right-forearm']?.quaternion.clone()};
+    const seated = s.active && s.node === 'end' && point.current.distanceTo(afternoonSeat(kind).position)<.55;
+    const blend = 1-Math.exp(-8*Math.min(.05,dt));
+    const crouch=actor?.crouch?Math.acos(Math.max(-1,Math.min(1,1-actor.crouch/(.46*root.current.getWorldScale(new Vector3()).y)))):0;
+    if (p['left-leg']) p['left-leg'].rotation.x += ((seated?-1.25:crouch?-crouch:stride)-p['left-leg'].rotation.x)*blend;
+    if (p['right-leg']) p['right-leg'].rotation.x += ((seated?-1.25:crouch?-crouch:-stride)-p['right-leg'].rotation.x)*blend;
+    for(const name of ['left-shin','right-shin'])if(p[name])p[name].rotation.x += ((seated?1.25:crouch?crouch*2:0)-p[name].rotation.x)*blend;
+    const homeTask = s.node==='bell';
+    const work = (kind !== 'grandfather' || homeTask) && (s.creek.mode === 'playing' || ['working','confirm'].includes(s.hands.mode));
+    const lift = seated ? -.45 : carrying ? -1.1 : work ? -.6 - s.hands.progress*.6 : 0;
+    if (p['left-arm']) p['left-arm'].rotation.set(lift + stride*.65,0,0);
+    if (p['right-arm']) p['right-arm'].rotation.set(lift - stride*.65,0,0);
+    if (p['left-forearm']) p['left-forearm'].rotation.set(work || carrying ? -.5 : -.1,0,0);
+    if (p['right-forearm']) p['right-forearm'].rotation.set(work || carrying ? -.5 : -.1,0,0);
+    if (hasMap&&!stowed) {
+      if (p['left-arm']) p['left-arm'].quaternion.copy(mapCarry.upper);
+      if (p['left-forearm']) p['left-forearm'].quaternion.copy(mapCarry.lower);
+    }
+    if (hasWheel&&!stowed || holdsChalk) {
+      if (p['right-arm']) p['right-arm'].rotation.x = -.25;
+      if (p['right-forearm']) p['right-forearm'].rotation.x = -.8;
+    }
+    if (p.head) p.head.rotation.z = reduced ? 0 : Math.sin(phase.current*.12)*.025;
+    const errors:Partial<Record<AfternoonHand,number>>={};
+    for(const side of ['left','right'] as const){
+      const upper=p[`${side}-arm`],lower=p[`${side}-forearm`];
+      const contact=actor?.hands[side]??(carrying&&side==='left'?{target:root.current.localToWorld(carry.palm.clone())}:undefined);
+      if(!upper||!lower||!upper.parent)continue;
+      if(!contact){
+        const oldUpper=side==='left'?saved.leftUpper:saved.rightUpper,oldLower=side==='left'?saved.leftLower:saved.rightLower;
+        const nextUpper=upper.quaternion.clone(),nextLower=lower.quaternion.clone();
+        if(oldUpper)upper.quaternion.copy(oldUpper).slerp(nextUpper,blend);
+        if(oldLower)lower.quaternion.copy(oldLower).slerp(nextLower,blend);
+        continue;
+      }
+      upper.parent.updateWorldMatrix(true,false);
+      const target=upper.parent.worldToLocal(contact.target.clone());
+      const aim=aimAfternoonArm(upper.position,target),amount=1-Math.exp(-22*Math.min(.05,dt));
+      const oldUpper=side==='left'?saved.leftUpper:saved.rightUpper,oldLower=side==='left'?saved.leftLower:saved.rightLower;
+      if(oldUpper)upper.quaternion.copy(oldUpper).slerp(aim.upper,amount);
+      if(oldLower)lower.quaternion.copy(oldLower).slerp(aim.lower,amount);
+      lower.updateWorldMatrix(true,false);
+      errors[side]=afternoonPalm.clone().applyMatrix4(lower.matrixWorld).distanceTo(contact.target);
+    }
+    root.current.userData.afternoonContactErrors=errors;
+  });
+  return <group ref={root} name={`afternoon-${kind}-character`} scale={kind === 'xiaoman' ? .88 : kind === 'grandfather' ? 1.12 : 1}>
+    <AfternoonAsset id={`afternoon-${kind}`} onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind={kind} onReady={ready} retry={retry} />} />
+    {hands && hasMap&&!stowed&&!drawingMap && createPortal(<group name={`afternoon-map-held-by-${kind}`} position={mapCarry.offset} scale={mapCarry.scale}><AfternoonHeldMap /></group>,hands.left)}
+    {hasMap&&stowed&&!drawingMap&&<group name={`afternoon-map-stowed-by-${kind}`} position={[0,.9,-.32]} rotation={[Math.PI/2,0,0]} scale={.55}><AfternoonHeldMap /></group>}
+    {hands && hasWheel&&!stowed && createPortal(<group name="afternoon-windwheel-held-by-player" position={[0,-.62,.03]} scale={.6}><AfternoonWindWheel /></group>,hands.right)}
+    {hasWheel&&stowed&&<group name="afternoon-windwheel-stowed-by-player" position={[.22,.32,-.38]} scale={.55}><AfternoonWindWheel /></group>}
+    {hands && holdsChalk&&!drawingMap&&!drawingTrail && createPortal(<group name={`afternoon-chalk-held-by-${kind}`} position={[0,-.235,.04]}><AfternoonChalk /></group>,hands.right)}
+    {kind === 'player' && facts.chalkOwner === 'player' && !holdsChalk&&!drawingMap&&!drawingTrail && <group name="afternoon-chalk-in-pocket" position={[.18,.76,-.29]}><AfternoonChalk /></group>}
+    {carrying&&<group name="afternoon-carried-kite" position={carry.position} scale={carry.scale}><AfternoonFoldableKite fold={1} tailAngle={carry.tailAngle} /></group>}
+    {kind==='player'&&facts.ribbonOwner==='player'&&handKind!=='bell'&&<group name="afternoon-ribbon-in-pocket" position={[-.2,.78,-.29]} scale={.28}><AfternoonAsset id="afternoon-ribbon" fallback={null} /></group>}
+  </group>;
+}

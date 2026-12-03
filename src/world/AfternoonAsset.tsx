@@ -1,0 +1,36 @@
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useGLTF } from '@react-three/drei';
+import { Material, Mesh } from 'three';
+import { useRuntimeAsset } from '../assets/runtimeAssetManifest';
+import { InteractionAssetBoundary } from '../interaction/RuntimeInteractionVisual';
+
+function Model({ url, id, onReady }: { url: string; id: string; onReady?: (instance: import('three').Group) => void }) {
+  const { scene } = useGLTF(url);
+  const instance = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse(object => { if (object instanceof Mesh) {
+      object.castShadow = id !== 'afternoon-meadow'; object.receiveShadow = true;
+      if (id === 'afternoon-meadow') {
+        const offset = (material: Material) => {
+          const copy = material.clone(); copy.polygonOffset = true; copy.polygonOffsetFactor = -4; copy.polygonOffsetUnits = -4; return copy;
+        };
+        object.material = Array.isArray(object.material) ? object.material.map(offset) : offset(object.material);
+      }
+    } });
+    return clone;
+  }, [scene, id]);
+  useEffect(() => () => {
+    if (id !== 'afternoon-meadow') return;
+    instance.traverse(object => { if (object instanceof Mesh) for (const material of Array.isArray(object.material) ? object.material : [object.material]) material.dispose(); });
+  }, [instance, id]);
+  useEffect(() => { onReady?.(instance); }, [instance, onReady]);
+  return <primitive object={instance} name={`${id}-model`} dispose={null} userData={{ cameraOccluder: false }} />;
+}
+export default function AfternoonAsset({ id, fallback, fallbackFactory, onReady }: { id: string; fallback: ReactNode; fallbackFactory?: (retry:()=>void)=>ReactNode; onReady?: (instance: import('three').Group) => void }) {
+  const asset = useRuntimeAsset(id, 'model');
+  const [generation,setGeneration]=useState(0);
+  const retry=()=>{if(asset.status==='ready')useGLTF.clear(asset.asset.url);setGeneration(n=>n+1);};
+  const content=fallbackFactory?fallbackFactory(retry):fallback;
+  if (asset.status !== 'ready') return <>{content}</>;
+  return <InteractionAssetBoundary key={`${id}:${generation}`} assetId={id} fallback={<>{content}</>}><Suspense fallback={content}><Model url={asset.asset.url} id={id} onReady={onReady} /></Suspense></InteractionAssetBoundary>;
+}

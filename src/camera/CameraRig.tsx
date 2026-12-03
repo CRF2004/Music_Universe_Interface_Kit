@@ -10,6 +10,10 @@ import { planetRadius, surfaceUp } from '../world/planetSurface';
 import { getWorldLook } from '../world/worldLooks';
 import { useInteractionStore } from '../state/useInteractionStore';
 import { interactionEventBus } from '../interaction/interactionRuntime';
+import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
+import { afternoonFrame } from '../project/afternoonWhitebox';
+import { collectCameraOccluders } from './cameraOcclusion';
+import { afternoonSeat } from '../project/afternoonStaging';
 
 interface MaterialSnapshot {
   transparent: boolean;
@@ -48,6 +52,7 @@ export default function CameraRig() {
   const playerWorldPosition = useRef(new THREE.Vector3());
   const playerWorldQuaternion = useRef(new THREE.Quaternion());
   const raycaster = useRef(new THREE.Raycaster());
+  const occlusionCandidates = useRef<THREE.Mesh[]>([]);
   const rayDirection = useRef(new THREE.Vector3());
   const occludedMaterials = useRef(new Map<THREE.Material, MaterialSnapshot>());
   const orbitAngles = useRef({ yaw: Math.PI, pitch: 0.18 });
@@ -120,6 +125,43 @@ export default function CameraRig() {
     const playerPos = playerRef.current.getWorldPosition(playerWorldPosition.current);
     const playerQuat = playerModelRef.current.getWorldQuaternion(playerWorldQuaternion.current);
     const radius = planetRadius(useProjectStore.getState().project.scene.environment.terrain);
+    const creek = useAfternoonStoryStore.getState().story.creek;
+    const handStory = useAfternoonStoryStore.getState().story;
+    if(handStory.active && handStory.node==='end'){
+      restoreOccludedMaterials();
+      const seat=afternoonSeat('player');
+      const position=seat.position.clone().add(new THREE.Vector3(5,3.3,6).applyQuaternion(seat.quaternion));
+      const target=seat.position.clone().add(new THREE.Vector3(-.5,1.1,-1).applyQuaternion(seat.quaternion));
+      camera.up.copy(surfaceUp(seat.position.toArray(),radius));
+      if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}else{easing.damp3(camera.position,position,.55,dt);easing.damp3(lookAtTarget.current,target,.55,dt);}
+      camera.lookAt(lookAtTarget.current);return;
+    }
+    if (handStory.hands.mode !== 'idle') {
+      restoreOccludedMaterials();
+      const atHome = ['bell','promise-action'].includes(handStory.node);
+      const frame = afternoonFrame(atHome ? 0 : 210, handStory.hands.kind==='bell' ? -2.4 : -2);
+      const flying = handStory.hands.kind === 'fly';
+      const ribbon = handStory.hands.kind === 'ribbon';
+      const bell=handStory.hands.kind==='bell';
+      const drawing=handStory.hands.kind==='map';
+      const trail=drawing&&handStory.facts.promiseChoice==='newTrail';
+      const position = new THREE.Vector3(trail ?.5:drawing ? 2.4 : bell ? 2 : ribbon ? .2 : flying ? 5.5 : atHome ? 4.5 : 2.8,trail ?4:drawing ? 2.8 : bell ? 2.7 : ribbon ? 2.3 : flying ? 6.5 : atHome ? 4.2 : 2.5,trail ?5.2:drawing ? 5.6 : bell ? 4 : ribbon ? -4 : flying ? 12 : atHome ? 7 : 4.5).applyQuaternion(frame.quaternion).add(frame.position);
+      const target = new THREE.Vector3(0,trail?.35:flying ? 3.2 : ribbon ? 1.05 : 1.2,trail?1.85:handStory.hands.kind==='map'?1.4:0).applyQuaternion(frame.quaternion).add(frame.position);
+      camera.up.copy(surfaceUp(frame.position.toArray(),radius));
+      if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}else{easing.damp3(camera.position,position,.4,dt);easing.damp3(lookAtTarget.current,target,.4,dt);}
+      camera.lookAt(lookAtTarget.current);return;
+    }
+    if (creek.mode === 'playing') {
+      restoreOccludedMaterials();
+      const frame = afternoonFrame(140, 3);
+      const position = new THREE.Vector3(6, 10, 12).applyQuaternion(frame.quaternion).add(frame.position);
+      const target = new THREE.Vector3(0, .5, 0).applyQuaternion(frame.quaternion).add(frame.position);
+      camera.up.copy(surfaceUp(frame.position.toArray(), radius));
+      if (reducedEffects) { camera.position.copy(position); lookAtTarget.current.copy(target); }
+      else { easing.damp3(camera.position, position, .4, dt); easing.damp3(lookAtTarget.current, target, .4, dt); }
+      camera.lookAt(lookAtTarget.current);
+      return;
+    }
     const subject = dialogue ? scene.getObjectByName(`${dialogue.objectId}-visual`) : undefined;
     if (dialogue && subject) {
       restoreOccludedMaterials();
@@ -200,7 +242,7 @@ export default function CameraRig() {
       raycaster.current.near = 0.35;
       raycaster.current.far = cameraDistance;
 
-      const intersections = raycaster.current.intersectObjects(scene.children, true);
+      const intersections = raycaster.current.intersectObjects(collectCameraOccluders(scene, occlusionCandidates.current), false);
       intersections.forEach(({ object }) => {
         if (!canOccludeCamera(object)) return;
         const materials = Array.isArray(object.material) ? object.material : [object.material];

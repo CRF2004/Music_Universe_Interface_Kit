@@ -33,8 +33,13 @@ export function FlowerbedWheel({ onClick }: { onClick?: (event: ThreeEvent<Mouse
   const flags = useInteractionStore(state => state.interactionFlags);
   const root = useRef<Group>(null);
   const reduced = useWorldStore(state => state.reducedEffects);
-  const rotation = flags[WIND.awakened] === true ? 0 : flags[WIND.turned] === true ? -.6 : -1.3;
-  useFrame((_, delta) => { if (root.current) root.current.rotation.y += (rotation - root.current.rotation.y) * (reduced ? 1 : 1 - Math.exp(-7 * delta)); });
+  const rotation = flags[WIND.turned] === true ? 0 : -1.3;
+  useFrame((_, delta) => {
+    if (!root.current) return;
+    root.current.rotation.y += (rotation - root.current.rotation.y) * (reduced ? 1 : 1 - Math.exp(-7 * delta));
+    const waiting = flags[WIND.turned] === true && flags[WIND.awakened] !== true;
+    root.current.rotation.z = waiting && !reduced ? Math.sin(useAudioPlayerStore.getState().currentTime * 3) * .025 : 0;
+  });
   return <group onClick={onClick} name="wind-flowerbed-wheel">
     <mesh receiveShadow position={[0, .06, 0]}><cylinderGeometry args={[1.3, 1.45, .12, 32]} /><meshStandardMaterial color="#d6c7a1" /></mesh>
     <mesh position={[0, .14, 0]}><cylinderGeometry args={[.38, .5, .2, 16]} /><meshStandardMaterial color="#9c7d5f" /></mesh>

@@ -166,7 +166,7 @@ export default function JourneyRuntimeHUD() {
               {wind ? '把风带回来。' : coastal ? '带一段回声回家。' : 'Carry one memory home.'}
             </h1>
             <p className="mt-4 text-lg leading-relaxed">
-              {wind ? '找到长椅旁的纸风车，带到圆形花圃。按 E 插上、转动底座，等花瓣显出小路，再走进花亭。音乐结束后仍可继续。' : coastal ? '先与守园人交谈，再去左侧的记忆工坊。带上记忆，等音乐为归途开门。' : 'Meet the Guide, recover the Archive’s memory, and follow the music to the Departure Gate.'}
+              {wind ? '找到长椅旁的纸风车，带到圆形花圃。按 E 插上、转好方向，听一阵风来，再沿花瓣走进花亭。音乐结束后仍可继续。' : coastal ? '先与守园人交谈，再去左侧的记忆工坊。带上记忆，等音乐为归途开门。' : 'Meet the Guide, recover the Archive’s memory, and follow the music to the Departure Gate.'}
             </p>
             <ul className="mt-5 grid gap-2 sm:grid-cols-2">
               <li><strong>Move:</strong> WASD / arrows</li>

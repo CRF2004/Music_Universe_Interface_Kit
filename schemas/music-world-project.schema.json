@@ -118,6 +118,7 @@
           "required": ["version", "pickupId", "wheelId", "checkpointId", "destinationId", "path", "responseMarkersSeconds"],
           "properties": {
             "version": { "const": 1 },
+            "catchOnCue": { "type": "boolean" },
             "pickupId": { "$ref": "#/$defs/nonEmptyString" },
             "wheelId": { "$ref": "#/$defs/nonEmptyString" },
             "checkpointId": { "$ref": "#/$defs/nonEmptyString" },
