@@ -162,6 +162,9 @@ async function validateManifest(manifest) {
     }
 
     const settings = asset.build ?? {};
+    if (settings.preserveHierarchy !== undefined && (asset.type !== 'model' || typeof settings.preserveHierarchy !== 'boolean')) {
+      errors.push(`${label} build.preserveHierarchy must be a boolean on model assets.`);
+    }
     if (asset.type === 'texture') {
       if (settings.format !== undefined && settings.format !== 'webp') {
         errors.push(`${label} build.format currently supports only "webp".`);
@@ -262,6 +265,7 @@ async function buildModel(asset, sourcePath) {
       String(settings.textureSize ?? 2048),
       '--simplify',
       String(settings.simplify ?? false),
+      ...(settings.preserveHierarchy === true ? ['--flatten', 'false', '--join', 'false', '--instance', 'false'] : []),
     ],
     { cwd: repositoryRoot, maxBuffer: 10 * 1024 * 1024 },
   );

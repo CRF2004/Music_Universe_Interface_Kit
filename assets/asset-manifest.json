@@ -323,7 +323,12 @@
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "textureFormat": "webp", "textureSize": 1024, "simplify": false }
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
     },
     {
       "id": "coastal-garden",
@@ -338,54 +343,151 @@
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "textureFormat": "webp", "textureSize": 1024, "simplify": false }
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
     },
     {
       "id": "garden-keeper",
       "type": "model",
       "source": "models/garden-keeper.glb",
       "license": {
-        "spdx": "MIT", "author": "Music Universe",
+        "spdx": "MIT",
+        "author": "Music Universe",
         "provenance": "Original garden keeper character authored in scripts/generate-echo-garden.mjs; no external character geometry used.",
-        "sourceUrl": "repo:scripts/generate-echo-garden.mjs", "accessedAt": "2026-10-18",
-        "licenseVersion": "MIT", "licenseFile": "assets/licenses/MIT.snapshot.md"
+        "sourceUrl": "repo:scripts/generate-echo-garden.mjs",
+        "accessedAt": "2026-10-18",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "textureFormat": "webp", "textureSize": 1024, "simplify": false }
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
     },
     {
       "id": "garden-listening-cabinet",
       "type": "model",
       "source": "models/garden-listening-cabinet.glb",
       "license": {
-        "spdx": "MIT", "author": "Music Universe",
+        "spdx": "MIT",
+        "author": "Music Universe",
         "provenance": "Original timber and ceramic listening cabinet authored in scripts/generate-echo-garden.mjs.",
-        "sourceUrl": "repo:scripts/generate-echo-garden.mjs", "accessedAt": "2026-10-18",
-        "licenseVersion": "MIT", "licenseFile": "assets/licenses/MIT.snapshot.md"
+        "sourceUrl": "repo:scripts/generate-echo-garden.mjs",
+        "accessedAt": "2026-10-18",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "textureFormat": "webp", "textureSize": 1024, "simplify": false }
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
     },
     {
       "id": "garden-arbor",
-      "type": "model", "source": "models/garden-arbor.glb",
+      "type": "model",
+      "source": "models/garden-arbor.glb",
       "license": {
-        "spdx": "MIT", "author": "Music Universe",
+        "spdx": "MIT",
+        "author": "Music Universe",
         "provenance": "Original timber, foliage and flower arbor authored in scripts/generate-echo-garden.mjs.",
-        "sourceUrl": "repo:scripts/generate-echo-garden.mjs", "accessedAt": "2026-10-18",
-        "licenseVersion": "MIT", "licenseFile": "assets/licenses/MIT.snapshot.md"
+        "sourceUrl": "repo:scripts/generate-echo-garden.mjs",
+        "accessedAt": "2026-10-18",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "textureFormat": "webp", "textureSize": 1024, "simplify": false }
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-home",
+      "type": "model",
+      "source": "models/afternoon-home.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original tiled cottage, shutters, bell, flower pots and three-person tea table authored in scripts/generate-afternoon-assets.mjs. No external geometry or textures.",
+        "sourceUrl": "repo:scripts/generate-afternoon-assets.mjs",
+        "accessedAt": "2026-10-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-creek",
+      "type": "model",
+      "source": "models/afternoon-creek.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original twin-arch wooden trough, side water gates and waterwheel authored in scripts/generate-afternoon-assets.mjs. No external geometry or textures.",
+        "sourceUrl": "repo:scripts/generate-afternoon-assets.mjs",
+        "accessedAt": "2026-10-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-kite",
+      "type": "model",
+      "source": "models/afternoon-kite.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original paper kite panels, bamboo ribs, mended corner and short tail authored in scripts/generate-afternoon-assets.mjs. No external geometry or textures.",
+        "sourceUrl": "repo:scripts/generate-afternoon-assets.mjs",
+        "accessedAt": "2026-10-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
     },
     {
       "id": "scott-buckley-childhood",
-      "type": "audio", "source": "audio/scott-buckley-childhood.mp3",
+      "type": "audio",
+      "source": "audio/scott-buckley-childhood.mp3",
       "license": {
-        "spdx": "LicenseRef-Scott-Buckley-Library", "author": "Scott Buckley",
+        "spdx": "LicenseRef-Scott-Buckley-Library",
+        "author": "Scott Buckley",
         "provenance": "Childhood full MP3 downloaded from the original artist page on 2026-10-18, verified SHA-256 and decoded in full; CC BY 4.0 declaration and accompanying site instructions reviewed for synchronized in-app use.",
-        "sourceUrl": "https://www.scottbuckley.com.au/library/childhood/", "accessedAt": "2026-10-18",
+        "sourceUrl": "https://www.scottbuckley.com.au/library/childhood/",
+        "accessedAt": "2026-10-18",
         "licenseVersion": "Author-declared CC BY 4.0 and library usage instructions reviewed 2026-10-18",
         "licenseFile": "assets/licenses/scott-buckley-childhood.snapshot.md"
       },
-      "build": { "loudnessLufs": -16, "format": "ogg", "quality": 5 }
+      "build": {
+        "loudnessLufs": -16,
+        "format": "ogg",
+        "quality": 5
+      }
     },
     {
       "id": "pipeline-example-grid",
@@ -405,6 +507,311 @@
         "quality": 82,
         "maxWidth": 1024,
         "maxHeight": 1024
+      }
+    },
+    {
+      "id": "afternoon-player",
+      "type": "model",
+      "source": "models/afternoon-player.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false,
+        "preserveHierarchy": true
+      }
+    },
+    {
+      "id": "afternoon-xiaoman",
+      "type": "model",
+      "source": "models/afternoon-xiaoman.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false,
+        "preserveHierarchy": true
+      }
+    },
+    {
+      "id": "afternoon-grandfather",
+      "type": "model",
+      "source": "models/afternoon-grandfather.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false,
+        "preserveHierarchy": true
+      }
+    },
+    {
+      "id": "afternoon-paper-boat",
+      "type": "model",
+      "source": "models/afternoon-paper-boat.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-paddle",
+      "type": "model",
+      "source": "models/afternoon-paddle.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-spool",
+      "type": "model",
+      "source": "models/afternoon-spool.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-ribbon",
+      "type": "model",
+      "source": "models/afternoon-ribbon.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-map",
+      "type": "model",
+      "source": "models/afternoon-map.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-bench",
+      "type": "model",
+      "source": "models/afternoon-bench.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-luggage",
+      "type": "model",
+      "source": "models/afternoon-luggage.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-kite-tree",
+      "type": "model",
+      "source": "models/afternoon-kite-tree.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-flower-bed",
+      "type": "model",
+      "source": "models/afternoon-flower-bed.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-wind-wheel",
+      "type": "model",
+      "source": "models/afternoon-wind-wheel.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false,
+        "preserveHierarchy": true
+      }
+    },
+    {
+      "id": "afternoon-meadow",
+      "type": "model",
+      "source": "models/afternoon-meadow.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false
+      }
+    },
+    {
+      "id": "afternoon-kite-foldable",
+      "type": "model",
+      "source": "models/afternoon-kite-foldable.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original hinged paper panels, bamboo spine and repaired corner authored in scripts/generate-afternoon-production.mjs; no external geometry.",
+        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
+        "accessedAt": "2026-10-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false,
+        "preserveHierarchy": true
       }
     }
   ]

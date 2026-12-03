@@ -6,6 +6,80 @@ runtime manifest with content hashes.
 
 ## Quick start
 
+### Afternoon original action audio
+
+The current Childhood transition pass additionally stores source-bound local
+energy-release candidates in `src/project/childhoodReleaseWindows.json`.
+Regenerate with `node scripts/analyze-childhood-releases.mjs` after building the
+licensed audio if its source or audio processing changes. Tests bind the table
+to the original source hash. The generated Ogg container hash is provenance,
+not runtime identity (container headers can vary between builds). These are
+signal-level candidates, not ear-reviewed musical phrase claims. Review WAVs
+use the same runtime planner/envelopes through
+`node --import tsx scripts/preview-childhood-transition-refinement.mjs`.
+
+`src/audio/afternoonSoundDesign.ts` contains deterministic original MIT sound
+recipes for the low bell, paper, water and spool friction. They synthesize short
+mono buffers on the existing world's AudioContext; no external recording,
+provider, new dependency or downloadable runtime asset is added. Typed story
+edges and actual progress select events in `afternoonSoundEvents.ts`. The
+`AfternoonSoundEngine` caches buffers, caps active voices and uses the existing
+effects volume/mute; pause/focus/reset cleanup prevents queued catch-up audio.
+Local WAV and scene-mix auditions are generated only under `output/` by the
+`preview-afternoon-action-sounds.mjs` and `preview-afternoon-scene-sound.mjs`
+scripts. They are review artifacts, not accepted assets; any later sampled
+replacement must pass the normal manifest/provenance and audible-review gates.
+
+### Reachable home bell
+
+The bell rack's same-colored supports share a static geometry. Threading,
+trail and map strokes use one persistent line-segment buffer per authored
+stroke set, preserving pixel widths/visibility/progress without reallocating
+geometry and disposing its material every frame.
+
+Only the already-settled folded kite at home is baked into same-material
+batches (`afternoonHomeKiteBatch.ts`); its source, active folding and carried
+copies retain all authored pivots. Batching preserves folded vertex positions,
+triangles, colors and shadows. New baked geometry belongs to that instance and
+is disposed at unmount; original shared model resources are not disposed.
+
+The original house no longer bakes a roof-height bell. `AfternoonBell` owns one
+reachable freestanding rack at the home approach, with the return ribbon kept
+in the same interaction ownership state. `afternoonBellStage` supplies the
+grandfather support hand and the children's threading/pulling contacts. This
+uses original code geometry, the existing MIT materials and original ribbon.
+
+### Afternoon kite contact
+
+The original kite-tree low branch and string contact now share the same local
+stage frame. `afternoon-kite-foldable` preserves `left-paper`, `right-paper` and
+`short-tail` pivots; tail rotation keeps its endpoint above the ground when the
+paper is lowered. Paper keeps a 0.65 world scale through folding, Xiaoman's
+carry and placement at home. Existing character shoulder/elbow joints aim at
+typed authored contacts; no new skeleton, dependency or external geometry is
+introduced. Actual scene palms gate cooperation progress and are independently
+observable through the opt-in inspection snapshot.
+
+### Afternoon departure props
+
+The map source contains paper/route markings only. Its loose blue chalk is
+runtime geometry, so it can move from the fold to a pocket, drawing hand, table
+or Xiaoman without duplicating baked geometry. `AfternoonCharacter` mounts the
+single map/windwheel on actual forearm joints using R3F portals. The same map
+moves to the creek clip during boat work and back to Xiaoman after success.
+`AfternoonDepartureWorld` owns the home pot/garden holder and the existing
+hierarchy-preserved `wind-rotor`; authored input state reconstructs every pose.
+
+### Afternoon creek articulation
+
+`scripts/generate-afternoon-assets.mjs` generates the creek's fixed trough and
+arches. Its old baked wheel is removed. `src/world/AfternoonCreekMechanism.tsx`
+owns the original runtime wheel, outlet float, cables, counterweight and hinged
+footbridge; these code-authored parts share the creek palette and repository
+license. `CreekState.flowTravel` drives water motion, and the final 0.85 m of
+boat travel drives the float/bridge. No external asset or generation call is
+involved. Reset reconstructs every part; reduced effects keeps flow marks still.
+
 ### Echo Garden authored study
 
 `node scripts/generate-echo-garden.mjs` deterministically regenerates the original
@@ -124,6 +198,37 @@ Runtime code should resolve generated assets through `asset-manifest.json`
 instead of constructing filenames.
 
 ## Automated inspection
+
+### Original afternoon story models (2026-10-20)
+
+The subsequent production-art batch is reproduced with
+`node scripts/generate-afternoon-production.mjs`. It adds three articulated
+characters, paper boat, paddle, spool, ribbon, map, bench, luggage, kite tree,
+flower bed, wind wheel and a single curved meadow/road asset. The original
+generator and all production geometry use MIT provenance and the same manifest
+pipeline. Character pivot names are consumed by `AfternoonCharacter`; preserve
+head/torso/arm/forearm/leg groups during processing. Set
+`build.preserveHierarchy: true` on articulated assets: the pipeline disables
+flatten/join/instancing for those models while keeping Meshopt compression.
+Default static props retain batching. The meadow is authored in world space
+around a 60 m sphere and must not receive a second surface transform. Trees and
+flowers avoid the main road and landmark approaches. Visual collision and final
+art acceptance remain separate checks after asset validation.
+
+The same production generator also supplies `afternoon-kite-foldable`, with
+`left-paper` and `right-paper` pivots around the bamboo spine. Three character
+rigs now include shin joints for seated poses. Preserve those hierarchies too;
+folding uses pivot rotation rather than scaling the whole paper shape. Runtime
+carried/home variants share the same model and folded state.
+
+`node scripts/generate-afternoon-assets.mjs` reproduces the original home/tea
+table, double-arch creek trough and repaired paper kite in `assets/source/models/`.
+The manifest records MIT provenance and generator source; no external geometry,
+textures or paid generation is used. Rebuild with the normal asset pipeline.
+Runtime resolves these models by manifest ID and provides explicit loading/error
+fallback geometry. These are static props; the creek wheel has no moving rig.
+Processed sizes are 76.11 / 30.03 / 9.32 KB respectively. Four-angle previews and
+in-world screenshots were inspected; see the game UI validation record.
 
 `npm run assets:report` writes:
 
