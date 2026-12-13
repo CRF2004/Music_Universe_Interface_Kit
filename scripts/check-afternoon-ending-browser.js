@@ -1,6 +1,6 @@
 async page=>{
   const checks=[],errors=[];const check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};page.on('pageerror',e=>errors.push(e.message));
-  await page.setViewportSize({width:1280,height:800});const enter=page.getByRole('button',{name:'开始这个下午',exact:true});if(await enter.count())await enter.click();await page.getByRole('complementary',{name:'今天的约定'}).waitFor();await page.waitForFunction(()=>Boolean(window.__MUSIC_UNIVERSE_E2E__));
+  await page.setViewportSize({width:1280,height:800});const enter=page.getByRole('button',{name:'开始这个下午',exact:true});if(await enter.count())await enter.click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');await page.getByRole('complementary',{name:'今天的约定'}).waitFor();await page.waitForFunction(()=>Boolean(window.__MUSIC_UNIVERSE_E2E__));
   const setFixture=choice=>page.evaluate(async choice=>{
     const url=path=>performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname===path).name;
     const {useAfternoonStoryStore:s}=await import(url('/src/state/useAfternoonStoryStore.ts'));const {initialAfternoonStory:init}=await import(url('/src/project/afternoonStory.ts'));

@@ -4,7 +4,7 @@ async page=>{
   await page.route(/afternoon-(player|xiaoman|grandfather).*\.glb/,route=>{blocked.add(new URL(route.request().url()).pathname);return route.abort();});
   await page.goto('http://127.0.0.1:4176/?study=coastal&play=afternoon-whitebox&story=rehearsal&e2e=1&revision=contact-recovery');
   await page.setViewportSize({width:1280,height:800});
-  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();
+  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
   await page.waitForFunction(()=>Boolean(window.__MUSIC_UNIVERSE_E2E__));
   const read=()=>page.evaluate(async()=>{

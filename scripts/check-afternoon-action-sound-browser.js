@@ -2,7 +2,7 @@ async page=>{
   const checks=[],errors=[],check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};
   page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:1280,height:800});
-  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();
+  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   await page.waitForFunction(()=>window.__AFTERNOON_ACTION_AUDIO_E2E__?.contextState==='running');
   const get=()=>page.evaluate(()=>({audio:window.__AFTERNOON_ACTION_AUDIO_E2E__,story:window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative}));
   const fixture=async(node,kind='packed')=>{

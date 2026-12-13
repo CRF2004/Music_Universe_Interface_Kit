@@ -117,13 +117,22 @@ async page => {
   const echoes = new URL(page.url()).searchParams.get('echo-test');
   const respond = async index => {
     if (echoes!=='all' && !(echoes==='one' && index===1)) return;
-    await page.keyboard.press('KeyF');
+    if (!await page.locator('body.afternoon-today').count()) await page.keyboard.press('KeyF');
     const sheet = page.locator('.time-page');
     await sheet.waitFor({timeout:5000});
     await page.waitForTimeout(2100);
     await page.screenshot({path:'output/playwright/game-ui-today-'+index+'.png'});
     check('present day '+index, await page.locator('body.afternoon-today').count()===1);
-    if(index===1) await sheet.getByRole('button').click();
+    if(!(await get()).echoes.inspecting) await page.keyboard.press('KeyE');
+    await page.locator('.echo-dial').waitFor({timeout:5000});
+    for(let i=0;i<[0,5,2,4][index];i++) {
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(140);
+    }
+    await page.getByText('琴声清晰',{exact:true}).waitFor({timeout:4000});
+    await page.waitForTimeout(1250);
+    await page.screenshot({path:'output/playwright/echo-detail-'+index+'.png'});
+    if(index===1) await sheet.locator('.echo-action').click();
     else await page.keyboard.press('KeyE');
     await page.locator('.time-page[role=status]').waitFor({timeout:5000});
     check('recovered memory '+index, (await page.locator('.time-tab').innerText()).includes('✓'));
@@ -135,11 +144,14 @@ async page => {
     const tick=now=>{const r=window.__AFTERNOON_ACCEPTANCE_SAMPLES__;if(!r.active)return;r.frames.push(now-r.last);r.last=now;if(now-r.lastState>=500){r.lastState=now;const n=window.__MUSIC_UNIVERSE_WORLD_E2E__?.getSnapshot().afternoonNarrative,p=window.__MUSIC_UNIVERSE_PERFORMANCE_E2E__;if(n)r.states.push({at:now,node:n.node,audio:n.audio,music:n.musicRequest,actionAudio:window.__AFTERNOON_ACTION_AUDIO_E2E__,performance:p});}requestAnimationFrame(tick);};requestAnimationFrame(tick);
   });
   await page.getByRole('button', { name: '开始这个下午', exact: true }).click();
-  await page.getByRole('complementary', { name: '今天的约定' }).waitFor();
+  await page.locator('.echo-dial').waitFor();
   await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.audio.playing);
   check('entry starts the piano', (await get()).musicRequest.id==='M0');
   check('music needs no opt-in checkbox', await page.getByRole('checkbox', { name: '随剧情试播候选配乐' }).count() === 0);
   check('no permanent story card', await page.getByRole('region', { name: '故事场次', exact: true }).count() === 0);
+  await page.locator('.echo-dial').waitFor({timeout:5000});
+  check('starts at the radio', (await get()).echoes.open==='home');
+  await page.keyboard.press('KeyF');
   await page.keyboard.press('KeyE');
   await page.getByRole('dialog', { name: '人物对话' }).waitFor();
   check('NPC conversation opens independently', (await get()).dialogueOpen);
@@ -152,7 +164,10 @@ async page => {
   check('map leaves luggage and follows actual player hand',JSON.stringify(await page.evaluate(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().visuals.afternoonDeparture.mapHolders))===JSON.stringify(['afternoon-map-held-by-player']));
   await page.keyboard.press('KeyE');
   check('remote action waits for actual arrival', (await get()).node === 'departure');
+  if(echoes==='all') check('map leads back into autumn',!!(await get()).echoes.open);
+  if(echoes==='one') await page.keyboard.press('KeyF');
   await move(0, 140);
+  if(echoes==='all') check('walk from home to stream in autumn',await page.locator('body.afternoon-today').count()===1);
   await respond(2);
   for (const id of ['meet', 'look', helm]) await act(id);
   check('D1 keeps the opening music', (await get()).musicRequest.id==='M0');
@@ -185,10 +200,26 @@ async page => {
   await move(210, 285);
   if(sprint)check('sprint to ridge keeps the companion close',await spacing()<5);
   await act('answer');
+  if(echoes==='all'){
+    await page.getByText(/我一直记得/).first().waitFor({timeout:14000});
+    await page.screenshot({path:'output/playwright/echo-ridge.png'});
+    check('the reply follows the piano', (await get()).echoes.ridgeTime!==null);
+  }
   await move(285, 330);
   check('roof region requests M4 once', (await get()).musicRequest.id === 'M4' && (await get()).facts.homeRecognized);
   await page.screenshot({ path: 'output/playwright/story-home-reveal.png' });
   await move(330, 360);
+  if(echoes==='all'){
+    await page.locator('.echo-action').waitFor({timeout:4500});
+    for(let i=1;i<=3;i++){
+      await page.keyboard.press('KeyE');
+      await page.waitForTimeout(240);
+      check('read letter '+i,(await get()).echoes.letters===i);
+    }
+    await page.waitForTimeout(1500);
+    await page.screenshot({path:'output/playwright/echo-letters.png'});
+    await page.keyboard.press('KeyE');
+  }
   for (const id of ['return', 'show-ribbon', 'tie', promise]) await act(id);
   check('promise waits for drawing', (await get()).facts.promise === 'unset');
   await act('keep-promise');
@@ -208,6 +239,12 @@ async page => {
   check('summer returns to the table', await page.locator('body.afternoon-today').count()===0);
   await page.screenshot({path:'output/playwright/game-ui-summer.png'});
   await page.keyboard.press('KeyF');
+  if(echoes==='all'){
+    await page.getByText(/脚步声越来越近/).first().waitFor({timeout:32000});
+    await page.waitForTimeout(2300);
+    await page.screenshot({path:'output/playwright/echo-phone.png'});
+    check('phone ends on the path', (await get()).audio.playing);
+  }
   const storySeconds = (Date.now() - started) / 1000;
   const actionAudio=await page.evaluate(()=>window.__AFTERNOON_ACTION_AUDIO_E2E__);
   const transitions=await page.evaluate(()=>window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__??[]);

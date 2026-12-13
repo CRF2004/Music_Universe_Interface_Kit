@@ -2,7 +2,7 @@ async page => {
   const checks=[],errors=[]; const check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};
   page.on('pageerror',error=>errors.push(error.message));
   await page.setViewportSize({width:1280,height:800});
-  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();
+  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
   const assets=await page.evaluate(async()=>{
     const manifest=await(await fetch('/assets/generated/asset-manifest.json')).json();

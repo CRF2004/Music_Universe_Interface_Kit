@@ -37,7 +37,7 @@ async page => {
     check('home wheel can be reached with actual WASD outside house collision',arrived);await page.waitForTimeout(150);
   };
   await page.setViewportSize({width:1280,height:800});
-  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();
+  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
   await page.waitForTimeout(500);
   check('initial map and wheel each have one home location',(await read()).visual.mapHolders.join()==='afternoon-map-at-luggage'&&(await read()).visual.wheelHolders.join()==='afternoon-windwheel-at-home');
