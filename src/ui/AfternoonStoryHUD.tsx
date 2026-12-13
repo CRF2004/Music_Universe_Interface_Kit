@@ -1,3 +1,4 @@
+import { AfternoonPortrait } from './AfternoonPortrait';
 import { useEffect, useRef, useState } from 'react';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { afternoonStoryCard, afternoonStoryPresentation, storyCanAct } from '../project/afternoonStory';
@@ -271,7 +272,7 @@ export default function AfternoonStoryHUD() {
       {dialogueOpen && canAct && presentation.mode === 'talk' && <div className="afternoon-conversation" role="dialog" aria-label="人物对话" aria-modal="false" data-story-node={story.node}>
         {finalLine && card.options.length > 1 && <div className="afternoon-replies" role="group" aria-label="你的回应">{card.options.map((option, index) => <button key={option.id} onClick={() => choose(option.id)}><kbd>{index + 1}</kbd>{option.label}</button>)}</div>}
         <div className="afternoon-dialogue-shell">
-          <div className={`afternoon-portrait ${speech?.speaker.includes('外公') ? 'grandfather' : speech?.speaker === '你' ? 'player' : 'xiaoman'}`} aria-hidden="true"><i /><b /></div>
+          <AfternoonPortrait kind={speech?.speaker.includes('外公') ? 'grandfather' : speech?.speaker === '你' ? 'player' : 'xiaoman'} />
           <div ref={content} tabIndex={-1} className="afternoon-speech"><span className="afternoon-speaker">{speech?.speaker ?? '小满'}</span><p>{speech?.text}</p></div>
           <button aria-label="离开对话" className="afternoon-close-talk" onClick={() => setDialogueOpen(false)}>×</button>
           {!finalLine ? <button className="afternoon-next-line" onClick={() => setLineIndex(value => value + 1)}>继续 <span>↵</span></button> : card.options.length === 1 ? <button className="afternoon-next-line" onClick={() => choose(card.options[0].id)}>{card.options[0].label} <span>↵</span></button> : <small className="afternoon-dialogue-footnote">选择你的回应 · Esc 暂时离开</small>}

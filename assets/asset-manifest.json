@@ -417,9 +417,9 @@
       "license": {
         "spdx": "MIT",
         "author": "Music Universe",
-        "provenance": "Original vertex-painted cottage, lanterns, window gardens and three-person tea table authored in Blender 5.2. No external geometry or textures.",
+        "provenance": "Original vertex-painted cottage, lanterns, window gardens, terrace and three-person tea table authored in Blender 5.2. No external geometry or textures.",
         "sourceUrl": "repo:scripts/build-afternoon-home.py",
-        "accessedAt": "2026-12-12",
+        "accessedAt": "2026-12-13",
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
@@ -516,9 +516,9 @@
       "license": {
         "spdx": "MIT",
         "author": "Music Universe",
-        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
-        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
-        "accessedAt": "2026-10-20",
+        "provenance": "Original vertex-painted paper puppet with Blender Walk, Greet and Sit keyframes. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/build-afternoon-cast.py",
+        "accessedAt": "2026-12-13",
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
@@ -537,9 +537,9 @@
       "license": {
         "spdx": "MIT",
         "author": "Music Universe",
-        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
-        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
-        "accessedAt": "2026-10-20",
+        "provenance": "Original vertex-painted paper puppet with Blender Walk, Greet and Sit keyframes. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/build-afternoon-cast.py",
+        "accessedAt": "2026-12-13",
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
@@ -558,9 +558,9 @@
       "license": {
         "spdx": "MIT",
         "author": "Music Universe",
-        "provenance": "Original authored geometry and articulated parts in scripts/generate-afternoon-production.mjs. No external assets or paid generation.",
-        "sourceUrl": "repo:scripts/generate-afternoon-production.mjs",
-        "accessedAt": "2026-10-20",
+        "provenance": "Original vertex-painted paper puppet with Blender Walk, Greet and Sit keyframes. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/build-afternoon-cast.py",
+        "accessedAt": "2026-12-13",
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },

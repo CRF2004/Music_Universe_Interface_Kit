@@ -130,7 +130,7 @@ export default function CameraRig() {
     if(handStory.active && handStory.node==='end'){
       restoreOccludedMaterials();
       const seat=afternoonSeat('player');
-      const position=seat.position.clone().add(new THREE.Vector3(5,3.3,6).applyQuaternion(seat.quaternion));
+      const position=seat.position.clone().add(new THREE.Vector3(2.25,3.1,6.25).applyQuaternion(seat.quaternion));
       const target=seat.position.clone().add(new THREE.Vector3(-.5,1.1,-1).applyQuaternion(seat.quaternion));
       camera.up.copy(surfaceUp(seat.position.toArray(),radius));
       if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}else{easing.damp3(camera.position,position,.55,dt);easing.damp3(lookAtTarget.current,target,.55,dt);}

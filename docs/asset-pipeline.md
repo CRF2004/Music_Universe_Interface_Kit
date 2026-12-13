@@ -201,9 +201,17 @@ instead of constructing filenames.
 
 ### Original afternoon story models (2026-10-20)
 
+Run `blender -b --factory-startup -P scripts/build-afternoon-cast.py` in Blender
+5.2 for the three paper puppets. Each editable file in `output/afternoon-cast/`
+has Walk, Greet and Sit NLA tracks. Solo a track in the NLA editor to preview it.
+The GLBs keep named empty pivots above vertex-colored meshes, so compression
+does not move the elbow or palm. Runtime movement samples the walk by distance,
+plays greetings on approach and nods in dialogue, and seats each actor after
+arrival. Prop holds and cooperative contacts override the arm channels.
+
 The subsequent production-art batch is reproduced with
-`node scripts/generate-afternoon-production.mjs`. It adds three articulated
-characters, paper boat, paddle, spool, ribbon, map, bench, luggage, kite tree,
+`node scripts/generate-afternoon-production.mjs`. It adds the
+paper boat, paddle, spool, ribbon, map, bench, luggage, kite tree,
 flower bed, wind wheel and a single curved meadow/road asset. The original
 generator and all production geometry use MIT provenance and the same manifest
 pipeline. Character pivot names are consumed by `AfternoonCharacter`; preserve

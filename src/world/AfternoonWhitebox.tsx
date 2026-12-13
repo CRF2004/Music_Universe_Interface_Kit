@@ -108,7 +108,9 @@ function WalkingCompanion() {
     player.getWorldPosition(point.current);
     let degrees = (Math.atan2(-point.current.z, point.current.y + 60) * 180 / Math.PI + 360) % 360;
     if (angle.current > 300 && degrees < 30) degrees += 360;
-    const target = story.facts.boatShared ? Math.min(360, Math.max(140, degrees - 2)) : 140;
+    // Step into view to speak instead of standing behind the dialogue panel.
+    const offset = story.node === 'confession' || story.node === 'ridge' ? 1.35 : -2;
+    const target = story.facts.boatShared ? Math.min(360, Math.max(140, degrees + offset)) : 140;
     if (!story.active || !story.facts.boatShared) angle.current = 140;
     const step = Math.min(1 / 15, delta) * 6;
     angle.current += Math.max(-step, Math.min(step, target - angle.current));
@@ -134,7 +136,7 @@ function StoryWorldPrompt() {
     if (presentation.mode === 'talk') { document.exitPointerLock?.(); setDialogueOpen(true); }
     else if (card.options[0]) choose(card.options[0].id);
   };
-  return <Anchor angle={target.angle} lateral={target.lateral}><Html position={[0, 1.9, 0]} center style={{ pointerEvents: 'auto' }}><div className="afternoon-world-prompt" onPointerDown={event => event.stopPropagation()}>
+  return <Anchor angle={target.angle} lateral={target.lateral}><Html position={[0, presentation.mode === 'talk' ? 2.8 : 1.9, 0]} center style={{ pointerEvents: 'auto' }}><div className="afternoon-world-prompt" onPointerDown={event => event.stopPropagation()}>
     <button aria-label={story.creek.mode === 'paused' ? '继续送纸船' : presentation.prompt} onClick={interact}><kbd>E</kbd><span>{story.creek.mode === 'paused' ? '继续送纸船' : presentation.prompt}</span></button>
     {presentation.mode === 'action' && card.options.length > 1 && <button className="afternoon-reconsider" onClick={() => choose(card.options[1].id)}>重新考虑</button>}
   </div></Html></Anchor>;

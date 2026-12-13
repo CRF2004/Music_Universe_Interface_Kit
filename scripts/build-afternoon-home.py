@@ -151,7 +151,12 @@ for x in [-2.15,2.2]:
     lathe(clay,(x,0,-2.73),[(0,.17),(.35,.245),(.39,.27),(.46,.27)])
     flowers(x,.46,-2.73,13,.19)
 
-# Keep all three seats and the table top at the original contact heights.
+# Keep the rear seat beyond the flower box. Translate the table, seats and
+# plinth together in the house frame used by afternoonStaging.ts.
+table_start = len(verts)
+box('b59573',(3.4,-.19,-.79),(3.07,.33,3.47))
+for i in range(10):
+    box('d1b08a' if i%2 else 'daba94',(3.4,-.025,-2.34+i*.345),(3.1,.05,.34))
 for i in range(7):
     box(honey if i%2 else 'b47b50',(3.4,.77,-1.626+i*.242),(1.5,.1,.237))
 for x in [2.9,3.9]:
@@ -172,6 +177,10 @@ for x,z in [(2.35,-.9),(4.4,-.9),(3.4,.42)]:
 lathe(jade,(3.4,.84,-1.41),[(0,.09),(.08,.145),(.18,.113),(.21,.08)])
 lathe(pine,(3.4,1.05,-1.41),[(0,.102),(.036,.05),(.065,.025)])
 lathe(jade,(3.54,.984,-1.41),[(-.1,.06),(.1,.028)],8,(0,0,-.85))
+
+for i in range(table_start,len(verts)):
+    x,y,z = verts[i]
+    verts[i] = (x+.95,y,z-.10)
 
 mesh = bpy.data.meshes.new('Afternoon cottage')
 mesh.from_pydata(verts, [], faces)
