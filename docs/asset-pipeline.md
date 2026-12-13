@@ -221,14 +221,15 @@ rigs now include shin joints for seated poses. Preserve those hierarchies too;
 folding uses pivot rotation rather than scaling the whole paper shape. Runtime
 carried/home variants share the same model and folded state.
 
-`node scripts/generate-afternoon-assets.mjs` reproduces the original home/tea
-table, double-arch creek trough and repaired paper kite in `assets/source/models/`.
+Run `blender -b -P scripts/build-afternoon-home.py` with Blender 5.2 to rebuild
+the cottage and tea table as one vertex-colored mesh. Keep the three seat
+centers and porch aligned with the authored interaction frames.
+`node scripts/generate-afternoon-assets.mjs` builds the double-arch creek trough
+and repaired paper kite in `assets/source/models/`.
 The manifest records MIT provenance and generator source; no external geometry,
 textures or paid generation is used. Rebuild with the normal asset pipeline.
 Runtime resolves these models by manifest ID and provides explicit loading/error
-fallback geometry. These are static props; the creek wheel has no moving rig.
-Processed sizes are 76.11 / 30.03 / 9.32 KB respectively. Four-angle previews and
-in-world screenshots were inspected; see the game UI validation record.
+fallback geometry. The wheel and bell are separate runtime mechanisms.
 
 `npm run assets:report` writes:
 

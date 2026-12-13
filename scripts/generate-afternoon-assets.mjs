@@ -27,14 +27,6 @@ function rod(c,a,b,r=.025) {
   const rotation = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),direction.clone().normalize()));
   cylinder(c,a.map((v,i)=>(v+b[i])/2),r,r,direction.length(),7,[rotation.x,rotation.y,rotation.z]);
 }
-function roof(p,w,d,h) {
-  const shape = new T.Shape(); shape.moveTo(-w/2,0); shape.lineTo(0,h); shape.lineTo(w/2,0); shape.closePath();
-  mesh(new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}), 'roof', [p[0],p[1],p[2]-d/2]);
-}
-function pot(x,z) {
-  cylinder('coral',[x,.18,z],.22,.16,.35);
-  for (let i=0;i<5;i++) {const a=i*Math.PI*2/5;round('leaf',[x+Math.cos(a)*.15,.48,z+Math.sin(a)*.15],[.17,.25,.14]);round('flower',[x+Math.cos(a)*.2,.69,z+Math.sin(a)*.2],[.07,.07,.07]);}
-}
 async function save(id) {
   const root = new T.Group(); root.name = id;
   let triangles = 0;
@@ -48,36 +40,7 @@ async function save(id) {
   batches.clear();
 }
 
-// A recognizable home with a tiled roof, porch, shutters and a three-person tea table.
-box('stone',[0,.1,0],[5.4,.2,4.9]);
-box('plaster',[0,1.7,0],[4.8,3.2,4.2]);
-box('stone',[0,.33,0],[4.92,.42,4.3]);
-roof([0,3.27,0],5.5,4.9,1.6);
-for(let z=-2.35;z<=2.35;z+=.33) for(const side of [-1,1]) rod('roofDark',[0,4.87,z],[side*2.75,3.27,z],.023);
-for (const side of [-1,1]) for(let row=0;row<4;row++) rod('roofDark',[side*(.3+row*.55),4.68-row*.32,-2.44],[side*(.3+row*.55),4.68-row*.32,2.44],.018);
-box('timber',[.05,1.2,-2.15],[1.05,2.2,.14]);
-for(let i=0;i<5;i++) box('grain',[-.35+i*.2,1.2,-2.24],[.025,2.05,.025]);
-round('gold',[.39,1.2,-2.28],[.05,.05,.05]);
-for(const x of [-1.5,1.5]) {
-  box('teal',[x,1.95,-2.14],[1.0,1.23,.12]);box('window',[x,1.95,-2.23],[.78,1.04,.04]);
-  box('paper',[x,1.95,-2.27],[.04,1.05,.025]);box('paper',[x,1.95,-2.27],[.78,.04,.025]);
-  for(const side of [-1,1]) {box('roofDark',[x+side*.63,1.95,-2.2],[.23,1.26,.09]);for(let y=1.48;y<2.5;y+=.18)box('roof',[x+side*.63,y,-2.26],[.23,.055,.03]);}
-  box('grain',[x,1.25,-2.26],[1.35,.13,.34]);
-}
-box('timber',[0,.2,-2.85],[2.8,.18,1.3]);
-for(const x of [-1.2,1.2]) {rod('timber',[x,.27,-3.25],[x,2.75,-3.25],.06);}
-box('grain',[0,2.72,-2.85],[2.9,.14,1.45],[.1,0,0]);
-box('coral',[1.6,3.9,.8],[.55,1.4,.55]);box('stone',[1.6,4.64,.8],[.74,.12,.74]);
-pot(-2.15,-2.8);pot(2.2,-2.7);
-// Bell without the borrowed ribbon. Returned ribbon is a separate runtime state.
-// Reachable free-standing bell rack is authored by AfternoonBell at runtime.
-// Table is to the side, leaving the approach clear.
-box('timber',[3.4,.77,-.9],[1.5,.1,1.7]);
-for(const x of [2.9,3.9])for(const z of [-1.5,-.3])box('grain',[x,.38,z],[.1,.76,.1]);
-for(const [x,z] of [[3,-1.35],[3.85,-.9],[3,-.42]]) {cylinder('paper',[x,.85,z],.17,.17,.035,18);round('gold',[x,.9,z],[.1,.055,.08]);}
-for(const [x,z] of [[2.35,-.9],[4.4,-.9],[3.4,.42]]) {cylinder('grain',[x,.43,z],.25,.27,.08);for(const side of [-1,1])box('timber',[x+side*.15,.22,z],[.06,.4,.07]);}
-await save('afternoon-home');
-
+// The house and tea table are built by build-afternoon-home.py.
 // Two visibly distinct bridge openings and a trough with gated side channels.
 box('stone',[0,.1,0],[2.35,.2,10]);box('water',[0,.26,0],[1.6,.05,9.55]);
 for(const side of [-1,1]) {box('timber',[side*.95,.42,0],[.2,.7,10]);for(let z=-4.6;z<4.7;z+=.75)box('grain',[side*1.06,.43,z],[.035,.6,.045]);}

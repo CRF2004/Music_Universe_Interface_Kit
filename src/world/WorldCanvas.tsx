@@ -1,3 +1,5 @@
+import AfternoonSky from './AfternoonSky';
+import { AFTERNOON_ID } from '../project/afternoonWhitebox';
 import { Canvas } from '@react-three/fiber';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import CameraRig from '../camera/CameraRig';
@@ -40,6 +42,8 @@ export default function WorldCanvas() {
   const isDevMode = useWorldStore((state) => state.isDevMode);
   const reducedEffects = useWorldStore((state) => state.reducedEffects);
   const activePanelId = useInteractionStore((state) => state.activePanelId);
+  const illustrated = useProjectStore(state => state.project.id === AFTERNOON_ID)
+    && new URLSearchParams(window.location.search).get('story') === 'rehearsal';
   const spherical = useProjectStore((state) => state.project.scene.environment.terrain.type === 'sphere');
   const lookId = useProjectStore(state => state.project.scene.environment.look);
   const look = getWorldLook(lookId);
@@ -106,9 +110,11 @@ export default function WorldCanvas() {
         <Suspense fallback={<LoadingWorld />}>
           <PhysicsWorld paused={isPaused || editorMode === 'drag'} />
         </Suspense>
-        <ambientLight intensity={0.85} />
-        {spherical && <hemisphereLight args={[look?.skyLight ?? '#dce5ff', look?.bounceLight ?? '#a998c3', look ? 1.4 : .7]} />}
-        <directionalLight position={look ? [-12, 20, 10] : [10,10,5]} color={look?.keyColor ?? '#ffffff'} intensity={look?.key ?? 1.15} castShadow shadow-mapSize={look ? [2048,2048] : [512,512]} shadow-camera-left={look ? -35 : -5} shadow-camera-right={look ? 35 : 5} shadow-camera-top={look ? 30 : 5} shadow-camera-bottom={look ? -35 : -5} shadow-normalBias={look ? .05 : 0} shadow-bias={look ? -.0001 : 0} />
+        {illustrated ? <AfternoonSky /> : <>
+          <ambientLight intensity={0.85} />
+          {spherical && <hemisphereLight args={[look?.skyLight ?? '#dce5ff', look?.bounceLight ?? '#a998c3', look ? 1.4 : .7]} />}
+          <directionalLight position={look ? [-12, 20, 10] : [10,10,5]} color={look?.keyColor ?? '#ffffff'} intensity={look?.key ?? 1.15} castShadow shadow-mapSize={look ? [2048,2048] : [512,512]} shadow-camera-left={look ? -35 : -5} shadow-camera-right={look ? 35 : 5} shadow-camera-top={look ? 30 : 5} shadow-camera-bottom={look ? -35 : -5} shadow-normalBias={look ? .05 : 0} shadow-bias={look ? -.0001 : 0} />
+        </>}
         <CameraRig />
       </Canvas>
     </div>

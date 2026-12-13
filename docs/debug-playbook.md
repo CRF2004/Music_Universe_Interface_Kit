@@ -5,6 +5,8 @@
 
 ## 1. Rendering & Performance (R3F / Three.js)
 
+- **Black shadows on painted GLBs:** A Blender export with vertex colors but no material left the cottage nearly black in shade.
+  Connect the color attribute to Principled Base Color, set metallic to zero and verify both `COLOR_0` and the material after compression.
 - **Drei `<Line>` per-frame shader recompilation:** Recreating point arrays or props on `<Line>` every frame triggers geometry/material teardown and shader recompilation (observed 890/889 program creations/deletions at the creek). Keep point buffers stable or use persistent batched stroke buffers, and avoid subscribing static scenery to per-frame flow/state updates.
 - **Draw-call & raycast spikes:** Prune excluded geometry *before* camera occlusion raycasts (improved home sample 17.95 → 144.93 median FPS). Merge same-color static rack supports and batch settled props (e.g., settled home kite) rather than rendering many individual meshes.
 - **GLB optimizer hierarchy loss:** Default GLB optimization can strip/flatten bone/joint hierarchy on articulated characters. Verify joint hierarchy after running `assets:build` on character models.

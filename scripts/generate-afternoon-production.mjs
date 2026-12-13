@@ -86,12 +86,79 @@ function flower(m,x,z,c,h=.4){m.rod('sage',[x,0,z],[x,h,z],.012);m.ball('leaf',[
 {const m=new Model('afternoon-flower-bed');for(const x of [-1.4,1.4])m.box('wood',[x,.17,0],[.13,.34,2.3]);for(const z of [-1.1,1.1])m.box('wood',[0,.17,z],[2.9,.34,.13]);m.box('earth',[0,.06,0],[2.7,.12,2.1]);for(let i=0;i<18;i++)flower(m,-1.15+(i%6)*.45,-.8+Math.floor(i/6)*.7,['rose','ivory','yellow'][i%3],.35+(i%4)*.07);await m.save();}
 {const m=new Model('afternoon-wind-wheel');m.cyl('wood',[0,.65,0],.03,.035,1.3);m.part('wind-rotor',[0,1.37,0],()=>{for(let i=0;i<4;i++){const a=i*Math.PI/2;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,0,Math.cos(a)*.4,Math.sin(a)*.4,0,Math.cos(a+.8)*.28,Math.sin(a+.8)*.28,.09],3));m.mesh(g,i%2?'coral':'ivory');}m.ball('ochre',[0,0,.05],[.055,.055,.035]);});await m.save();}
 
+// Small details follow the planet's curvature. Batch triangles by palette
+// entry instead of exporting a node for every stone and blade of grass.
+function paintVerge(m, hash) {
+  const batches = new Map();
+  function triangle(color, ...points) {
+    if (!batches.has(color)) batches.set(color, []);
+    const buffer = batches.get(color);
+    for (const p of points) buffer.push(...new T.Vector3(...p).applyMatrix4(m.matrix).toArray());
+  }
+  function patch(color, x, y, z, w, d) {
+    const rim = Array.from({ length: 7 }, (_, i) => {
+      const a = i * Math.PI * 2 / 7;
+      return [x + w * Math.cos(a), y, z + d * Math.sin(a)];
+    });
+    for (let i=1; i<6; i++) triangle(color, rim[0], rim[i+1], rim[i]);
+  }
+  for (let i=0; i<1080; i++) {
+    const angle = (i + hash(i)) / 3;
+    const side = i % 2 ? 1 : -1;
+    const edge = 1.35 + .12 * Math.sin(angle * .17);
+    m.frame(angle, side * edge, () => {
+      patch(i%4 ? 'earth' : 'chalk', -side*hash(i+25)*.48, .047, 0, .035+hash(i)*.08, .046);
+      if (hash(i+13) > .34) {
+        patch('earth', -side*.065, .021, 0, .09+hash(i+5)*.22, .14+hash(i+7)*.43);
+      }
+    });
+    const lateral = edge + .38 + 3.9 * hash(i+55)**2;
+    m.frame(angle, side*lateral, () => {
+      patch('leaf', 0, .018, 0, .14+hash(i)*.18, .14+hash(i+45)*.23);
+      for (let j=0; j<8; j++) {
+        const seed = 8*i+j;
+        const x = hash(seed)*.48-.24, z = hash(seed+29)*.55-.275;
+        const h = .08 + hash(seed+65)*.19;
+        triangle(j%3 ? 'leaf' : 'sage', [x-.033,0,z], [x+.033,0,z+.02],
+          [x+.16*hash(seed+22)-.035,h,z+.04]);
+      }
+      if (i%3 === 0) {
+        for (let j=0; j<4; j++) {
+          const x = .19*Math.cos(j*2.4), z = .23*Math.sin(j*2.4);
+          const h = .15 + hash(i+j)*.16;
+          triangle('sage',[x-.014,0,z],[x+.014,0,z],[x+.04,h,z]);
+          patch(['ivory','yellow','rose'][Math.floor(angle/24)%3],x+.04,h,z,.064,.055);
+        }
+      }
+    });
+  }
+  for (const [color, points] of batches) {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    m.mesh(geometry, color);
+  }
+}
+
 {const m=new Model('afternoon-meadow');
   // Continuous road is a curved ribbon on the sphere, not repeated flat disks.
   const vertices=[];const point=(d,l)=>{const a=d*Math.PI/180,b=l/60;return [60.025*Math.sin(b),60.025*Math.cos(b)*Math.cos(a)-60,-60.025*Math.cos(b)*Math.sin(a)];};
   for(let i=0;i<720;i++){const d=i*.5,w=1.35+.12*Math.sin(d*.17),w2=1.35+.12*Math.sin((d+.5)*.17);const pts=[point(d,-w),point(d,w),point(d+.5,-w2),point(d+.5,w2)];for(const j of [0,2,1,1,2,3])vertices.push(...pts[j]);}
   const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(vertices,3));m.mesh(road,'earth');
   const hash=n=>{const x=Math.sin(n*127.13+17.3)*43758.5453;return x-Math.floor(x);};
+  paintVerge(m, hash);
+  // Low banks on the outside of the lane frame the view over the curve.
+  // Leave the creek and garden sides clear for the cooperation stages.
+  for (let i=0; i<60; i++) {
+    const angle = i*6 + 3;
+    if (Math.abs(angle-140)<11 || Math.abs(angle-75)<6) continue;
+    m.frame(angle, 5.4+hash(i)*2.6, () => {
+      for (let j=0; j<9; j++) {
+        const h = .28+hash(9*i+j)*.72;
+        m.mesh(new T.IcosahedronGeometry(1,0), ['leafDark','leaf','leafLight'][j%3],
+          [hash(i+j)*1.45,h*.32,(j-4)*.46],[.88,h,.84]);
+      }
+    });
+  }
   for(let i=0;i<108;i++){
     const d=hash(i+2)*360,l=(i%2?1:-1)*(5.5+hash(i+100)*13),h=2.4+hash(i+400)*2.6;
     // Keep authored landmark footprints and approaches open.
