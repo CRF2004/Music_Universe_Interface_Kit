@@ -10,9 +10,9 @@ export const traces = {
     memory:'走的那天，外公拿指节敲了三下车窗。我闭着眼睛，假装还没醒。',
   },
   stream: {
-    title:'信纸上的水印', action:'展开纸船',
-    present:'桥洞堵住了。石缝里卡着一张发硬的纸，露出半个“满”字。',
-    memory:'是我的笔迹。“小满，等我知道新家的地址……” 过了这么多年，还是只有这半行。',
+    title:'信纸上的水印', action:'翻看背面',
+    present:'桥边的石头还在。我把旧信纸放在上面，顺着折痕摊开。',
+    memory:'信背面是我当年的草稿。“小满，等我知道新家的地址……” 过了这么多年，还是只有这半行。',
   },
   kite: {
     title:'褪色的红带', action:'翻到背面',
@@ -62,7 +62,7 @@ export function answerEcho(s: AfternoonStoryState, input: EchoInput): AfternoonS
 }
 
 export function echoEnding(found: readonly EchoSite[]) {
-  if (found.length===3) return {title:'好久不见',text:'我拨了红带上的号码。电话那头静了一会儿，响起三下轻轻的敲击。“这回，别装睡了。”'};
-  if (found.length) return {title:'带它回家',text:found.includes('kite')?'我把号码存进手机。名字那栏，想了很久，最后还是写了“船长”。':'交完钥匙，我去了趟邮局。柜台上有明信片。这回，我先写下了自己的地址。'};
-  return {title:'留在下午',text:'收房的人在门外等。我把钥匙从圈上褪下来。指腹上那道浅浅的印子，到车站才慢慢消下去。'};
+  if (found.length===3) return {title:'好久不见',text:'“小满，那封信……对不起，让你等了这么久。”电话那头静了一会儿。“你还在老屋吗？我快到桥边了。”'};
+  if (found.length) return {title:'带它回家',text:found.includes('kite')?'我给红带上的号码发了一条消息：“小满，对不起。我在老桥这头，等你。”':'我把信写完，托邻居带给小满。这次先写了自己的地址，又添了一句：“对不起。你愿意的话，换我去找你。”'};
+  return {title:'留在下午',text:'我交了钥匙，却没上回城的车。信还在口袋里。先去桥边看看吧，以前都是小满在那里等我。'};
 }

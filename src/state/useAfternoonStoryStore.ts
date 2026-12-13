@@ -11,6 +11,7 @@ interface StoryStore {
   echo: (input: EchoInput) => void;
   dialogueOpen: boolean;
   inReach: boolean;
+  waitingForCompanion: boolean;
   discoveryNear: DepartureAction | null;
   cooperationReady: boolean;
   setCooperationReady: (ready:boolean) => void;
@@ -18,7 +19,7 @@ interface StoryStore {
   discover: () => void;
   windInput: (seconds: number) => void;
   setDialogueOpen: (open: boolean) => void;
-  setInReach: (near: boolean) => void;
+  setInReach: (near: boolean, waiting?:boolean) => void;
   begin: () => void;
   reset: () => void;
   choose: (id: string) => void;
@@ -44,6 +45,7 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   }),
   dialogueOpen: false,
   inReach: false,
+  waitingForCompanion:false,
   discoveryNear: null,
   cooperationReady: false,
   setCooperationReady: cooperationReady=>set(state=>state.cooperationReady===cooperationReady?state:{cooperationReady}),
@@ -62,9 +64,9 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
     return { story: { ...state.story, departure, history: departure.wind === 'read' ? [...state.story.history, departureWindNote] : state.story.history } };
   }),
   setDialogueOpen: open => set(state => ({ dialogueOpen: open && state.inReach, story: open ? closeEcho(state.story) : state.story })),
-  setInReach: near => set(state => state.inReach === near ? state : { inReach: near, dialogueOpen: near ? state.dialogueOpen : false }),
-  begin: () => set(state => ({ story: { ...initialAfternoonStory(), active: true, musicRequest: {id:'M0',revision:1}, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, discoveryNear: null, cooperationReady: false })),
-  reset: () => set({ story: initialAfternoonStory(), dialogueOpen: false, inReach: false, discoveryNear: null, cooperationReady: false }),
+  setInReach: (near,waiting=false) => set(state => state.inReach === near && state.waitingForCompanion===waiting ? state : { inReach: near, waitingForCompanion:waiting, dialogueOpen: near ? state.dialogueOpen : false }),
+  begin: () => set(state => ({ story: { ...initialAfternoonStory(), active: true, musicRequest: {id:'M0',revision:1}, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false })),
+  reset: () => set({ story: initialAfternoonStory(), dialogueOpen: false, inReach: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false }),
   handInput: (held, seconds, sourceTime) => set(state => {
     if (!state.inReach || !storyCanAct(state.story)) return state;
     if((state.story.hands.kind&&['untangle','ribbon','fly','pack','bell'].includes(state.story.hands.kind)||state.story.hands.kind==='map')&&!state.cooperationReady)return state;

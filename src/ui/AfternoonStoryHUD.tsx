@@ -20,7 +20,7 @@ import { handInstructions } from '../project/afternoonHands';
 
 const places = { home: '家门', stream: '溪边', kite: '背坡风筝旁', ridge: '山脊', roof: '屋顶重现的路口' };
 export default function AfternoonStoryHUD() {
-  const { story, begin, choose, reset, inReach, dialogueOpen, setDialogueOpen } = useAfternoonStoryStore();
+  const { story, begin, choose, reset, inReach, waitingForCompanion, dialogueOpen, setDialogueOpen } = useAfternoonStoryStore();
   const project = useProjectStore(state => state.project);
   const audio = useAudioPlayerStore();
   const asset = useRuntimeAsset(CHILDHOOD_ASSET_ID, 'audio');
@@ -263,19 +263,19 @@ export default function AfternoonStoryHUD() {
     </nav>
     {!story.active ? <section className="afternoon-start" aria-label="故事排演入口">
       <p>老屋拆除前一天</p><h1>把下午<br />带回家</h1>
-      <p>我来交还老屋的钥匙。<br />门里，有人用筷子敲了三下碗沿。</p>
+      <p>清理外公的老屋时，我翻到小满的来信。她问我，为什么没回信。<br />交钥匙之前，我想找到小满，亲口跟她说声对不起。</p>
       <button disabled={!worldReady || preparingMusic} onClick={() => void start()}>开始这个下午</button>
       {!worldReady && <p role="status">正在准备星球与小路…</p>}
       {preparingMusic && <p role="status">正在准备这个下午的声音…</p>}
       <small>WASD 散步 · E 互动 · F 看看今天</small>
     </section> : <>
       <AfternoonEchoPanel />
-      {story.node!=='end' && !story.echoes.open && !dialogueOpen && <aside className="afternoon-objective"  aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>}
+      {story.node!=='end' && !story.echoes.open && !dialogueOpen && <aside className="afternoon-objective"  aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : waitingForCompanion ? '和小满靠近些，再一起继续。' : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>}
       {!dialogueOpen && !story.echoes.open && narration && !(story.node === 'homeward' && !story.facts.homeRecognized) && story.node !== 'end' && <p className="afternoon-narrator" role="status" aria-label="旁白">{narration}</p>}
-      {!story.echoes.open && !dialogueOpen && presentation.mode !== 'talk' && story.node !== 'boat-second' && story.hands.mode === 'idle' && speeches[0] && <p className="afternoon-banter"><strong>{speeches[0].speaker}</strong>{speeches[0].text}</p>}
+      {!story.echoes.open && !dialogueOpen && !waitingForCompanion && (story.node!=='backside' || inReach) && presentation.mode !== 'talk' && story.node !== 'boat-second' && story.hands.mode === 'idle' && speeches[0] && <p className="afternoon-banter"><strong>{speeches[0].speaker}</strong>{speeches[0].text}</p>}
       {story.hands.kind && story.hands.mode !== 'idle' && <section className={`afternoon-creek-controls${story.hands.kind==='map'&&story.facts.promiseChoice==='newTrail'?' afternoon-trail-controls':''}`} aria-label="共同动作">
         <small>{handInstructions[story.hands.kind].title}</small>
-        <p>{story.hands.mode === 'paused' ? '动作停在这里，准备好了再继续。' : story.hands.mode === 'confirm' ? handFinish : ['untangle','ribbon','fly','pack','bell'].includes(story.hands.kind)&&!cooperationReady ? story.hands.kind==='bell' ? '等外公扶稳架子，我们站到红带两边。' : '先站好位置，手碰到挂线后就能继续。' : story.hands.kind === 'fly' && story.hands.windWait < 3.2 ? '先看尾带。风会先把它抬起来，再接住纸面。' : handInstructions[story.hands.kind].work}</p>
+        <p>{story.hands.mode === 'paused' ? '动作停在这里，准备好了再继续。' : story.hands.mode === 'confirm' ? handFinish : ['untangle','ribbon','fly','pack','bell'].includes(story.hands.kind)&&!cooperationReady ? story.hands.kind==='bell' ? '等外公扶稳架子，我们站到红带两边。' : '先站好位置，手碰到挂线后就能继续。' : story.hands.kind === 'fly' && story.hands.windWait < 3.2 ? '先看尾带。风会先把它抬起来，再接住纸面。' : story.hands.kind==='untangle' && story.facts.boatRole==='xiaomanHelm' ? '按住空格慢慢收线，小满帮你把线从树杈上挑开。' : handInstructions[story.hands.kind].work}</p>
         <progress aria-label="共同动作进度" max={1} value={story.hands.progress} />
         {story.hands.mode === 'paused' ? <button disabled={!inReach} onClick={() => useAfternoonStoryStore.getState().resumeHands()}>继续动作 · E</button> : story.hands.mode === 'confirm' ? <button onClick={() => useAfternoonStoryStore.getState().handConfirm()}>{handFinish}</button> : <button aria-pressed={story.hands.latched} onClick={() => useAfternoonStoryStore.getState().toggleHandLatch()}>{story.hands.latched ? '停止持续操作 · E' : '切换持续操作 · E'}</button>}
         <span>按住空格操作 · E 切换持续操作 / 确认 · Esc 暂停</span>

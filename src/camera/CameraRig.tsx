@@ -135,9 +135,16 @@ export default function CameraRig() {
       const frame = place==='stream' ? afternoonFrame(140,trace?1.45:-2.6) :
         place==='kite' ? afternoonFrame(210,-2) : place==='ridge' ? afternoonFrame(285,-2) :
         trace ? afternoonFrame(0,-4.8) : afternoonFrame(2,-2.5);
+      // Compose around the companion after walking, not a static waypoint.
+      const child = !trace && handStory.node!=='greeting' && handStory.node!=='return'
+        ? scene.getObjectByName('afternoon-walking-companion') : null;
+      if (child) {
+        child.getWorldPosition(frame.position);
+        child.getWorldQuaternion(frame.quaternion);
+      }
       const local = (x:number,y:number,z:number)=>new THREE.Vector3(x,y,z).applyQuaternion(frame.quaternion).add(frame.position);
-      const focus = trace==='home' ? local(-.2,1.1,4.35) : local(0,trace ? 1 : .88,0);
-      const from = trace==='home' ? local(1.15,2.65,6.6) : trace==='stream' ? local(-2.45,2.45,1.1) : trace ? local(1.45,2.42,3.3) : local(2.8,2.05,4.85);
+      const focus = trace==='home' ? local(-.2,1.1,4.35) : local(child ? .4 : 0,trace ? 1 : child ? .68 : .88,0);
+      const from = trace==='home' ? local(1.15,2.65,6.6) : trace==='stream' ? local(-2.45,2.45,1.1) : trace ? local(1.45,2.42,3.3) : child ? local(2.3,1.84,4.3) : local(2.8,2.05,4.85);
       camera.up.copy(surfaceUp(frame.position.toArray(),radius));
       easing.damp3(camera.position,from,.54,dt);
       easing.damp3(lookAtTarget.current,focus,.48,dt);
@@ -157,12 +164,13 @@ export default function CameraRig() {
       restoreOccludedMaterials();
       const atHome = ['bell','promise-action'].includes(handStory.node);
       const frame = afternoonFrame(atHome ? 0 : 210, handStory.hands.kind==='bell' ? -2.4 : -2);
+      const untangling = handStory.hands.kind==='untangle';
       const flying = handStory.hands.kind === 'fly';
       const ribbon = handStory.hands.kind === 'ribbon';
       const bell=handStory.hands.kind==='bell';
       const drawing=handStory.hands.kind==='map';
       const trail=drawing&&handStory.facts.promiseChoice==='newTrail';
-      const position = new THREE.Vector3(trail ?.5:drawing ? 2.4 : bell ? 2 : ribbon ? .2 : flying ? 5.5 : atHome ? 4.5 : 2.8,trail ?4:drawing ? 2.8 : bell ? 2.7 : ribbon ? 2.3 : flying ? 6.5 : atHome ? 4.2 : 2.5,trail ?5.2:drawing ? 5.6 : bell ? 4 : ribbon ? -4 : flying ? 12 : atHome ? 7 : 4.5).applyQuaternion(frame.quaternion).add(frame.position);
+      const position = new THREE.Vector3(trail ?.5:drawing ? 2.4 : bell ? 2 : ribbon ? .2 : flying ? 5.5 : atHome ? 4.5 : untangling ? 1.35 : 2.8,trail ?4:drawing ? 2.8 : bell ? 2.7 : ribbon ? 2.3 : flying ? 6.5 : atHome ? 4.2 : untangling ? 3.45 : 2.5,trail ?5.2:drawing ? 5.6 : bell ? 4 : ribbon ? -4 : flying ? 12 : atHome ? 7 : 4.5).applyQuaternion(frame.quaternion).add(frame.position);
       const target = new THREE.Vector3(0,trail?.35:flying ? 3.2 : ribbon ? 1.05 : 1.2,trail?1.85:handStory.hands.kind==='map'?1.4:0).applyQuaternion(frame.quaternion).add(frame.position);
       camera.up.copy(surfaceUp(frame.position.toArray(),radius));
       if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}else{easing.damp3(camera.position,position,.4,dt);easing.damp3(lookAtTarget.current,target,.4,dt);}

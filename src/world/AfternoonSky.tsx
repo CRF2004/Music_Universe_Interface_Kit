@@ -112,7 +112,9 @@ export default function AfternoonSky() {
     uniforms.hill.value.lerpColors(from[3],to[3],t);
     fill.current.color.lerpColors(from[4],to[4],t);
     key.current.color.lerpColors(from[5],to[5],t);
-    const distance = presentDay(story) ? 1 : request?.id==='M0' && time>0 && !reduced ? Math.max(0,1-time/6) : 0;
+    // M0 loops while the player explores. Only an actual time change
+    // should restore the cool present-day palette.
+    const distance = presentDay(story) ? 1 : 0;
     uniforms.zenith.value.lerp(winter[0],distance);
     uniforms.rim.value.lerp(winter[1],distance);
     uniforms.peach.value.lerp(winter[2],distance);

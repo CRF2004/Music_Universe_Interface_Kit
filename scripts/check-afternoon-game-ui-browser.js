@@ -1,4 +1,12 @@
 async page => {
+  const sprint=new URL(page.url()).searchParams.has('sprint');
+  const helm=new URL(page.url()).searchParams.get('helm')==='player'?'playerHelm':'xiaomanHelm';
+  const spacing=()=>page.evaluate(()=>{
+    const world=window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot();
+    const pos=window.__MUSIC_UNIVERSE_E2E__.getPlayerPosition();
+    const companion=world.visuals.afternoonCompanion;
+    return Math.hypot(...pos.map((n,i)=>n-companion.position[i]));
+  });
   const promise=new URL(page.url()).searchParams.get('promise-test')==='newTrail'?'newTrail':'cityMap';
   const readingMode=new URL(page.url()).searchParams.get('reading');
   const reading=['normal','slow'].includes(readingMode),speed=readingMode==='slow'?3:5;
@@ -16,6 +24,17 @@ async page => {
     return { ...story, dialogueOpen: useAfternoonStoryStore.getState().dialogueOpen, inReach: useAfternoonStoryStore.getState().inReach, presentation: afternoonStoryPresentation(story), card: afternoonStoryCard(story), audio: { time: a.currentTime, playing: a.playing } };
   });
   const act = async id => {
+    if(['high-five','see','answer','return','show-ribbon','meet'].includes(id)){
+      if (!(await get()).inReach) {
+        const node=(await get()).node;
+        if (await spacing()>4.2) {
+          await page.keyboard.press('KeyE');
+          check(node+': distant interaction rejected',(await get()).node===node && !(await get()).dialogueOpen);
+        }
+        await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.inReach,null,{timeout:6500});
+      }
+      check(id+': companion has arrived',await spacing()<=4.2);
+    }
     const before = await get();
     const option = before.card.options.find(item => item.id === id);
     if (!option) throw new Error(`Missing action ${id} at ${before.node}`);
@@ -49,6 +68,7 @@ async page => {
   };
   const move = async (from, to) => {
     await page.locator('canvas').focus();
+    if (sprint && from>=140) {await page.keyboard.down('Shift');held.add('Shift');}
     try {
       for (let angle = from + 5; angle <= to; angle += 5) {
         let arrived = false;
@@ -70,7 +90,7 @@ async page => {
             return { distance, keys };
           }, angle);
           if (result.distance < 2.4) { arrived = true; break; }
-          for (const key of [...held]) if (!result.keys.includes(key)) { await page.keyboard.up(key); held.delete(key); }
+          for (const key of [...held]) if (key!=='Shift' && !result.keys.includes(key)) { await page.keyboard.up(key); held.delete(key); }
           for (const key of result.keys) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
           await page.waitForTimeout(180);
         }
@@ -134,7 +154,7 @@ async page => {
   check('remote action waits for actual arrival', (await get()).node === 'departure');
   await move(0, 140);
   await respond(2);
-  for (const id of ['meet', 'look', 'xiaomanHelm']) await act(id);
+  for (const id of ['meet', 'look', helm]) await act(id);
   check('D1 keeps the opening music', (await get()).musicRequest.id==='M0');
   await act('first');
   check('boat work clips the single map beside the trough',JSON.stringify(await page.evaluate(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().visuals.afternoonDeparture.mapHolders))===JSON.stringify(['afternoon-map-on-clip']));
@@ -148,6 +168,7 @@ async page => {
   check('NPC joins after the boat outcome', (await get()).facts.boatShared);
   await move(140, 210);
   check('arrival triggers M2 before any inspection or dialogue button', (await get()).musicRequest.id === 'M2' && (await get()).node === 'backside');
+  if(sprint)check('sprint to the kite keeps the companion close',await spacing()<5);
   await respond(3);
   await act('see');
   check('confession requests M2', (await get()).musicRequest.id === 'M2');
@@ -162,6 +183,7 @@ async page => {
   check('shared ready action requests M3', (await get()).musicRequest.id === 'M3');
   await act('finish-kite'); await act('go-home');
   await move(210, 285);
+  if(sprint)check('sprint to ridge keeps the companion close',await spacing()<5);
   await act('answer');
   await move(285, 330);
   check('roof region requests M4 once', (await get()).musicRequest.id === 'M4' && (await get()).facts.homeRecognized);
@@ -175,9 +197,9 @@ async page => {
   const ending = echoes==='all'?'好久不见':echoes==='one'?'带它回家':'留在下午';
   await page.locator('.afternoon-ending h2').waitFor({timeout:12000});
   check('ending matches remembered voices',await page.locator('.afternoon-ending h2').innerText()===ending);
-  check('complete story retains all three decisions', (await get()).facts.boatRole === 'xiaomanHelm' && (await get()).facts.kiteFate === kite && (await get()).facts.promise === promise);
+  check('complete story retains all three decisions', (await get()).facts.boatRole === helm && (await get()).facts.kiteFate === kite && (await get()).facts.promise === promise);
   await page.getByText('回看', { exact: true }).click();
-  check('history contains grandfather response to cooperation', await page.getByText('小满：好。船也是我们一起开的。我掌舵，你开的水口。', { exact: true }).count() === 1);
+  check('history remembers who steered the boat', await page.getByText(helm==='playerHelm'?'小满：这次是你掌舵的。下次，你也带我去看看你家那边的河吧。':'小满：我掌舵，你开水口。要是哪天我去城里，你还跟我一块儿开船吗？', { exact: true }).count() === 1);
   await page.getByText('回看', { exact: true }).click();
   await page.screenshot({ path: 'output/playwright/game-ui-ending.png' });
   await page.waitForFunction(()=>{const s=window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative;return s.musicRequest.id==='M5' && s.audio.playing && s.audio.time<42});

@@ -2,7 +2,7 @@ import { Line } from '@react-three/drei';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import AfternoonAsset from './AfternoonAsset';
 import AfternoonFoldableKite from './AfternoonFoldableKite';
-import { AFTERNOON_KITE_SCALE, afternoonKitePose, afternoonKiteStage } from '../project/afternoonChoreography';
+import { AFTERNOON_KITE_SCALE, afternoonKitePose, afternoonKiteStage, kiteFork, lineGrip } from '../project/afternoonChoreography';
 import { Vector3 } from 'three';
 import { useMemo } from 'react';
 
@@ -21,7 +21,7 @@ export default function AfternoonKite() {
   // changes. Creek frames must not invalidate the distant, stationary string.
   const stringPoints=useMemo<[number,number,number][]>(()=>[
     [pose.center.x,pose.center.y,pose.center.z],
-    loosen<1?[-.4,1.02,.2]:[flight*.12,pose.center.y*.65,.15],
+    ...(loosen<1 ? [kiteFork,lineGrip] : [[flight*.12,pose.center.y*.65,.15] satisfies [number,number,number]]),
     [spoolPosition.x,spoolPosition.y,spoolPosition.z],
   ],[pose.center.x,pose.center.y,pose.center.z,loosen,flight,spoolPosition.x,spoolPosition.y,spoolPosition.z]);
   return <group name="afternoon-kite-rig">

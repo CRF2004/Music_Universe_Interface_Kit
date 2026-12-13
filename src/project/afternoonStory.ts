@@ -108,20 +108,20 @@ export function afternoonStoryCard(s: AfternoonStoryState): StoryCard {
   const helm = f.boatRole === 'playerHelm';
   const tethered = f.kiteChoice === 'tethered';
   const cards: Record<StoryNodeId, StoryCard> = {
-    greeting: { title: '家门 · 明天回城', location: 'home', lines: [line('今天', '我明明是回来交钥匙的。推开院门，书包又压在肩上。我十一岁，明天一早搬去城里。'), line('外公', '怎么站在门口？进来呀。你那碗我没收，还搁在老地方。')], options: [
-      { id: 'remember', label: '……外公。再叫我一声。', next: 'departure', effects:{calledAgain:true} }, { id: 'promised', label: '我去找小满。我们约好了。', next: 'departure' }] },
-    departure: { title: '出门 · 沿路找小满', location: 'stream', lines: [line('你', '地图上的两个桥洞各有一颗歪星星。沿浅色小路往前，小满在溪边等你。')], staging: '路过长椅和花圃，绕到溪边。纸风车可以带去花圃看看风。', options: [{ id: 'meet', label: '蹲下来，看看她的纸船。', next: 'boat' }] },
-    boat: { title: '溪边 · 第二号桥洞', location: 'stream', lines: [line('小满 · 表妹', '城里的地址长不长？船底只剩两行了。'), line('你', '等搬过去才知道。你在等它过桥？'), line('小满', '第一个它已经会了。第二个比较挑船。')], options: [{ id: 'look', label: '把地图夹好，一起看两个水口。', next: 'role' }] },
-    role: { title: '一起送船 · 谁掌舵？', location: 'stream', lines: [line('小满', '这个水口通第一个桥洞。另一个要等船拐过来。我们俩分着来？')], options: [
+    greeting: { title: '家门 · 找到小满', location: 'home', lines: [line('今天', '推开门，书包又压在肩上。十一岁，搬家前一天。要是能重来一次，我得把那句话说完。'), line('外公', '怎么站在门口？进来呀。你那碗我没收，还搁在老地方。')], options: [
+      { id: 'remember', label: '……外公。再叫我一声。', next: 'departure', effects:{calledAgain:true} }, { id: 'promised', label: '小满还在溪边吧？我去找她。', next: 'departure' }] },
+    departure: { title: '出门 · 沿路找小满', location: 'stream', lines: [line('你', '纸上有两颗歪星星。小满画的。她说，哪天我找不着她，就顺着这条路走。')], staging: '路过长椅和花圃，绕到溪边。纸风车可以带去花圃看看风。', options: [{ id: 'meet', label: '蹲下来，看看她的纸船。', next: 'boat' }] },
+    boat: { title: '溪边 · 第二号桥洞', location: 'stream', lines: [line('小满 · 表妹', '你说到了城里就给我写信。可你家在哪儿？我得知道往哪儿回呀。'), line('你', '我也还不知道。……这船怎么是用信纸折的？'), line('小满', '先试试能不能寄到桥那头。来，帮我开一下水口。')], options: [{ id: 'look', label: '把地图夹好，一起看两个水口。', next: 'role' }] },
+    role: { title: '一起送船 · 谁掌舵？', location: 'stream', lines: [line('小满', '一个人掌舵，一个人开水口。你挑哪个？')], options: [
       { id: 'playerHelm', label: '我掌舵，你看桥洞。', next: 'boat-first', effects: { boatRole: 'playerHelm' } },
       { id: 'xiaomanHelm', label: '你掌舵，我来开水口。', next: 'boat-first', effects: { boatRole: 'xiaomanHelm' } }] },
-    'boat-first': { title: '纸船 · 第一个桥洞', location: 'stream', lines: [line('小满', helm ? '船长交给你。我盯第二号！先把船尖朝这里。' : '那我说开，你就帮我开这边？先开靠你的水口。')], options: [{ id: 'first', label: helm ? '放下船，调桨对准第一个桥洞。' : '打开近侧水口，让小满掌舵。', next: 'boat-second', effects: { boatStep: 1 }, music: 'M1' }] },
+    'boat-first': { title: '纸船 · 第一个桥洞', location: 'stream', lines: [line('小满', helm ? '你掌舵。船头往左一点，我来放水。' : '我来掌舵。先开左边，等船过去了再换。')], options: [{ id: 'first', label: helm ? '放下船，调桨对准第一个桥洞。' : '打开近侧水口，让小满掌舵。', next: 'boat-second', effects: { boatStep: 1 }, music: 'M1' }] },
     'boat-second': { title: '纸船 · 第二号桥洞', location: 'stream', lines: [line('小满', helm ? '慢一点。船尾还在外面——好了，往另一边！' : '我把船转过来了。现在开远一点的水口！')], options: [{ id: 'second', label: helm ? '回桨，让船尾顺着水流过去。' : '打开远侧水口，托住她转好的船。', next: 'boat-done', effects: { boatStep: 2, boatShared: true } }] },
-    'boat-done': { title: '船过去了 · 桥也落下', location: 'stream', lines: [line('小满', helm ? '我说第二号能过吧！看，船把浮板压下去了，小桥也放下来啦。' : '过了！……你看，桥也肯放我们过去了。'), line('小满', '先别回去。背坡那儿，还有件事想请你帮忙。')], options: [{ id: 'high-five', label: '和她击掌，一起过桥。', next: 'backside' }, { id: 'walk-on', label: '点点头，先走上桥。', next: 'backside' }] },
-    backside: { title: '背坡 · 风筝线上的结', location: 'kite', lines: [line('小满', '你别急着扯。树杈上打了个结。')], staging: '家沉到地平线后。沿路到背坡，看清树杈上的风筝与红尾带。', options: [{ id: 'see', label: '走近线轴，看看它卡在哪。', next: 'confession' }] },
-    confession: { title: '小满 · 藏着的事', location: 'kite', lines: [line('小满', '风铃是我拆的。线也是我绕上去的。'), line('小满', '要是天黑了还没弄好，你能不能跟你妈说，明天再留一天？')], options: [{ id: 'tease', label: '那我解慢一点。', next: 'untangle' }, { id: 'help', label: '车票买好了。……我陪你解。', next: 'untangle' }] },
-    untangle: { title: '两人分站 · 把线松下来', location: 'kite', lines: [line('小满', helm ? '还得……帮我解一下。这次我来拿线轴。' : '这次换你收线，我扶这里。')], options: [{ id: 'loosen', label: helm ? '托起低枝上的线，让她送出余线。' : '退两步收起余线，让她松开挂点。', next: 'ribbon', effects: { kiteUntangled: true } }] },
-    ribbon: { title: '解下活扣 · 把尾带带回去', location: 'kite', lines: [line('小满', '这段先还铃铛。它呢？还放吗？')], options: [{ id: 'take-ribbon', label: '解下末端的红带，收好带回家。', next: 'kite-choice', effects: { ribbonOwner: 'player' } }] },
+    'boat-done': { title: '船过去了 · 桥也落下', location: 'stream', lines: [line('小满', helm ? '你看，信到了。桥也放下来了。' : '过了！……你看，桥也肯放我们过去了。'), line('小满', '先别回去。背坡那儿，还有件事想请你帮忙。')], options: [{ id: 'high-five', label: '和她击掌，一起过桥。', next: 'backside' }, { id: 'walk-on', label: '点点头，先走上桥。', next: 'backside' }] },
+    backside: { title: '背坡 · 再留一天', location: 'kite', lines: [line('小满', '你别急着扯。树杈上打了个结。')], staging: '家沉到地平线后。沿路到背坡，看清树杈上的风筝与红尾带。', options: [{ id: 'see', label: '走近线轴，看看它卡在哪。', next: 'confession' }] },
+    confession: { title: '小满 · 藏着的事', location: 'kite', lines: [line('小满', '风铃上的红带是我拿的。还有这根线……是我自己绕上去的。'), line('小满', '要是天黑还解不开，你能不能跟你妈说，再留一天？')], options: [{ id: 'tease', label: '那我解慢一点。', next: 'untangle' }, { id: 'help', label: '车票买好了。……我陪你解。', next: 'untangle' }] },
+    untangle: { title: '两人分站 · 把线松下来', location: 'kite', lines: [line('小满', helm ? '你托着线，我把线轴松一松。' : '你收线。轻一点，我来挑开这个结。')], options: [{ id: 'loosen', label: helm ? '托起低枝上的线，让她送出余线。' : '慢慢收线，等她挑开线圈。', next: 'ribbon', effects: { kiteUntangled: true } }] },
+    ribbon: { title: '解下活扣 · 把尾带带回去', location: 'kite', lines: [line('小满', '红带得还给外公。风筝呢？还放吗？')], options: [{ id: 'take-ribbon', label: '解下末端的红带，收好带回家。', next: 'kite-choice', effects: { ribbonOwner: 'player' } }] },
     'kite-choice': { title: '风筝的去向 · 由你决定', location: 'kite', lines: [line('小满', '原来的尾长还够。我们可以再放一次，也可以收好。')], options: [
       { id: 'tethered', label: '留长线，让它再飞一会儿。', next: 'kite-ready', effects: { kiteChoice: 'tethered' } },
       { id: 'packed', label: '收好线，我们带它回家。', next: 'kite-ready', effects: { kiteChoice: 'packed' } }] },
@@ -129,15 +129,15 @@ export function afternoonStoryCard(s: AfternoonStoryState): StoryCard {
       { id: 'ready', label: tethered ? '拿住线轴，让小满把风筝举起来。' : '开始收线，让小满接住纸面。', next: 'kite-action', music: 'M3' },
       { id: 'reconsider', label: '再想想它的去向。', next: 'kite-choice' }] },
     'kite-action': { title: tethered ? '一起放长线' : '沿折痕收好纸面', location: 'kite', lines: [line('小满', tethered ? '布条动了。你慢慢放，我松手。' : '这个角以前折过。我们就顺着这里合起来。')], options: [{ id: 'finish-kite', label: tethered ? '把线轴固定在木桩上。' : '束好余线，把风筝交给小满。', next: 'kite-done', effects: { kiteFate: f.kiteChoice } }] },
-    'kite-done': { title: '两人的决定留下了', location: 'kite', lines: [line('小满', tethered ? '那下次来，它还认得这根桩。' : '外公有胶。这个角，还能补。')], options: [{ id: 'go-home', label: '和小满继续沿路走，回家。', next: 'ridge' }] },
-    ridge: { title: '山脊 · 地图画到边缘', location: 'ridge', lines: [line('小满', '你上次也说会写信。我每天去看两回，后来邮差见了我，老远就摇头。')], options: [{ id: 'answer', label: s.echoes.found.includes('stream') ? '我写了半行。拖得太久，就更不知道怎么开头了。' : '对不起。我以为你早忘了。', next: 'homeward' }] },
-    homeward: { title: '继续向前 · 同一座家', location: 'home', lines: [line('你', '再往前就能看见屋顶。外公走后，我每次梦到这里，都会醒。')], staging: '沿山脊继续走。房子还是出发时那一座，外公还在院里摆盘。', options: [{ id: 'return', label: '和小满一起走进院子。', next: 'return' }] },
-    return: { title: '回家 · 先看你们的手', location: 'home', lines: [line('小满', '风铃是我拆的。风筝卡住了，我们一起弄下来了。'), line('外公', '手呢？线有没有缠着？'), line('小满', '没有。你看。'), line('外公', f.kiteFate === 'tethered' ? '线轴固定住了？' : '那个折角，等会儿拿胶补。'), line('小满', f.kiteFate === 'tethered' ? '在背面的桩上。我们一起固定的。' : '好。我先把它放在门边。')], options: [{ id: 'show-ribbon', label: '拿出红带，和他们一起走到铃架旁。', next: 'bell' }] },
-    bell: { title: '三人挂带 · 让我们来', location: 'home', lines: [line('你', '外公伸手想代打结。小满扶住铃架，说：“我们来。”外公收回手，扶稳了架子。')], options: [{ id: 'tie', label: '穿过红带，让小满拉住另一头，打好结。', next: 'promise', effects: { ribbonOwner: 'bell' } }] },
-    promise: { title: '地图背面 · 下次怎么继续', location: 'home', lines: [line('外公', '打个活结吧。哪天想带走，好解。'), line('小满', helm ? '好。船也是我们一起开的。你掌舵，我盯的第二号。' : '好。船也是我们一起开的。我掌舵，你开的水口。'), line('外公', '老搬家也没事。把地址写这儿，我替你们收着。'), line('你', '小满把地图翻过来。那一面，直到我收拾老屋时还是空的。')], options: [
+    'kite-done': { title: '背坡 · 一起回去', location: 'kite', lines: [line('小满', tethered ? '要是你回来时看见它在天上，就知道我在这儿。' : '外公有胶。这个角，还能补。')], options: [{ id: 'go-home', label: '和小满继续沿路走，回家。', next: 'ridge' }] },
+    ridge: { title: '山脊 · 欠她的回信', location: 'ridge', lines: [line('小满', '去年你也答应过。我每天去路口等，后来邮差看见我，老远就摇头。')], options: [{ id: 'answer', label: s.echoes.found.includes('stream') ? '我写了半行就停了。怕一落笔，就得承认我不回来了。对不起。' : '对不起。我怕你问我什么时候回来。我不敢说，我也不知道。', next: 'homeward' }] },
+    homeward: { title: '继续向前 · 同一座家', location: 'home', lines: [line('你', '以前梦到这里就醒了。这回，想陪她把这段路走完。')], staging: '沿山脊继续走。房子还是出发时那一座，外公还在院里摆盘。', options: [{ id: 'return', label: '和小满一起走进院子。', next: 'return' }] },
+    return: { title: '回家 · 把红带还给外公', location: 'home', lines: [line('小满', '外公，红带我带回来了。风筝也是我们一起解下来的。'), line('外公', '把手伸出来我瞧瞧。勒疼了没？'), line('小满', '没有。你看，连个印子都没留。'), line('外公', f.kiteFate === 'tethered' ? '线轴固定住了？' : '那个折角，等会儿拿胶补。'), line('小满', f.kiteFate === 'tethered' ? '在背面的桩上。我们一起固定的。' : '好。我先把它放在门边。')], options: [{ id: 'show-ribbon', label: '拿出红带，和他们一起走到铃架旁。', next: 'bell' }] },
+    bell: { title: '院子 · 系好风铃', location: 'home', lines: [line('你', '外公伸手想代打结。小满扶住铃架，说：“我们来。”外公收回手，扶稳了架子。')], options: [{ id: 'tie', label: '穿过红带，让小满拉住另一头，打好结。', next: 'promise', effects: { ribbonOwner: 'bell' } }] },
+    promise: { title: '地图背面 · 下次怎么继续', location: 'home', lines: [line('外公', '打个活结吧。哪天想带走，好解。'), line('小满', helm ? '这次是你掌舵的。下次，你也带我去看看你家那边的河吧。' : '我掌舵，你开水口。要是哪天我去城里，你还跟我一块儿开船吗？'), line('外公', '先画个认得出的地方。地址有了，往我这儿寄，我转给小满。'), line('你', '小满把地图翻过来，递给我半截粉笔。上一次，我没接。')], options: [
       { id: 'cityMap', label: '我把城里的地图画给你。', next: 'promise-action', effects: { promiseChoice: 'cityMap' } },
       { id: 'newTrail', label: '下次回来，你带我走新路。', next: 'promise-action', effects: { promiseChoice: 'newTrail' } }] },
-    'promise-action': { title: '留下一个具体的约定', location: 'home', lines: [line('小满', f.promiseChoice === 'cityMap' ? '也要画水口。我得知道船从哪儿走。' : '这次不让你提前看。')], options: [{ id: 'keep-promise', label: f.promiseChoice === 'cityMap' ? '在地图空白角画一扇窗，把图还给她。' : '把蓝粉笔交给她，看她画出新分岔。', next: 'snack', effects: { promise: f.promiseChoice } }] },
+    'promise-action': { title: '地图背面 · 留给小满', location: 'home', lines: [line('小满', f.promiseChoice === 'cityMap' ? '把你的窗户也画上。到时候我在楼下喊你。' : '这次不让你提前看。')], options: [{ id: 'keep-promise', label: f.promiseChoice === 'cityMap' ? '在地图空白角画一扇窗，把图还给她。' : '把蓝粉笔交给她，看她画出新分岔。', next: 'snack', effects: { promise: f.promiseChoice } }] },
     snack: { title: '点心桌 · 还有第三份', location: 'home', lines: [line('小满', s.echoes.found.includes('home') ? '明早我跟外公去送你。听见敲窗户，记得往外看。' : '我能在这儿多坐一会儿吗？碗我来洗。')], options: [{ id: 'sit', music: 'M5', label: '在自己的那份点心前坐下来。', next: 'end' }] },
     end: { title: '把下午带回家', location: null, lines: [line('今天', echoEnding(s.echoes.found).text)], options: [] },
   };
