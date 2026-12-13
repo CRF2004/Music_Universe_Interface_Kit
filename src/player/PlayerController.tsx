@@ -125,7 +125,7 @@ export default function PlayerController() {
     };
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame(({scene}, delta) => {
     const body = bodyRef.current;
     const model = modelRef.current;
     if (!body || !model) return;
@@ -209,6 +209,22 @@ export default function PlayerController() {
     }
 
     const creekAction = useAfternoonStoryStore.getState().story;
+    if (creekAction.active && useAfternoonStoryStore.getState().dialogueOpen && !worldState.helpOpen && !worldState.isPaused) {
+      const atDoor=creekAction.node==='greeting' || creekAction.node==='return';
+      const partner=scene.getObjectByName(atDoor?'afternoon-keeper':'afternoon-walking-companion');
+      if (partner) {
+        const direction=partner.getWorldPosition(localDirection.current);
+        direction.x-=position.x;
+        direction.y-=position.y;
+        direction.z-=position.z;
+        direction.applyQuaternion(upRotation.clone().invert());
+        if (Math.hypot(direction.x,direction.z)>.1) {
+          targetEuler.current.set(0,Math.atan2(direction.x,direction.z),0);
+          targetQuaternion.current.setFromEuler(targetEuler.current);
+          model.quaternion.slerp(targetQuaternion.current,1-Math.exp(-7*Math.min(delta,.08)));
+        }
+      }
+    }
     if(creekAction.active && creekAction.node==='end'){
       const seat=afternoonSeat('player');
       if(position.z<3.5 && position.x>-3.7){seat.position.x=-2.8;}

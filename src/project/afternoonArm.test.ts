@@ -2,7 +2,7 @@ import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from 'three';
 import { afternoonPalm, aimAfternoonArm } from './afternoonArm';
-import { AFTERNOON_CHILD_SCALE, afternoonBellStage, afternoonKiteStage, afternoonPackedCarry, afternoonKitePose, AFTERNOON_KITE_SCALE } from './afternoonChoreography';
+import { kiteFork, AFTERNOON_CHILD_SCALE, afternoonBellStage, afternoonKiteStage, afternoonPackedCarry, afternoonKitePose, AFTERNOON_KITE_SCALE } from './afternoonChoreography';
 import { initialAfternoonStory } from './afternoonStory';
 
 it('two existing arm segments reach valid palms and clamp impossible or coincident targets without stretching',()=>{
@@ -37,6 +37,8 @@ it('both cooperation roles and all kite phases have reachable authored hand cont
     const stage=afternoonKiteStage(s);assert.ok(stage);
     for(const [person,actor]of Object.entries(stage.actors)){
       const scale=person==='xiaoman'?AFTERNOON_CHILD_SCALE:1;
+      const localRoot=actor.position.clone().sub(stage.frame.position).applyQuaternion(stage.frame.quaternion.clone().invert());
+      assert.ok(localRoot.z-kiteFork[2]>.54,person+' clears low branch, '+role+'/'+kind);
       const orientation=actor.quaternion.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),actor.yaw));
       const root=actor.position.clone().add(new Vector3(0,-actor.crouch,0).applyQuaternion(actor.quaternion));
       for(const [side,contact]of Object.entries(actor.hands)){

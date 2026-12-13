@@ -8,6 +8,11 @@ import { afternoonMapReturnPose,mapDrawingProgress } from './afternoonMapReturn'
 
 export const AFTERNOON_CHILD_SCALE=.8*.88;
 export const AFTERNOON_KITE_SCALE=.65;
+// Keep the low fork behind the cast. The taut line runs from the fork
+// to the raised palm, then down to the other child's spool.
+export const kiteTreeOrigin:[number,number,number]=[-3,0,-1.15];
+export const kiteFork:[number,number,number]=[kiteTreeOrigin[0]+2.6,1.02,kiteTreeOrigin[2]+.2];
+export const lineGrip:[number,number,number]=[-.4,1.02,-.07];
 export type AfternoonHand = 'left'|'right';
 export interface AfternoonContact { target: Vector3; prop?: 'spool' }
 export interface AfternoonActorStage {
@@ -55,13 +60,13 @@ export function afternoonKiteStage(s: AfternoonStoryState): AfternoonKiteStage |
   const controlled=s.hands.mode!=='idle';
   if(s.node==='untangle') {
     const playerBranch=s.facts.boatRole==='playerHelm';
-    const branch=new Vector3(-.4,1.02,.2);
+    const branch=new Vector3(...lineGrip);
     if(playerBranch){
-      actors.player=actor(new Vector3(-.75,0,-.1),Math.PI/2,{left:{point:branch}});
+      actors.player=actor(new Vector3(-.75,0,.23),Math.PI/2,{right:{point:branch}});
       actors.xiaoman=actor(new Vector3(.35,0,-.05),-Math.PI/2,{right:{point:new Vector3(.06,.75,.15),prop:'spool'}});
     }else{
       actors.player=actor(new Vector3(.55,0,0),-Math.PI/2,{left:{point:new Vector3(.15,1.02,-.3),prop:'spool'}});
-      actors.xiaoman=actor(new Vector3(-.5,0,0),Math.PI/2,{left:{point:branch}});
+      actors.xiaoman=actor(new Vector3(-.49,0,.14),Math.PI/2,{right:{point:branch}});
     }
   }else{
     const released=s.hands.kind==='fly'&&s.hands.progress>.02;

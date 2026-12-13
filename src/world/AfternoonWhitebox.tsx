@@ -21,9 +21,9 @@ import AfternoonDepartureWorld from './AfternoonDepartureWorld';
 import AfternoonBell from './AfternoonBell';
 import AfternoonPromiseDrawing from './AfternoonPromiseDrawing';
 import AfternoonTrailDrawing from './AfternoonTrailDrawing';
-import { creekCompanionExit, stepCompanionRoute } from '../project/afternoonCompanionRoute';
+import { approachCompanionAngle, companionReady, creekCompanionExit, stepCompanionRoute } from '../project/afternoonCompanionRoute';
 import { afternoonSeat } from '../project/afternoonStaging';
-import { afternoonCooperationStage, AFTERNOON_KITE_SCALE } from '../project/afternoonChoreography';
+import { afternoonCooperationStage, kiteTreeOrigin, AFTERNOON_KITE_SCALE } from '../project/afternoonChoreography';
 import AfternoonCooperationController from './AfternoonCooperationController';
 import { creekStage } from '../project/afternoonCreek';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
@@ -41,6 +41,8 @@ function Companion({ child = false, storyMode = false }: { child?: boolean; stor
   const facts = useAfternoonStoryStore(state => state.story.facts);
   const storyActive = useAfternoonStoryStore(state => state.story.active);
   const target = useRef(new Vector3());
+  const previous = useRef(new Vector3());
+  const direction = useRef(new Vector3());
   useFrame(({ scene }, delta) => {
     const player = scene.getObjectByName('player');
     if (!player || !root.current) return;
@@ -49,7 +51,19 @@ function Companion({ child = false, storyMode = false }: { child?: boolean; stor
     const distance = target.current.distanceTo(root.current.position);
     const close = distance < 8 && (storyMode ? storyActive : useAudioPlayerStore.getState().started);
     if (close !== near) setNear(close);
-    if (close) { const yaw=Math.atan2(target.current.x,target.current.z);root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*(1-Math.exp(-8*Math.min(delta,.05))); }
+    const parent=root.current.parent;
+    const facing=target.current;
+    if (child && storyMode && parent) {
+      // Face the direction of travel in the local tangent plane.
+      const travel=direction.current.copy(previous.current);
+      parent.worldToLocal(travel).negate();
+      parent.getWorldPosition(previous.current);
+      if (travel.length()>.7*delta && travel.length()<1.5) facing.copy(travel);
+    }
+    if (close || child && storyMode) {
+      const yaw=Math.atan2(facing.x,facing.z), turn=yaw-root.current.rotation.y;
+      root.current.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-10*Math.min(delta,.05)));
+    }
     const phase = useAudioPlayerStore.getState().currentTime;
     const s = useAfternoonStoryStore.getState().story, creek = s.creek;
     if (storyMode && s.active && s.node === 'end') {
@@ -97,33 +111,37 @@ function WalkingCompanion() {
     const story = useAfternoonStoryStore.getState().story;
     const player = scene.getObjectByName('player');
     if (!group.current || !player) return;
+    const world=useWorldStore.getState();
+    if (world.isPaused || world.helpOpen || document.hidden) return;
     if(!story.active||!story.facts.boatShared){exitRoute.current=[];wasShared.current=false;if(story.node!=='boat-second')workedAtCreek.current=false;}
     if(story.node==='boat-second')workedAtCreek.current=true;
     if(story.active&&story.facts.boatShared&&!wasShared.current){if(workedAtCreek.current)exitRoute.current=creekCompanionExit(group.current.position);wasShared.current=true;}
     if(exitRoute.current.length){
-      const world=useWorldStore.getState();
-      const next=stepCompanionRoute(group.current.position,exitRoute.current,world.isPaused||world.helpOpen||document.hidden?0:delta);
+      const next=stepCompanionRoute(group.current.position,exitRoute.current,delta,5.5);
       group.current.position.copy(next.position);exitRoute.current=next.targets;
       group.current.userData.creekExitRemaining=next.targets.length;
       return;
     }
     group.current.userData.creekExitRemaining=0;
     player.getWorldPosition(point.current);
-    let degrees = (Math.atan2(-point.current.z, point.current.y + 60) * 180 / Math.PI + 360) % 360;
-    if (angle.current > 300 && degrees < 30) degrees += 360;
-    // Step into view to speak instead of standing behind the dialogue panel.
-    const offset = story.node === 'confession' || story.node === 'ridge' ? 1.35 : -2;
-    const target = story.facts.boatShared ? Math.min(360, Math.max(140, degrees + offset)) : 140;
+    const degrees = (Math.atan2(-point.current.z, point.current.y + 60) * 180 / Math.PI + 360) % 360;
     if (!story.active || !story.facts.boatShared) angle.current = 140;
-    const step = Math.min(1 / 15, delta) * 6;
-    angle.current += Math.max(-step, Math.min(step, target - angle.current));
+    else if (story.node!=='boat-done') angle.current = approachCompanionAngle(angle.current,degrees,delta);
     const working = story.node === 'boat-second';
     const handWork = story.hands.mode !== 'idle';
     const actor=afternoonCooperationStage(story)?.actors.xiaoman;
-    const frame = story.node==='end'?afternoonSeat('xiaoman'):actor??(working ? afternoonFrame(140, story.facts.boatRole === 'playerHelm' ? 4.7 : 4.65) : story.node === 'boat-done' ? afternoonFrame(138, 1) : handWork ? afternoonFrame(['bell','promise-action'].includes(story.node) ? 358.5 : 210, ['bell','promise-action'].includes(story.node) ? -2.8 : -3.2) : afternoonFrame(angle.current, -2.6));
+    const lateral = story.facts.boatShared ? Math.max(-2.6,Math.min(1.8,point.current.x-1.75)) : -2.6;
+    const frame = story.node==='end'?afternoonSeat('xiaoman'):actor??(working ? afternoonFrame(140, story.facts.boatRole === 'playerHelm' ? 4.7 : 4.65) : story.node === 'boat-done' ? afternoonFrame(138, 1) : handWork ? afternoonFrame(['bell','promise-action'].includes(story.node) ? 358.5 : 210, ['bell','promise-action'].includes(story.node) ? -2.8 : -3.2) : afternoonFrame(angle.current, lateral));
     if (working) frame.position.add(new Vector3(0, 0, story.facts.boatRole === 'playerHelm' ? (creekStage(story.creek) === 0 ? -3 : 1) : -4.15 + story.creek.distance).applyQuaternion(frame.quaternion));
     if (!placed.current || !story.active) { group.current.position.copy(frame.position); group.current.quaternion.copy(frame.quaternion); placed.current = true; }
-    else { group.current.position.lerp(frame.position, 1 - Math.exp(-5 * Math.min(delta, .05))); group.current.quaternion.slerp(frame.quaternion, 1 - Math.exp(-5 * Math.min(delta, .05))); }
+    else {
+      const following=story.facts.boatShared && !actor && !handWork && story.node!=='boat-done' && story.node!=='end';
+      const weight=1-Math.exp(-(following?14:5)*Math.min(delta,.09));
+      const distance=group.current.position.distanceTo(frame.position);
+      const fraction=Math.min(weight,Math.min(delta,.09)*(following?11:5.5)/Math.max(.001,distance));
+      group.current.position.lerp(frame.position,fraction);
+      group.current.quaternion.slerp(frame.quaternion,fraction);
+    }
   });
   return <group ref={group} name="afternoon-walking-companion"><Companion child storyMode /></group>;
 }
@@ -153,6 +171,7 @@ export default function AfternoonWhitebox() {
   const kiteFate=useAfternoonStoryStore(state=>state.story.facts.kiteFate);
   const progress = useRef(0);
   const playerPosition = useRef(new Vector3());
+  const companionPosition = useRef(new Vector3());
   const routeProgress = useInteractionStore(state => Number(state.interactionFlags['afternoon.route.next'] ?? 0));
   useFrame(({ scene }) => {
     const audio = useAudioPlayerStore.getState();
@@ -164,8 +183,13 @@ export default function AfternoonWhitebox() {
     player.getWorldPosition(playerPosition.current);
     if (storyMode) {
       useAfternoonStoryStore.getState().locate(afternoonStoryLocation(playerPosition.current.toArray()));
-      const target = afternoonStoryTarget(useAfternoonStoryStore.getState().story);
-      useAfternoonStoryStore.getState().setInReach(afternoonFrame(target.angle, target.lateral).position.distanceTo(playerPosition.current) < 5.2);
+      const store = useAfternoonStoryStore.getState();
+      const target = afternoonStoryTarget(store.story);
+      const nearby = afternoonFrame(target.angle,target.lateral).position.distanceTo(playerPosition.current)<5.2;
+      const child = scene.getObjectByName('afternoon-walking-companion');
+      const distance = child ? child.getWorldPosition(companionPosition.current).distanceTo(playerPosition.current) : Infinity;
+      const waiting = nearby && !companionReady(store.story,distance,!!child?.userData.creekExitRemaining);
+      store.setInReach(nearby && !waiting,waiting);
     }
     const next = advanceAfternoonRoute(progress.current, playerPosition.current.toArray());
     if (next !== progress.current) useInteractionStore.getState().setFlag('afternoon.route.next', next);
@@ -195,7 +219,7 @@ export default function AfternoonWhitebox() {
     {storyMode && <>
       <Anchor angle={30} lateral={-3}><AfternoonAsset id="afternoon-bench" fallback={null} /></Anchor>
       <Anchor angle={75} lateral={3.5}><AfternoonAsset id="afternoon-flower-bed" fallback={null} /></Anchor>
-      <Anchor angle={210} lateral={-2}><group position={[-3,0,0]}><AfternoonAsset id="afternoon-kite-tree" fallback={null} /></group></Anchor>
+      <Anchor angle={210} lateral={-2}><group position={kiteTreeOrigin}><AfternoonAsset id="afternoon-kite-tree" fallback={null} /></group></Anchor>
       <group visible={!now}><Anchor angle={0} lateral={-3.4}><AfternoonAsset id="afternoon-luggage" fallback={null} /></Anchor></group>
     </>}
     {now && <PresentDayObjects site={site ?? 'home'} />}
