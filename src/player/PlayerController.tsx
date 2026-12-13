@@ -59,6 +59,8 @@ export default function PlayerController() {
   const radius = planetRadius(terrain);
   const lookId = useProjectStore(state => state.project.scene.environment.look);
   const coastal = Boolean(getWorldLook(lookId));
+  const reducedEffects = useWorldStore(s=>s.reducedEffects);
+  const inspecting = useAfternoonStoryStore(s=>s.story.echoes.inspecting);
   const today = useAfternoonStoryStore(s=>presentDay(s.story));
   const afternoon = useProjectStore(state => state.project.id === AFTERNOON_ID);
   const { world, rapier } = useRapier();
@@ -131,7 +133,7 @@ export default function PlayerController() {
     if (!body || !model) return;
 
     const worldState = useWorldStore.getState();
-    const editing = useProjectStore.getState().editorMode !== null || worldState.helpOpen || worldState.isPaused || useInteractionStore.getState().activePanelId !== null || useAfternoonStoryStore.getState().dialogueOpen || !!useAfternoonStoryStore.getState().story.echoes.open || useAfternoonStoryStore.getState().story.creek.mode === 'playing' || ['working','confirm'].includes(useAfternoonStoryStore.getState().story.hands.mode) || (useAfternoonStoryStore.getState().story.active && useAfternoonStoryStore.getState().story.node === 'end');
+    const editing = useProjectStore.getState().editorMode !== null || worldState.helpOpen || worldState.isPaused || useInteractionStore.getState().activePanelId !== null || useAfternoonStoryStore.getState().dialogueOpen || !!useAfternoonStoryStore.getState().story.echoes.inspecting || useAfternoonStoryStore.getState().story.creek.mode === 'playing' || ['working','confirm'].includes(useAfternoonStoryStore.getState().story.hands.mode) || (useAfternoonStoryStore.getState().story.active && useAfternoonStoryStore.getState().story.node === 'end');
     const controls = editing
       ? { forward: false, backward: false, leftward: false, rightward: false, jump: false, run: false }
       : getControls();
@@ -349,6 +351,7 @@ export default function PlayerController() {
         userData={{ cameraOccluder: false }}
       >
         {afternoon && <group visible={!today}><AfternoonCharacter kind="player" /></group>}
+        {afternoon && today && (!inspecting || reducedEffects) && <AfternoonCharacter kind="player" adult />}
         <group ref={bodyVisualRef} visible={!afternoon}>
         {carryingWind && <group name="carried-paper-wheel" position={[.35, .55, .25]} scale={.6}><PaperWheel /></group>}
         <mesh castShadow position={[0, 0.68, 0]}>

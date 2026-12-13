@@ -35,3 +35,7 @@
 
 - **Story music slider focus:** A loop keeps the range input mounted. Press Escape to close the sound menu and focus its summary before using world keys. Focusing a non-focusable canvas leaves keyboard input on the slider.
 - **Quantized cottage:** Transform mesh positions by the node matrix before applying house-space bounds. The generated mesh uses normalized coordinates and the tabletop height in glTF is 0.72.
+
+### Seasonal handoffs
+- Check the first movement after switching eras at a scripted action exit. A collider clear of the centre path can still trap a player leaving the trough.
+- Keep the scene clock in the browser and pass seconds into story actions. Importing the player singleton in the story store constructs Audio during Node tests.

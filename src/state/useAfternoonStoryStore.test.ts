@@ -5,7 +5,7 @@ import { departureWindNote } from '../project/afternoonDeparture';
 
 it('world actions and dialogue require proximity, and leaving releases conversation', () => {
   const store = useAfternoonStoryStore.getState();
-  store.reset(); store.begin(); store.locate('home');
+  store.reset(); store.begin();store.echo('listen'); store.locate('home');
   store.choose('promised');
   assert.equal(useAfternoonStoryStore.getState().story.node, 'greeting');
   store.setDialogueOpen(true);
@@ -21,7 +21,7 @@ it('world actions and dialogue require proximity, and leaving releases conversat
 });
 
 it('paper boat cannot be skipped; pause and resume preserve progress and reset clears it', () => {
-  const store = useAfternoonStoryStore.getState(); store.reset(); store.begin(); store.locate('home'); store.setInReach(true);
+  const store = useAfternoonStoryStore.getState(); store.reset(); store.begin();store.echo('listen'); store.locate('home'); store.setInReach(true);
   store.choose('promised'); store.choose('take-map'); store.locate('stream');
   for (const id of ['meet', 'look', 'playerHelm', 'first']) store.choose(id);
   store.choose('second'); assert.equal(useAfternoonStoryStore.getState().story.node, 'boat-second');
@@ -51,7 +51,7 @@ it('shared hands preserve partial work through pause and require explicit confir
   assert.equal(useAfternoonStoryStore.getState().story.facts.ribbonOwner,'bell');store.reset();
 });
 it('optional wind obeys range and dialogue, finishes once, and reset clears discovery and ownership', () => {
-  const store=useAfternoonStoryStore.getState();store.reset();store.begin();store.locate('home');store.setInReach(true);
+  const store=useAfternoonStoryStore.getState();store.reset();store.begin();store.echo('listen');store.locate('home');store.setInReach(true);
   store.choose('promised');store.choose('take-map');store.setInReach(false);
   store.discover();assert.equal(useAfternoonStoryStore.getState().story.departure.wheel,'home');
   store.setDiscoveryNear('take-wheel');store.discover();

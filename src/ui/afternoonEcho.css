@@ -7,7 +7,7 @@
 .time-page {margin-top:7px;width:min(262px,82vw);padding:19px 20px;line-height:1.85;background:#fffaeafa;border-radius:4px 20px;box-shadow:inset 3px 0 #d9aa65}
 .time-page small {letter-spacing:.12em;color:#526f66}
 .time-page p {margin:7px 0 12px;font-size:14px}
-.afternoon-today canvas {filter:saturate(.34) brightness(.86) contrast(.97)}
+.afternoon-today canvas {filter:sepia(.24) saturate(.85) contrast(.98)}
 body:has(.time-paper,.time-end,.afternoon-start) canvas {transition:filter .85s ease}
 .afternoon-today .time-tab {background:#324861}
 @keyframes ink-arrival {from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -19,3 +19,11 @@ body:has(.time-paper,.time-end,.afternoon-start) canvas {transition:filter .85s 
  .time-paper:has(.time-page),.time-end {left:18px;top:96px}
 }
 @media(max-height:540px) { .afternoon-ending {max-height:80dvh;overflow:auto} }
+
+.time-paper:has(.time-page:not([role=status])){top:114px;max-height:calc(100dvh - 174px);overflow:auto}
+.echo-action{display:block;margin-top:12px}
+.echo-signal{height:5px;border-radius:4px;background:#e3d6bc;overflow:hidden;margin:8px 0}
+.echo-signal span{display:block;height:100%;background:#b95332}
+.echo-dial{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-variant-numeric:tabular-nums}
+.time-paper .echo-dial button{padding:8px 13px;border-radius:50%;font-size:16px}
+@media(prefers-reduced-motion:reduce){body:has(.time-paper,.time-end) canvas{transition:none}}

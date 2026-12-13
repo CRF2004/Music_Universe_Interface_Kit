@@ -1,6 +1,6 @@
 async page=>{
   const checks=[],errors=[];const check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};page.on('pageerror',e=>errors.push(e.message));
-  await page.setViewportSize({width:1280,height:800});await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
+  await page.setViewportSize({width:1280,height:800});await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
   await page.evaluate(async()=>{
     const url=performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/state/useAfternoonStoryStore.ts').name;
     const {useAfternoonStoryStore:s}=await import(url);s.setState(v=>({story:{...v.story,active:true,node:'promise-action',location:'home',facts:{...v.story.facts,mapOwner:'player',chalkOwner:'player',promiseChoice:'cityMap',boatShared:true,kiteUntangled:true,kiteFate:'packed',ribbonOwner:'bell'}},inReach:true,dialogueOpen:false}));

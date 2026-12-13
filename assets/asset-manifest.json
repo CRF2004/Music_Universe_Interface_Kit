@@ -531,6 +531,27 @@
       }
     },
     {
+      "id": "afternoon-adult",
+      "type": "model",
+      "source": "models/afternoon-adult.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original adult messenger (--adult), vertex-painted paper puppet with Blender Walk, Greet and Sit keyframes. No external assets or paid generation.",
+        "sourceUrl": "repo:scripts/build-afternoon-cast.py",
+        "accessedAt": "2026-12-13",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "textureFormat": "webp",
+        "textureSize": 1024,
+        "simplify": false,
+        "preserveHierarchy": true
+      }
+    },
+    {
       "id": "afternoon-xiaoman",
       "type": "model",
       "source": "models/afternoon-xiaoman.glb",

@@ -13,6 +13,8 @@ import { interactionEventBus } from '../interaction/interactionRuntime';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { afternoonFrame } from '../project/afternoonWhitebox';
 import { collectCameraOccluders } from './cameraOcclusion';
+import { useAudioPlayerStore } from '../music/player/useAudioPlayerStore';
+import { ridgeElapsed } from '../project/afternoonEchoes';
 import { afternoonSeat } from '../project/afternoonStaging';
 
 interface MaterialSnapshot {
@@ -127,12 +129,12 @@ export default function CameraRig() {
     const radius = planetRadius(useProjectStore.getState().project.scene.environment.terrain);
     const creek = useAfternoonStoryStore.getState().story.creek;
     const handStory = useAfternoonStoryStore.getState().story;
-    const trace = handStory.echoes.open;
+    const trace = handStory.echoes.inspecting ? handStory.echoes.open : null;
     const talking = useAfternoonStoryStore.getState().dialogueOpen;
     if (handStory.active && (trace || talking) && !reducedEffects) {
       restoreOccludedMaterials();
       const place = trace ?? handStory.location;
-      const frame = place==='stream' ? afternoonFrame(140,trace?1.45:-2.6) :
+      const frame = place==='stream' ? afternoonFrame(140,trace?3.05:-2.6) :
         place==='kite' ? afternoonFrame(210,-2) : place==='ridge' ? afternoonFrame(285,-2) :
         trace ? afternoonFrame(0,-4.8) : afternoonFrame(2,-2.5);
       // Compose around the companion after walking, not a static waypoint.
@@ -143,19 +145,40 @@ export default function CameraRig() {
         child.getWorldQuaternion(frame.quaternion);
       }
       const local = (x:number,y:number,z:number)=>new THREE.Vector3(x,y,z).applyQuaternion(frame.quaternion).add(frame.position);
-      const focus = trace==='home' ? local(-.2,1.1,4.35) : local(child ? .4 : 0,trace ? 1 : child ? .68 : .88,0);
-      const from = trace==='home' ? local(1.15,2.65,6.6) : trace==='stream' ? local(-2.45,2.45,1.1) : trace ? local(1.45,2.42,3.3) : child ? local(2.3,1.84,4.3) : local(2.8,2.05,4.85);
+      const focus = trace==='home' ? local(.15,1.1,4.35) : local(child ? .4 : 0,trace ? 1 : child ? .68 : .88,0);
+      const from = trace==='home' ? handStory.node==='homeward'?local(.42,2.48,5.96):local(1.08,2.05,6.12) : trace==='stream' ? local(-2.05,1.83,1.08) : trace ? local(1.45,2.42,3.3) : child ? local(2.3,1.84,4.3) : local(2.8,2.05,4.85);
       camera.up.copy(surfaceUp(frame.position.toArray(),radius));
       easing.damp3(camera.position,from,.54,dt);
       easing.damp3(lookAtTarget.current,focus,.48,dt);
       camera.lookAt(lookAtTarget.current);
       return;
     }
+    const time=useAudioPlayerStore.getState().currentTime;
+    if(handStory.echoes.ridgeTime!==null && handStory.location==='ridge' && !reducedEffects){
+      restoreOccludedMaterials();
+      const frame=afternoonFrame(285);
+      const elapsed=ridgeElapsed(handStory.echoes.ridgeTime,time);
+      const wide=THREE.MathUtils.smoothstep(elapsed,0,9)*(1-THREE.MathUtils.smoothstep(elapsed,10,13));
+      if(wide>0 && elapsed<10){
+        const position=new THREE.Vector3(-3-wide*3,2.4+wide*2,5+wide*3).applyQuaternion(frame.quaternion).add(playerPos);
+        const focus=new THREE.Vector3(1.6,1,0).applyQuaternion(frame.quaternion).add(playerPos);
+        camera.up.copy(surfaceUp(playerPos.toArray(),radius));
+        easing.damp3(camera.position,position,.8,dt);
+        easing.damp3(lookAtTarget.current,focus,.8,dt);
+        camera.lookAt(lookAtTarget.current);
+        return;
+      }
+    }
     if(handStory.active && handStory.node==='end'){
       restoreOccludedMaterials();
       const seat=afternoonSeat('player');
       const position=seat.position.clone().add(new THREE.Vector3(2.25,3.1,6.25).applyQuaternion(seat.quaternion));
       const target=seat.position.clone().add(new THREE.Vector3(-.5,1.1,-1).applyQuaternion(seat.quaternion));
+      if(!reducedEffects && !handStory.echoes.revisit && handStory.echoes.found.length===3 && time>=20 && time<42){
+        const turn=THREE.MathUtils.smoothstep(time,20.5,25)*(1-THREE.MathUtils.smoothstep(time,36,41));
+        position.lerp(afternoonFrame(0,-2,2.45).position,turn);
+        target.lerp(afternoonFrame(8,0,1.9).position,turn);
+      }
       camera.up.copy(surfaceUp(seat.position.toArray(),radius));
       if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}else{easing.damp3(camera.position,position,.55,dt);easing.damp3(lookAtTarget.current,target,.55,dt);}
       camera.lookAt(lookAtTarget.current);return;

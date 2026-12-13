@@ -11,7 +11,7 @@ async page => {
     },{node,choice,role,promise});await page.waitForTimeout(250);await page.locator('canvas').focus();await page.keyboard.press('KeyE');await page.getByRole('region',{name:'共同动作'}).waitFor();
   };
   const work=async()=>{await page.keyboard.down('Space');try{for(let i=0;i<160&&(await get()).hands.mode==='working';i++)await page.waitForTimeout(80);}finally{await page.keyboard.up('Space');}check('work reaches confirmation',(await get()).hands.mode==='confirm');};
-  await page.setViewportSize({width:1280,height:800});await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
+  await page.setViewportSize({width:1280,height:800});await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
   await fixture('untangle');await page.waitForTimeout(300);check('starting does not silently latch an action',(await get()).hands.progress===0&&!(await get()).hands.latched);
   await page.waitForFunction(()=>{const c=window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().visuals.afternoonContacts;return c.expected===2&&c.contacts.length===2&&c.contacts.every(p=>p.error<.09);});
   await page.keyboard.down('Space');await page.waitForTimeout(700);await page.keyboard.up('Space');

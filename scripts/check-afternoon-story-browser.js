@@ -50,7 +50,7 @@ async page => {
   };
   await page.setViewportSize({ width: 1280, height: 800 });
   const started = Date.now();
-  await page.getByRole('button', { name: '开始这个下午', exact: true }).click();
+  await page.getByRole('button', { name: '开始这个下午', exact: true }).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   check('entry is environmental before any music cue', !(await get()).audio.playing);
   await page.getByRole('checkbox', { name: '随剧情试播候选配乐' }).check();
   await act('promised');

@@ -9,7 +9,7 @@ import { presentDay } from '../project/afternoonEchoes';
 import { afternoonHalo, afternoonLightCue } from './afternoonLightCue';
 
 // Noon, stream, confession, kite and the final light at the house.
-const winter = ['#49637e','#d3dbd5','#a7b5bf','#607581','#b9d7ee','#d6e4ff'].map(hex=>new Color(hex));
+const autumn = ['#486086','#ffca90','#f2a379','#886c75','#e8c6bf','#ffcd88'].map(hex=>new Color(hex));
 const washes = [
   ['#329ab0','#ffe9ab','#ffb16e','#468885','#ffdda5','#fff6dc'],
   ['#418ebe','#ffefc9','#ffc89a','#397486','#def3ff','#fff0cb'],
@@ -93,7 +93,8 @@ export default function AfternoonSky() {
     peach: { value: new Color() }, hill: { value: new Color() },
     up: { value: new Vector3() }, cue: { value: 0 }, drift: { value: 0 }, halo: { value: 0 },
   }), []);
-  useFrame(({ camera }) => {
+  const season = useRef(1);
+  useFrame(({ camera },dt) => {
     const request = useAfternoonStoryStore.getState().story.musicRequest;
     const time = request ? getAuthoritativeAudioTime() : 0;
     const story = useAfternoonStoryStore.getState().story;
@@ -114,18 +115,19 @@ export default function AfternoonSky() {
     key.current.color.lerpColors(from[5],to[5],t);
     // M0 loops while the player explores. Only an actual time change
     // should restore the cool present-day palette.
-    const distance = presentDay(story) ? 1 : 0;
-    uniforms.zenith.value.lerp(winter[0],distance);
-    uniforms.rim.value.lerp(winter[1],distance);
-    uniforms.peach.value.lerp(winter[2],distance);
-    uniforms.hill.value.lerp(winter[3],distance);
-    fill.current.color.lerp(winter[4],distance);
-    key.current.color.lerp(winter[5],distance);
+    season.current += ((presentDay(story)?1:0)-season.current)*(1-Math.exp(-5*dt));
+    const distance = season.current;
+    uniforms.zenith.value.lerp(autumn[0],distance);
+    uniforms.rim.value.lerp(autumn[1],distance);
+    uniforms.peach.value.lerp(autumn[2],distance);
+    uniforms.hill.value.lerp(autumn[3],distance);
+    fill.current.color.lerp(autumn[4],distance);
+    key.current.color.lerp(autumn[5],distance);
     // Track local vertical so the underside of the planet also gets sunlight.
     fill.current.position.copy(up);
     target.position.copy(up).multiplyScalar(AFTERNOON_RADIUS);
     target.position.y -= AFTERNOON_RADIUS;
-    key.current.position.copy(target.position).addScaledVector(up,22-3*cue);
+    key.current.position.copy(target.position).addScaledVector(up,22-3*cue-distance*6);
     key.current.position.x += 14;
     key.current.position.y += 10*up.z;
     key.current.position.z -= 10*up.y;

@@ -1,4 +1,5 @@
-import { echoEnding, presentDay } from '../project/afternoonEchoes';
+import { FOOTSTEP_EVENT } from '../audio/audioEvents';
+import { callLine, echoEnding, presentDay } from '../project/afternoonEchoes';
 import AfternoonEchoPanel from './AfternoonEchoPanel';
 import { AfternoonPortrait } from './AfternoonPortrait';
 import { useEffect, useRef, useState } from 'react';
@@ -99,18 +100,18 @@ export default function AfternoonStoryHUD() {
         if (event.key === 'Escape') { event.preventDefault(); setDialogueOpen(false); return; }
         if (finalLine && /^[12]$/.test(event.key)) {
           const option = card.options[Number(event.key) - 1];
-          if (option) { event.preventDefault(); choose(option.id); }
+          if (option) { event.preventDefault(); choose(option.id,getAuthoritativeAudioTime()); }
           return;
         }
         if (['e', 'E', 'Enter', ' '].includes(event.key) && target?.tagName !== 'BUTTON') {
           event.preventDefault();
           if (!finalLine) setLineIndex(value => value + 1);
-          else if (card.options.length === 1) choose(card.options[0].id);
+          else if (card.options.length === 1) choose(card.options[0].id,getAuthoritativeAudioTime());
         }
       } else if (event.code === 'KeyE' && inReach && canAct && presentation.mode !== 'end') {
         event.preventDefault();
         if (presentation.mode === 'talk') { document.exitPointerLock?.(); setDialogueOpen(true); }
-        else if (card.options[0]) choose(card.options[0].id);
+        else if (card.options[0]) choose(card.options[0].id,getAuthoritativeAudioTime());
       }
     };
     window.addEventListener('keydown', keydown);
@@ -248,6 +249,14 @@ export default function AfternoonStoryHUD() {
       (activeMusic!=='M5' || audio.currentTime<4.6 || audio.currentTime>43);
     if (seated!==story.echoes.revisit) useAfternoonStoryStore.getState().seatDuringPhrase(seated);
   },[story.node,story.echoes,sourceMatches,musicError,audio.currentTime,audio.playing,activeMusic]);
+  const fullCall=story.node==='end' && story.echoes.found.length===3 && !story.echoes.revisit;
+  const phoneTime=fullCall && activeMusic==='M5' && !musicError ? audio.currentTime : 0;
+  const stepIndex=phoneTime>=23.5 && phoneTime<27.5 ? Math.floor((phoneTime-23.5)/.58) : -1;
+  useEffect(()=>{
+    const world=useWorldStore.getState();
+    if(stepIndex>=0 && audio.playing && !world.helpOpen && !world.isPaused && !document.hidden)
+      window.dispatchEvent(new Event(FOOTSTEP_EVENT));
+  },[stepIndex,audio.playing]);
   const restart = () => {
     audio.pause(); audio.seek(1);
     useInteractionStore.getState().resetInteractionRuntime('restart');
@@ -262,12 +271,12 @@ export default function AfternoonStoryHUD() {
       {story.active && <details className="afternoon-journal"><summary>回看</summary><div>{story.history.length ? story.history.map((item, index) => <p key={index}>{item}</p>) : <p>这个下午才刚开始。</p>}</div></details>}
     </nav>
     {!story.active ? <section className="afternoon-start" aria-label="故事排演入口">
-      <p>老屋拆除前一天</p><h1>把下午<br />带回家</h1>
-      <p>清理外公的老屋时，我翻到小满的来信。她问我，为什么没回信。<br />交钥匙之前，我想找到小满，亲口跟她说声对不起。</p>
+      <p>交钥匙前一天 · 初秋</p><h1>把下午<br />带回家</h1>
+      <p>清理外公的老屋时，我翻到小满的来信。信上只有一句，明年暑假，你还回来吗？<br />交钥匙之前，我想找到小满，亲口跟她说声对不起。</p>
       <button disabled={!worldReady || preparingMusic} onClick={() => void start()}>开始这个下午</button>
       {!worldReady && <p role="status">正在准备星球与小路…</p>}
       {preparingMusic && <p role="status">正在准备这个下午的声音…</p>}
-      <small>WASD 散步 · E 互动 · F 看看今天</small>
+      <small>WASD 散步 · E 互动 · F 切换时空</small>
     </section> : <>
       <AfternoonEchoPanel />
       {story.node!=='end' && !story.echoes.open && !dialogueOpen && <aside className="afternoon-objective"  aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : waitingForCompanion ? '和小满靠近些，再一起继续。' : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>}
@@ -287,15 +296,15 @@ export default function AfternoonStoryHUD() {
         {(story.creek.stalled >= 8 || story.creek.assisted) && <button disabled={story.creek.assisted} onClick={() => useAfternoonStoryStore.getState().assistCreek()}>{story.creek.assisted ? '一起慢慢来 · 已放宽过桥位置' : '我们一起慢慢来'}</button>}
       </section>}
       {dialogueOpen && canAct && presentation.mode === 'talk' && <div className="afternoon-conversation" role="dialog" aria-label="人物对话" aria-modal="false" data-story-node={story.node}>
-        {finalLine && card.options.length > 1 && <div className="afternoon-replies" role="group" aria-label="你的回应">{card.options.map((option, index) => <button key={option.id} onClick={() => choose(option.id)}><kbd>{index + 1}</kbd>{option.label}</button>)}</div>}
+        {finalLine && card.options.length > 1 && <div className="afternoon-replies" role="group" aria-label="你的回应">{card.options.map((option, index) => <button key={option.id} onClick={() => choose(option.id,getAuthoritativeAudioTime())}><kbd>{index + 1}</kbd>{option.label}</button>)}</div>}
         <div className="afternoon-dialogue-shell">
           <AfternoonPortrait kind={speech?.speaker.includes('外公') ? 'grandfather' : speech?.speaker === '你' ? 'player' : 'xiaoman'} />
           <div key={story.node+lineIndex} ref={content} tabIndex={-1} className="afternoon-speech"><span className="afternoon-speaker">{speech?.speaker ?? '小满'}</span><p>{speech?.text}</p></div>
           <button aria-label="离开对话" className="afternoon-close-talk" onClick={() => setDialogueOpen(false)}>×</button>
-          {!finalLine ? <button className="afternoon-next-line" onClick={() => setLineIndex(value => value + 1)}>继续 <span>↵</span></button> : card.options.length === 1 ? <button className="afternoon-next-line" onClick={() => choose(card.options[0].id)}>{card.options[0].label} <span>↵</span></button> : <small className="afternoon-dialogue-footnote">选择你的回应 · Esc 暂时离开</small>}
+          {!finalLine ? <button className="afternoon-next-line" onClick={() => setLineIndex(value => value + 1)}>继续 <span>↵</span></button> : card.options.length === 1 ? <button className="afternoon-next-line" onClick={() => choose(card.options[0].id,getAuthoritativeAudioTime())}>{card.options[0].label} <span>↵</span></button> : <small className="afternoon-dialogue-footnote">选择你的回应 · Esc 暂时离开</small>}
         </div>
       </div>}
-      {story.node === 'end' && showEnding && (!story.echoes.revisit || story.echoes.manual) && <section className="afternoon-ending" aria-label="这个下午留下的事"><small>旧物　{story.echoes.found.length} / 3</small><h2>{ending.title}</h2><p>{ending.text}</p><ul>
+      {story.node === 'end' && showEnding && (!story.echoes.revisit || story.echoes.manual) && <section className="afternoon-ending" aria-label="这个下午留下的事"><small>旧物　{story.echoes.found.length} / 3</small><h2>{ending.title}</h2><p aria-live="polite">{phoneTime && audio.playing ? callLine(phoneTime) : ending.text}</p><ul>
           <li>{story.facts.boatRole === 'playerHelm' ? '你掌舵，小满看桥洞。' : '小满掌舵，你打开水口。'}</li>
           <li>{story.facts.kiteFate === 'tethered' ? '风筝留在背坡的木桩上。' : '风筝收在家门边。'}</li>
           <li>{story.facts.promise === 'cityMap' ? '她的地图多了一扇城里的窗。' : '院门口多了一条新路线的开头。'}</li>
@@ -317,6 +326,6 @@ export default function AfternoonStoryHUD() {
       <details><summary>音乐署名</summary><p>{project.track.rights.attribution} · 原曲节选、循环与滤波，随时空切换</p></details>
     </details>
     {musicError && <p role="alert" className="afternoon-audio-error">{musicError}<button onClick={() => setRetry(value => value + 1)}>重试配乐</button></p>}
-    <p className="coastal-hint">{story.echoes.open ? 'E 触碰旧物 · F 回到那年' : story.node==='end' ? 'F 切换两个下午' : dialogueOpen ? 'Enter 继续 · 1 / 2 回应 · Esc 离开对话' : 'WASD 散步 · E 互动 · Esc 松开鼠标'}</p>
+    <p className="coastal-hint">{story.echoes.inspecting && story.node==='homeward' ? 'E 翻看信件 · F 回到那年' : story.echoes.inspecting ? '← → 调整 · E 操作 · F 回到那年' : story.echoes.open ? 'WASD 散步 · E 查看 · F 回到那年' : story.node==='end' ? 'F 切换两个下午' : dialogueOpen ? 'Enter 继续 · 1 / 2 回应 · Esc 离开对话' : 'WASD 散步 · E 互动 · Esc 松开鼠标'}</p>
   </>;
 }

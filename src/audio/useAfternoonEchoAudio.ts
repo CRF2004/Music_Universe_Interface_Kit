@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { getPlayerElement, useAudioPlayerStore } from '../music/player/useAudioPlayerStore';
-import { presentDay } from '../project/afternoonEchoes';
+import { echoCutoff } from '../project/afternoonEchoes';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { useWorldStore } from '../state/useWorldStore';
 
@@ -10,15 +10,15 @@ const doors = new WeakMap<HTMLMediaElement,BiquadFilterNode>();
 export function useAfternoonEchoAudio(context: AudioContext) {
   useEffect(()=>{
     let filter:BiquadFilterNode | undefined;
-    const tune = (closed:boolean) => {
+    const tune = (frequency:number) => {
       if (!filter) return;
       const now = context.currentTime;
       filter.frequency.cancelScheduledValues(now);
-      filter.frequency.setTargetAtTime(closed ? 760 : 19500,now,useWorldStore.getState().reducedEffects ? .04 : .24);
+      filter.frequency.setTargetAtTime(frequency,now,useWorldStore.getState().reducedEffects ? .04 : .24);
     };
     const sync = () => {
       const story = useAfternoonStoryStore.getState().story;
-      if (!story.active) { tune(false); return; }
+      if (!story.active) { tune(19500); return; }
       const element = getPlayerElement();
       if (!element.src || context.state!=='running') return;
       filter = doors.get(element);
@@ -31,16 +31,16 @@ export function useAfternoonEchoAudio(context: AudioContext) {
         doors.set(element,lowpass);
         filter=lowpass;
       }
-      tune(presentDay(story));
+      tune(echoCutoff(story,useAfternoonStoryStore.getState().signal));
     };
     const story = useAfternoonStoryStore.subscribe((s,p)=>{
-      if (s.story.active!==p.story.active || presentDay(s.story)!==presentDay(p.story)) sync();
+      if (s.story.active!==p.story.active || echoCutoff(s.story,s.signal)!==echoCutoff(p.story,p.signal)) sync();
     });
     const audio = useAudioPlayerStore.subscribe((s,p)=>{
       if (s.track?.url!==p.track?.url || s.playing!==p.playing) sync();
     });
     context.addEventListener('statechange',sync);
     sync();
-    return ()=>{ story(); audio(); context.removeEventListener('statechange',sync); tune(false); };
+    return ()=>{ story(); audio(); context.removeEventListener('statechange',sync); tune(19500); };
   },[context]);
 }

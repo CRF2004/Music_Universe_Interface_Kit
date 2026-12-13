@@ -1,6 +1,6 @@
 async page=>{
   const checks=[],errors=[],check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};page.on('pageerror',e=>errors.push(e.message));
-  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();
+  await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   await page.getByRole('complementary',{name:'今天的约定',exact:true}).waitFor();
   const get=()=>page.evaluate(async()=>{const {useAudioPlayerStore:a,getAuthoritativeAudioTime}=await import(performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/music/player/useAudioPlayerStore.ts').name);return {story:window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative,time:getAuthoritativeAudioTime(),playing:a.getState().playing,seek:a.getState().seekRevision,trace:window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__??[]};});
   const fixture=async(id,revision)=>{

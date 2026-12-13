@@ -8,6 +8,8 @@ import { actDeparture, canDiscoverDeparture, departureWindNote, initialDeparture
 interface StoryStore {
   story: AfternoonStoryState;
   seatDuringPhrase: (seated:boolean) => void;
+  signal: number;
+  setSignal: (signal:number)=>void;
   echo: (input: EchoInput) => void;
   dialogueOpen: boolean;
   inReach: boolean;
@@ -22,7 +24,7 @@ interface StoryStore {
   setInReach: (near: boolean, waiting?:boolean) => void;
   begin: () => void;
   reset: () => void;
-  choose: (id: string) => void;
+  choose: (id: string, sourceTime?:number) => void;
   locate: (location: StoryLocation) => void;
   creekInput: (steer: number, held: boolean, seconds: number) => void;
   pauseCreek: () => void;
@@ -38,8 +40,10 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   story: initialAfternoonStory(),
   seatDuringPhrase: seated=>set(({story})=>story.node!=='end'||story.echoes.manual ? {} :
     {story:{...story,echoes:{...story.echoes,revisit:seated}}}),
+  signal:0,
+  setSignal:signal=>set(s=>s.signal===signal?s:{signal}),
   echo: input => set(state => {
-    if (state.dialogueOpen) return state;
+    if (state.dialogueOpen || ((input==='inspect'||input==='read') && state.signal<14)) return state;
     const story = answerEcho(state.story, input);
     return story === state.story ? state : { story };
   }),
@@ -63,9 +67,10 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
     if (departure === state.story.departure) return state;
     return { story: { ...state.story, departure, history: departure.wind === 'read' ? [...state.story.history, departureWindNote] : state.story.history } };
   }),
-  setDialogueOpen: open => set(state => ({ dialogueOpen: open && state.inReach, story: open ? closeEcho(state.story) : state.story })),
+  setDialogueOpen: open => set(state => ({ dialogueOpen: open && !state.story.echoes.open && state.inReach })),
   setInReach: (near,waiting=false) => set(state => state.inReach === near && state.waitingForCompanion===waiting ? state : { inReach: near, waitingForCompanion:waiting, dialogueOpen: near ? state.dialogueOpen : false }),
-  begin: () => set(state => ({ story: { ...initialAfternoonStory(), active: true, musicRequest: {id:'M0',revision:1}, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false })),
+  begin: () => set(state => ({ signal:20, story: { ...initialAfternoonStory(), active: true,
+    echoes:{...initialAfternoonStory().echoes,open:'home',inspecting:true}, musicRequest: {id:'M0',revision:1}, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false })),
   reset: () => set({ story: initialAfternoonStory(), dialogueOpen: false, inReach: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false }),
   handInput: (held, seconds, sourceTime) => set(state => {
     if (!state.inReach || !storyCanAct(state.story)) return state;
@@ -93,14 +98,17 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
     const story = { ...s, creek };
     return { story: creek.mode === 'complete' ? advanceAfternoonStory(story, 'second') : story };
   }),
-  choose: id => set(state => {
-    if (!state.inReach) return state;
+  choose: (id,sourceTime) => set(state => {
+    if (!state.inReach || state.story.echoes.open) return state;
     const kind = afternoonHandKind(state.story);
     if (kind && storyCanAct(state.story) && afternoonStoryCard(state.story).options[0]?.id === id) {
       return state.story.hands.mode !== 'idle' ? state : { story: { ...closeEcho(state.story), hands: startHands(kind) }, dialogueOpen: false, cooperationReady: false };
     }
     const story = advanceAfternoonStory(state.story, id);
-    return { story, dialogueOpen: state.dialogueOpen && afternoonStoryPresentation(story).mode === 'talk' };
+    if(id==='answer' && story!==state.story && story.echoes.open){
+      return {story:{...story,echoes:{...story.echoes,ridgeTime:sourceTime??null}},dialogueOpen:false};
+    }
+    return { story, dialogueOpen: !story.echoes.open && state.dialogueOpen && afternoonStoryPresentation(story).mode === 'talk' };
   }),
   locate: location => set(state => state.story.location === location ? state : { story: locateAfternoonStory(state.story, location) }),
 }));
