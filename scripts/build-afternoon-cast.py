@@ -156,6 +156,12 @@ def face():
                     oval(gold,(s*.319,.135,.067),(.029,.029,.026))
                     oval(hair,(s*.237,-.089,-.151),(.097,.148,.105))
                 flower(-.226,.187,.192,.036)
+            elif adult:
+                oval(hair,(0,.167,.031),(.301,.173,.232),n=18)
+                for i in range(4):
+                    oval(shine,(-.19+i*.087,.265,.135),(.076,.026,.055),(0,0,.39))
+                for s in (-1,1):
+                    stroke(ink,(s*.126,.046,.268),(s*.193,.062,.236),.009)
             else:
                 # A shallow straw crown with turned brim, indigo ribbon and leaf.
                 form('efb65c',(0,0,0),[(.157,.418,.376),(.181,.434,.387),
@@ -185,7 +191,20 @@ def outfit():
         panel(pants,(0,-.288,0),(.394,.193,.275) if child else (.437,.193,.298))
         if not child:
             form(pants,(0,0,0),[(-.255,.28,.196),(-.215,.283,.199)],16)
-        if old:
+        if adult:
+            for s in (-1,1):
+                stroke(blue,(s*.134,.222,.09),(s*.059,.096,.189),.045)
+            for i in range(4):
+                oval(ochre,(0,.08-i*.084,.19),(.013,.013,.009))
+            # Canvas messenger bag and the old straw hat's green leaf pin.
+            for z in [-1,1]:
+                stroke(umber,(-.19,.214,z*.15),(.236,-.2,z*.209),.032)
+            panel(cedar,(.127,-.123,-.234),(.394,.299,.125))
+            panel(ochre,(.127,-.068,-.301),(.403,.153,.024))
+            panel(umber,(.127,-.139,-.319),(.056,.109,.018))
+            oval(gold,(.127,-.152,-.332),(.018,.018,.008))
+            oval(sea,(.25,-.059,-.321),(.022,.049,.01),(0,0,-.65))
+        elif old:
             panel(teal,(0,-.096,.18),(.41,.383,.036))
             for s in (-1,1):
                 stroke(teal,(s*.157,.215,.103),(s*.148,.072,.198),.026)
@@ -245,7 +264,7 @@ def limbs():
             form(blue if not old else teal,(0,0,0),[(-.249,.107,.107),(-.2,.114,.117)])
         with part(name+'-shin',(0,-.26,0),name+'-leg'):
             oval(pants if old else skin,(0,0,0),(.082,.081,.087))
-            form(pants if old else skin,(0,0,0),[(-.142,.068,.067),(.026,.081,.08)])
+            form(pants if old or adult else skin,(0,0,0),[(-.142,.068,.067),(.026,.081,.08)])
             form(ivory,(0,0,0),[(-.151,.073,.078),(-.065,.079,.079)])
             form(vermilion if child else teal,(0,0,0),[(-.089,.08,.082),(-.076,.081,.081)])
             oval(umber if old else vermilion if child else teal,(0,-.15,.052),(.109,.067,.173))
@@ -318,16 +337,29 @@ def animate():
     clip('Sit','torso',[(x,0,0) for x in (0,11,14,7,4)])
 
 
-for kind in ['player','xiaoman','grandfather']:
+import sys
+for kind in (['adult'] if '--adult' in sys.argv else ['player','xiaoman','grandfather']):
+    adult = kind == 'adult'
     bpy.ops.wm.read_factory_settings(use_empty=True)
     joints.clear()
     old, child = kind=='grandfather', kind=='xiaoman'
-    shirt = ivory if old else 'ffbd47' if child else 'f48443'
-    pants = dark if old else teal if child else blue
+    shirt = '376064' if adult else ivory if old else 'ffbd47' if child else 'f48443'
+    pants = dark if old or adult else teal if child else blue
     paint = material()
     face()
     outfit()
     limbs()
+    if adult:
+        for name, obj in joints.items():
+            if name=='head':
+                obj.scale *= .83
+                obj.location.z += .21
+            elif name=='torso' or name.endswith('-arm'):
+                obj.location.z += .185
+                obj.scale.z *= 1.14
+            elif name.endswith('-leg'):
+                obj.location.z += .151
+                obj.scale.z *= 1.31
     scene = bpy.context.scene
     scene.render.fps = 24
     bpy.context.preferences.filepaths.save_version = 0
