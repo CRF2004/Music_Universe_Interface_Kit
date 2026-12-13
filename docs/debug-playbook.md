@@ -5,6 +5,10 @@
 
 ## 1. Rendering & Performance (R3F / Three.js)
 
+- **Seated player tipping after a full lap:** Setting only Euler yaw retains the roll of the transported sphere frame.
+  Transform the complete seat orientation into the rigid body's local frame and inspect the ending after walking, as a spawn beside the table can hide this.
+- **Empty Blender action export:** Quaternion keys on Euler-mode pivots were discarded during GLB sampling.
+  Set the pivot rotation mode before keying, then check the compressed Walk, Greet and Sit channels as well as the named joints.
 - **Black shadows on painted GLBs:** A Blender export with vertex colors but no material left the cottage nearly black in shade.
   Connect the color attribute to Principled Base Color, set metallic to zero and verify both `COLOR_0` and the material after compression.
 - **Drei `<Line>` per-frame shader recompilation:** Recreating point arrays or props on `<Line>` every frame triggers geometry/material teardown and shader recompilation (observed 890/889 program creations/deletions at the creek). Keep point buffers stable or use persistent batched stroke buffers, and avoid subscribing static scenery to per-frame flow/state updates.

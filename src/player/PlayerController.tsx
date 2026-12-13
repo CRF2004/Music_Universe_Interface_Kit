@@ -209,10 +209,18 @@ export default function PlayerController() {
     const creekAction = useAfternoonStoryStore.getState().story;
     if(creekAction.active && creekAction.node==='end'){
       const seat=afternoonSeat('player');
-      if(position.z<3.5 && position.x>-3.7){seat.position.x=-2.8;seat.position.z=4.4;}
+      if(position.z<3.5 && position.x>-3.7){seat.position.x=-2.8;}
       const towards=seat.position.sub(new THREE.Vector3(position.x,position.y,position.z)).projectOnPlane(groundUp.current);
       if(towards.length()>.04)towards.multiplyScalar(Math.min(2,towards.length()*4)/towards.length());else towards.set(0,0,0);
-      body.setLinvel(towards.addScaledVector(groundUp.current,radialVelocity),true);model.rotation.y=seat.yaw;
+      body.setLinvel(towards.addScaledVector(groundUp.current,radialVelocity),true);
+      // Transported sphere frames can carry roll after a complete lap.
+      const facing = seat.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),seat.yaw));
+      const local = bodySurfaceFrame.current.clone().invert();
+      if (towards.clone().projectOnPlane(groundUp.current).length() > 1) {
+        const direction = towards.clone().projectOnPlane(groundUp.current).applyQuaternion(local).normalize();
+        local.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(direction.x,direction.z));
+      } else local.multiply(facing);
+      model.quaternion.slerp(local,1-Math.exp(-9*Math.min(.05,delta)));
     }
     if (['working','confirm'].includes(creekAction.hands.mode) && !worldState.helpOpen && !worldState.isPaused) {
       const stage=afternoonCooperationStage(creekAction),actor=stage?.actors.player;

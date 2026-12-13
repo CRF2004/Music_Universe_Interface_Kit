@@ -12,10 +12,12 @@ import { afternoonPalm, aimAfternoonArm } from '../project/afternoonArm';
 import AfternoonFoldableKite from './AfternoonFoldableKite';
 import AfternoonCharacterFallback from './AfternoonCharacterFallback';
 import { afternoonMapCarry } from '../project/afternoonMapReturn';
+import { bindCast } from './afternoonCast';
 
 const carry=afternoonPackedCarry();
 
 export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman' | 'grandfather' }) {
+  const perform = useRef<ReturnType<typeof bindCast>>(null);
   const parts = useRef<Record<string, Object3D>>({});
   const [hands, setHands] = useState<{left: Object3D; right: Object3D} | null>(null);
   const facts = useAfternoonStoryStore(s=>s.story.facts), wheel = useAfternoonStoryStore(s=>s.story.departure.wheel);
@@ -33,44 +35,65 @@ export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman
   const mapCarry=useMemo(()=>afternoonMapCarry(kind==='xiaoman'?.704:1),[kind]);
   const ready = useCallback((instance: Group) => {
     const result: Record<string, Object3D> = {};
-    for (const name of ['head','torso','left-arm','right-arm','left-forearm','right-forearm','left-leg','right-leg','left-shin','right-shin']) { const object = instance.getObjectByName(name); if (object) result[name] = object; }
+    for (const name of ['head','eyes','smile','torso','left-arm','right-arm','left-forearm','right-forearm','left-leg','right-leg','left-shin','right-shin']) { const object = instance.getObjectByName(name); if (object) result[name] = object; }
     parts.current = result;
+    perform.current = bindCast(kind, result, instance.animations);
     if (result['left-forearm'] && result['right-forearm']) setHands({left: result['left-forearm'], right: result['right-forearm']});
-  }, []);
+  }, [kind]);
   useFrame((_, dt) => {
     if (!root.current) return;
+    const world = useWorldStore.getState();
+    if (world.isPaused || world.helpOpen || document.hidden) return;
     root.current.getWorldPosition(point.current);
     const speed = previous.current.lengthSq() === 0 ? 0 : Math.min(7, point.current.distanceTo(previous.current) / Math.max(.005,dt));
     previous.current.copy(point.current); phase.current += Math.min(.05,dt) * Math.min(12, 4 + speed * 1.5);
-    const reduced = useWorldStore.getState().reducedEffects, s = useAfternoonStoryStore.getState().story;
+    const { story: s, dialogueOpen, inReach } = useAfternoonStoryStore.getState();
+    const reduced = world.reducedEffects;
     const actor=afternoonCooperationStage(s)?.actors[kind];
     const parentScale=root.current.parent?.getWorldScale(new Vector3()).y??1;
-    root.current.position.y+=((-(actor?.crouch??0)/parentScale)-root.current.position.y)*(1-Math.exp(-12*Math.min(.05,dt)));
+    const seat = s.active && s.node === 'end' ? afternoonSeat(kind) : null;
+    const seated = !!seat && point.current.distanceTo(seat.position)<.55;
+    const height = seated && seat && kind==='player' && root.current.parent
+      ? root.current.parent.worldToLocal(seat.position).y : -(actor?.crouch??0)/parentScale;
+    root.current.position.y += (height-root.current.position.y)*(1-Math.exp(-12*Math.min(.05,dt)));
     const stride = reduced ? 0 : Math.sin(phase.current) * Math.min(.5,speed*.15);
     const p = parts.current;
     const saved={leftUpper:p['left-arm']?.quaternion.clone(),rightUpper:p['right-arm']?.quaternion.clone(),leftLower:p['left-forearm']?.quaternion.clone(),rightLower:p['right-forearm']?.quaternion.clone()};
-    const seated = s.active && s.node === 'end' && point.current.distanceTo(afternoonSeat(kind).position)<.55;
     const blend = 1-Math.exp(-8*Math.min(.05,dt));
     const crouch=actor?.crouch?Math.acos(Math.max(-1,Math.min(1,1-actor.crouch/(.46*root.current.getWorldScale(new Vector3()).y)))):0;
-    if (p['left-leg']) p['left-leg'].rotation.x += ((seated?-1.25:crouch?-crouch:stride)-p['left-leg'].rotation.x)*blend;
-    if (p['right-leg']) p['right-leg'].rotation.x += ((seated?-1.25:crouch?-crouch:-stride)-p['right-leg'].rotation.x)*blend;
-    for(const name of ['left-shin','right-shin'])if(p[name])p[name].rotation.x += ((seated?1.25:crouch?crouch*2:0)-p[name].rotation.x)*blend;
     const homeTask = s.node==='bell';
     const work = (kind !== 'grandfather' || homeTask) && (s.creek.mode === 'playing' || ['working','confirm'].includes(s.hands.mode));
-    const lift = seated ? -.45 : carrying ? -1.1 : work ? -.6 - s.hands.progress*.6 : 0;
-    if (p['left-arm']) p['left-arm'].rotation.set(lift + stride*.65,0,0);
-    if (p['right-arm']) p['right-arm'].rotation.set(lift - stride*.65,0,0);
-    if (p['left-forearm']) p['left-forearm'].rotation.set(work || carrying ? -.5 : -.1,0,0);
-    if (p['right-forearm']) p['right-forearm'].rotation.set(work || carrying ? -.5 : -.1,0,0);
+    for (const side of ['left','right']) {
+      p[`${side}-arm`]?.rotation.set(0,0,0);
+      p[`${side}-forearm`]?.rotation.set(-.15,0,0);
+      if (perform.current && !crouch) {
+        p[`${side}-leg`].rotation.set(0,0,0);
+        p[`${side}-shin`].rotation.set(0,0,0);
+      }
+    }
+    perform.current?.(s, Math.min(.05, dt), speed, seated, dialogueOpen, inReach, reduced,
+      Boolean(actor || work || carrying), Boolean(crouch));
+    if (!perform.current || crouch) {
+      if (p['left-leg']) p['left-leg'].rotation.x += ((seated?-1.25:crouch?-crouch:stride)-p['left-leg'].rotation.x)*blend;
+      if (p['right-leg']) p['right-leg'].rotation.x += ((seated?-1.25:crouch?-crouch:-stride)-p['right-leg'].rotation.x)*blend;
+      for(const name of ['left-shin','right-shin'])if(p[name])p[name].rotation.x += ((seated?1.25:crouch?crouch*2:0)-p[name].rotation.x)*blend;
+    }
+    if (work || carrying || (!perform.current && seated)) {
+      const lift = seated ? -.45 : carrying ? -1.1 : -.6 - s.hands.progress*.6;
+      for (const side of ['left','right']) {
+        p[`${side}-arm`]?.rotation.set(lift,0,0);
+        p[`${side}-forearm`]?.rotation.set(-.5,0,0);
+      }
+    }
     if (hasMap&&!stowed) {
       if (p['left-arm']) p['left-arm'].quaternion.copy(mapCarry.upper);
       if (p['left-forearm']) p['left-forearm'].quaternion.copy(mapCarry.lower);
     }
     if (hasWheel&&!stowed || holdsChalk) {
-      if (p['right-arm']) p['right-arm'].rotation.x = -.25;
-      if (p['right-forearm']) p['right-forearm'].rotation.x = -.8;
+      if (p['right-arm']) p['right-arm'].rotation.set(-.25,0,0);
+      if (p['right-forearm']) p['right-forearm'].rotation.set(-.8,0,0);
     }
-    if (p.head) p.head.rotation.z = reduced ? 0 : Math.sin(phase.current*.12)*.025;
+
     const errors:Partial<Record<AfternoonHand,number>>={};
     for(const side of ['left','right'] as const){
       const upper=p[`${side}-arm`],lower=p[`${side}-forearm`];

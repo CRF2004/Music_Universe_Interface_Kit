@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { afternoonFrame } from './afternoonWhitebox';
 export type AfternoonPerson = 'player' | 'xiaoman' | 'grandfather';
 export function afternoonSeat(person: AfternoonPerson) {
-  const table = { player: [4.4,0,-.9], xiaoman: [3.4,.14,.42], grandfather: [2.35,-.06,-.9] } as const;
+  const table = { player: [5.35,0,-.9], xiaoman: [4.35,.11,.42], grandfather: [3.30,-.06,-.9] } as const;
   const home = afternoonFrame(0,-6);
   const rotation = home.quaternion.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),-Math.PI/2));
   return { position: new Vector3(...table[person]).applyQuaternion(rotation).add(home.position), quaternion: home.quaternion, yaw: person==='player'?Math.PI:person==='xiaoman'?Math.PI/2:0 };

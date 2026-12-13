@@ -5,9 +5,10 @@ import { useRuntimeAsset } from '../assets/runtimeAssetManifest';
 import { InteractionAssetBoundary } from '../interaction/RuntimeInteractionVisual';
 
 function Model({ url, id, onReady }: { url: string; id: string; onReady?: (instance: import('three').Group) => void }) {
-  const { scene } = useGLTF(url);
+  const { scene, animations } = useGLTF(url);
   const instance = useMemo(() => {
     const clone = scene.clone(true);
+    clone.animations = animations;
     clone.traverse(object => { if (object instanceof Mesh) {
       object.castShadow = id !== 'afternoon-meadow'; object.receiveShadow = true;
       if (id === 'afternoon-meadow') {
@@ -18,7 +19,7 @@ function Model({ url, id, onReady }: { url: string; id: string; onReady?: (insta
       }
     } });
     return clone;
-  }, [scene, id]);
+  }, [scene, animations, id]);
   useEffect(() => () => {
     if (id !== 'afternoon-meadow') return;
     instance.traverse(object => { if (object instanceof Mesh) for (const material of Array.isArray(object.material) ? object.material : [object.material]) material.dispose(); });

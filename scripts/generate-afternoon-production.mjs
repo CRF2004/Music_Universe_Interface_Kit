@@ -22,37 +22,7 @@ class Model {
   rod(c,a,b,r=.025) {const v=new T.Vector3(...b).sub(new T.Vector3(...a));const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize()));this.cyl(c,a.map((n,i)=>(n+b[i])/2),r,r,v.length(),7,[e.x,e.y,e.z]);}
   async save() {let triangles=0,draws=0;for(const [group,map]of this.groups)for(const [color,parts]of map){const geo=mergeGeometries(parts);triangles+=geo.getAttribute('position').count/3;const mesh=new T.Mesh(geo,mats[color]);mesh.name=`${group.name}-${color}`;group.add(mesh);draws++;}const binary=await new GLTFExporter().parseAsync(this.root,{binary:true,trs:true});await writeFile(new URL(`../assets/source/models/${this.id}.glb`,import.meta.url),Buffer.from(binary));console.log(`${this.id}: ${binary.byteLength} bytes / ${triangles} triangles / ${draws} batches`);}
 }
-function character(kind) {
-  const m=new Model(`afternoon-${kind}`),old=kind==='grandfather',child=kind==='xiaoman';
-  const shirt=old?'ivory':child?'ochre':'coral',pants=old?'deepSage':child?'sage':'blue';
-  m.part('torso',[0,.83,0],()=>{
-    m.ball(shirt,[0,0,0],[.27,.34,.18]);m.cyl(shirt,[0,-.1,0],.25,.28,.35,12);
-    m.box(pants,[0,-.32,0],[.43,.23,.3]);
-    if(old){m.box('sage',[0,-.1,.178],[.43,.55,.035]);m.box('deepSage',[.1,-.19,.204],[.14,.14,.025]);m.rod('ivory',[-.16,.22,.18],[.17,.22,.18],.02);m.rod('woodLight',[-.12,-.22,.23],[-.12,-.05,.23],.018);}
-    else {m.box('ivory',[.09,-.08,.18],[.14,.15,.025],[0,0,.1]);m.rod('wood',[-.16,.23,-.12],[-.16,-.2,-.15],.025);m.rod('wood',[.16,.23,-.12],[.16,-.2,-.15],.025);m.box(child?'coral':'ochre',[0,-.02,-.21],[.34,.4,.14]);m.box('woodLight',[0,.17,-.28],[.37,.07,.035]);}
-    for(const y of [.15,.035])m.ball('woodLight',[-.04,y,.18],[.018,.018,.012]);
-  });
-  m.part('head',[0,1.34,0],()=>{
-    m.ball('skin',[0,0,0],[.265,.285,.24]);
-    for(const side of [-1,1]){m.ball('skin',[side*.263,-.015,0],[.055,.085,.06]);m.ball('blush',[side*.15,-.08,.203],[.065,.026,.014]);m.ball('ink',[side*.09,.015,.229],[.019,.024,.014]);m.ball('ivory',[side*.086,.025,.241],[.006,.007,.004]);m.rod(old?'silver':'hair',[side*.06,.08,.222],[side*.125,.09,.214],.012);}
-    m.ball('skin',[0,-.045,.24],[.035,.042,.035]);m.rod('blush',[-.044,-.123,.21],[0,-.135,.225],.009);m.rod('blush',[0,-.135,.225],[.044,-.123,.21],.009);
-    m.mesh(new T.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.52),old?'silver':'hair',[0,.02,-.014],[.278,.29,.25]);
-    if(old){for(const side of [-1,1]){m.mesh(new T.TorusGeometry(.072,.008,5,16),'wood',[side*.09,.01,.25]);}m.rod('wood',[-.02,.01,.26],[.02,.01,.26],.008);m.ball('silver',[0,-.098,.241],[.09,.029,.022]);}
-    else if(child){m.cyl('sage',[0,.22,-.025],.2,.285,.14,12);m.box('sage',[0,.19,.22],[.4,.055,.23],[.12,0,.035]);for(const x of [-.2,.2])m.ball('hair',[x,-.13,-.08],[.085,.12,.085]);m.ball('coral',[.21,-.18,-.08],[.028,.028,.03]);}
-    else {m.cyl('ivory',[0,.23,0],.28,.34,.045,16);m.cyl('ivory',[0,.3,0],.2,.25,.14,12);m.cyl('sage',[0,.26,0],.25,.26,.035,14);}
-  });
-  for(const side of [-1,1]){
-    const prefix=side<0?'left':'right';
-    m.part(`${prefix}-arm`,[side*.3,1.02,0],()=>{
-      m.cyl(shirt,[0,-.1,0],.085,.082,.22,10);m.ball(shirt,[0,-.01,0],[.09,.1,.09]);
-      m.part(`${prefix}-forearm`,[0,-.23,0],()=>{m.cyl('skin',[0,-.105,0],.064,.055,.21);m.ball('skin',[0,-.235,.01],[.066,.078,.055]);m.ball('skin',[-side*.055,-.217,.035],[.025,.042,.025]);});
-    });
-    m.part(`${prefix}-leg`,[side*.125,.48,0],()=>{m.cyl(pants,[0,-.12,0],.09,.08,.26);m.part(`${prefix}-shin`,[0,-.26,0],()=>{m.cyl(old?'deepSage':'skin',[0,-.04,0],.065,.055,.15);m.box('ivory',[0,-.1,.007],[.12,.08,.12]);m.ball(old?'wood':'ivory',[0,-.165,.06],[.105,.065,.17]);m.box('wood',[0,-.204,.065],[.17,.025,.25]);});});
-  }
-  // Geometry is authored to the same ~1.65 m floor-root convention for all three.
-  return m;
-}
-for(const kind of ['player','xiaoman','grandfather'])await character(kind).save();
+// The articulated cast is built separately by build-afternoon-cast.py.
 
 {const m=new Model('afternoon-kite-foldable');
   for(const side of [-1,1])m.part(side<0?'left-paper':'right-paper',[0,0,0],()=>{
