@@ -30,3 +30,5 @@
 
 - **Unvoiced subtitles ducking music:** Only duck main music gain for voiced lines, not unvoiced text subtitles.
 - **M2/M3/M4 source-clock transitions:** Use source-clock release candidates with smooth release + explicit fallback, and replan transitions on pause/seek/restart. Always stop active voices on release, pause, focus loss, mute, seek, and reset.
+- **Scheduled notes cut short:** Audio player sync recreates the track object on every duration update. Compare track ID, URL and seek revision to detect discontinuities.
+  Check that future notes actually sound across several sync ticks, including the ending after playback pauses.

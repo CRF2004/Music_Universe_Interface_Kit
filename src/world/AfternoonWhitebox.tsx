@@ -130,7 +130,7 @@ function StoryWorldPrompt() {
   const presentation = afternoonStoryPresentation(story);
   const target = afternoonStoryTarget(story);
   const card = afternoonStoryCard(story);
-  if (!story.active || !inReach || dialogueOpen || presentation.mode === 'end' || story.creek.mode === 'playing' || story.hands.mode !== 'idle') return null;
+  if (!story.active || story.echoes.open || !inReach || dialogueOpen || presentation.mode === 'end' || story.creek.mode === 'playing' || story.hands.mode !== 'idle') return null;
   const interact = () => {
     if (story.creek.mode === 'paused') { useAfternoonStoryStore.getState().resumeCreek(); return; }
     if (presentation.mode === 'talk') { document.exitPointerLock?.(); setDialogueOpen(true); }

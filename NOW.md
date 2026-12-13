@@ -1,6 +1,6 @@
 # NOW — Music Universe Active Board
 
-> Last updated: 2026-11-26
+> Last updated: 2026-12-13
 > Phase 0/1 acceptance baseline: `b7f08b6 feat: refine player proportions and gait`
 > Phase 2 creator slice closed: 2026-10-05
 > Full historical log (2026-08 to 2026-10-24): [now-history-2026-08-to-2026-10.md](docs/validation/now-history-2026-08-to-2026-10.md)
@@ -9,6 +9,7 @@
 
 Complete the authored flagship experience **《把下午带回家》 (*Bring the Afternoon Home*, Childhood 2:17)** to final delivery quality while keeping broader editor/generation expansion paused.
 
+- Active playtest: [回声 · second story draft](docs/design/afternoon-echoes.md). Test optional listening, musical reprises and three endings before visual expansion.
 - Authoritative closure matrix: [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md)
 - Latest engineering baseline (2026-10-24, [home performance evidence](docs/validation/afternoon-home-performance-2026-10-24.md)):
   - `190` unit tests, `npm run lint`, and full `40`-asset production build pass.
