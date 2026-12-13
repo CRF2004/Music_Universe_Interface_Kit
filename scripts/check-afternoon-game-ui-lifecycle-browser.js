@@ -8,6 +8,7 @@ async page => {
     const s = useAfternoonStoryStore.getState().story, a = useAudioPlayerStore.getState();
     return { ...s, playing: a.playing, time: a.currentTime, gain:getStoryMusicOutputGain(), muted:useExperienceSettingsStore.getState().musicMuted };
   });
+  await page.waitForFunction(()=>!!window.__MUSIC_UNIVERSE_E2E__?.setPlayerTransform);
   // Explicit lifecycle fixture; the separate full-route script proves physical walking.
   await page.evaluate(async () => {
     const { useAfternoonStoryStore } = await import(performance.getEntriesByType('resource').find(e => new URL(e.name).pathname === '/src/state/useAfternoonStoryStore.ts').name);
@@ -58,17 +59,20 @@ async page => {
     window.__MUSIC_UNIVERSE_E2E__.setPlayerTransform([0,1,0],0);
   });
   await page.getByRole('button', { name: '暂停配乐', exact: true }).waitFor();
+  await page.waitForFunction(()=>document.querySelector('input[aria-label=当前乐段进度]')?.min==='108');
   await slider.focus(); await page.keyboard.press('End');
-  await page.waitForTimeout(750);
+  await page.waitForTimeout(1100);
   check('natural tail ending preserves story state', (await get()).node === 'snack' && (await get()).facts.promise === 'newTrail');
-  check('finished tail releases its playback control', await page.getByRole('button', { name: '继续配乐', exact: true }).count() === 0);
+  check('return music continues while the player lingers', (await get()).playing && (await get()).time>=108 && (await get()).time<127.5);
   await page.setViewportSize({ width: 800, height: 720 });
   await page.waitForTimeout(250);
-  await page.locator('canvas').focus(); await page.keyboard.press('KeyE');
+  await page.keyboard.press('Escape');
+  check('Escape releases the music slider',await soundMenu.getAttribute('open')===null);
+  await page.keyboard.press('KeyE');
   check('keyboard confirms final action in narrow layout', (await get()).node === 'end');
   await page.screenshot({ path: 'output/playwright/game-ui-narrow-ending.png' });
   await page.getByRole('button', { name: '重走这个下午', exact: true }).click();
-  check('restart clears all outcomes', (await get()).facts.boatRole === 'unset' && (await get()).facts.promise === 'unset' && (await get()).musicRequest === null);
+  check('restart clears all outcomes', (await get()).facts.boatRole === 'unset' && (await get()).facts.promise === 'unset' && (await get()).musicRequest.id==='M0');
   await page.getByRole('button', { name: '轻量模式', exact: true }).click();
   check('reduced effects is available', await page.getByRole('button', { name: '轻量模式', exact: true }).getAttribute('aria-pressed') === 'true');
   const report = { checks };

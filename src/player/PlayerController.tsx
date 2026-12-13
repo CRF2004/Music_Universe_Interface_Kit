@@ -10,6 +10,7 @@ import { planetRadius, surfaceUp, surfacePosition } from '../world/planetSurface
 import { useWorldStore } from '../state/useWorldStore';
 import { useInteractionStore } from '../state/useInteractionStore';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
+import { presentDay } from '../project/afternoonEchoes';
 import { afternoonFrame } from '../project/afternoonWhitebox';
 import { creekStage } from '../project/afternoonCreek';
 import { afternoonSeat } from '../project/afternoonStaging';
@@ -58,6 +59,7 @@ export default function PlayerController() {
   const radius = planetRadius(terrain);
   const lookId = useProjectStore(state => state.project.scene.environment.look);
   const coastal = Boolean(getWorldLook(lookId));
+  const today = useAfternoonStoryStore(s=>presentDay(s.story));
   const afternoon = useProjectStore(state => state.project.id === AFTERNOON_ID);
   const { world, rapier } = useRapier();
   const groundUp = useRef(new THREE.Vector3(0, 1, 0));
@@ -129,7 +131,7 @@ export default function PlayerController() {
     if (!body || !model) return;
 
     const worldState = useWorldStore.getState();
-    const editing = useProjectStore.getState().editorMode !== null || worldState.helpOpen || worldState.isPaused || useInteractionStore.getState().activePanelId !== null || useAfternoonStoryStore.getState().dialogueOpen || useAfternoonStoryStore.getState().story.creek.mode === 'playing' || ['working','confirm'].includes(useAfternoonStoryStore.getState().story.hands.mode) || (useAfternoonStoryStore.getState().story.active && useAfternoonStoryStore.getState().story.node === 'end');
+    const editing = useProjectStore.getState().editorMode !== null || worldState.helpOpen || worldState.isPaused || useInteractionStore.getState().activePanelId !== null || useAfternoonStoryStore.getState().dialogueOpen || !!useAfternoonStoryStore.getState().story.echoes.open || useAfternoonStoryStore.getState().story.creek.mode === 'playing' || ['working','confirm'].includes(useAfternoonStoryStore.getState().story.hands.mode) || (useAfternoonStoryStore.getState().story.active && useAfternoonStoryStore.getState().story.node === 'end');
     const controls = editing
       ? { forward: false, backward: false, leftward: false, rightward: false, jump: false, run: false }
       : getControls();
@@ -330,7 +332,7 @@ export default function PlayerController() {
         rotation={[0, Math.PI, 0]}
         userData={{ cameraOccluder: false }}
       >
-        {afternoon && <AfternoonCharacter kind="player" />}
+        {afternoon && <group visible={!today}><AfternoonCharacter kind="player" /></group>}
         <group ref={bodyVisualRef} visible={!afternoon}>
         {carryingWind && <group name="carried-paper-wheel" position={[.35, .55, .25]} scale={.6}><PaperWheel /></group>}
         <mesh castShadow position={[0, 0.68, 0]}>

@@ -32,3 +32,6 @@
 - **M2/M3/M4 source-clock transitions:** Use source-clock release candidates with smooth release + explicit fallback, and replan transitions on pause/seek/restart. Always stop active voices on release, pause, focus loss, mute, seek, and reset.
 - **Scheduled notes cut short:** Audio player sync recreates the track object on every duration update. Compare track ID, URL and seek revision to detect discontinuities.
   Check that future notes actually sound across several sync ticks, including the ending after playback pauses.
+
+- **Story music slider focus:** A loop keeps the range input mounted. Press Escape to close the sound menu and focus its summary before using world keys. Focusing a non-focusable canvas leaves keyboard input on the slider.
+- **Quantized cottage:** Transform mesh positions by the node matrix before applying house-space bounds. The generated mesh uses normalized coordinates and the tabletop height in glTF is 0.72.

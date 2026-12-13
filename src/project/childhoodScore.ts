@@ -11,6 +11,16 @@ export const childhoodStoryMusicScenes = [
   { id: 'M4', label: '认出家门', trigger: '归途中家屋再次进入视野，玩家继续朝家走', start: 124.5, end: 137.079 },
 ] as const;
 
+// Playback can revisit an earlier phrase. Keep the linear analysis timeline
+// independent so the sunset does not rewind with the reprise.
+export const afternoonPlaybackScenes = [
+  {id:'M0',label:'推开院门',start:1,end:22},
+  {...childhoodStoryMusicScenes[0],start:22},
+  childhoodStoryMusicScenes[1],childhoodStoryMusicScenes[2],
+  {...childhoodStoryMusicScenes[3],start:108,end:127.5},
+  {id:'M5',label:'交还钥匙',start:1,end:42},
+] as const;
+
 export const childhoodCueSeconds = {
   arrival: 0, constellations: 22, 'weather-front': 44, 'memory-tree': 64,
   'light-path': 88.2, 'departure-gate': 96, afterglow: 124.5,

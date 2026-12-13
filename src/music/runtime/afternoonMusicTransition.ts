@@ -1,5 +1,5 @@
 import releaseData from '../../project/childhoodReleaseWindows.json';
-import { childhoodStoryMusicScenes } from '../../project/childhoodScore';
+import { afternoonPlaybackScenes } from '../../project/childhoodScore';
 import type { StoryMusicId } from '../../project/afternoonStory';
 
 const smooth=(n:number)=>{const x=Math.max(0,Math.min(1,n));return x*x*(3-2*x);};
@@ -12,11 +12,11 @@ export interface SourceRelease { mode:'release';fadeStart:number;end:number;reas
 export interface ContinuedMusic {mode:'continue';requestedAt:number;initialGain:number;start:number;end:number}
 export function planStoryMusicTransition(from:StoryMusicId,to:StoryMusicId,time:number):SourceRelease|{mode:'continue'}{
   if(!Number.isFinite(time))throw new Error('Invalid source time for music transition');
-  const outgoing=childhoodStoryMusicScenes.find(s=>s.id===from);
+  const outgoing=afternoonPlaybackScenes.find(s=>s.id===from);
   if(!outgoing)throw new Error('Unknown outgoing story segment');
-  if(from==='M3'&&to==='M4'&&time>=124.5-4&&time<137.079)return {mode:'continue'};
-  const duration=from==='M1'?.38:1.25,limit=Math.min(outgoing.end,time+3);
-  const candidates=from==='M1'?[]:releaseData.windows.filter(w=>w.time>=time+.95&&w.time<=limit);
+  if((from==='M3'&&to==='M4'&&time>=120.5&&time<127.5)||(from==='M0'&&to==='M1'&&time>=19&&time<22))return {mode:'continue'};
+  const duration=(from==='M0'||from==='M1')?.38:1.25,limit=Math.min(outgoing.end,time+3);
+  const candidates=(from==='M0'||from==='M1')?[]:releaseData.windows.filter(w=>w.time>=time+.95&&w.time<=limit);
   const candidate=candidates.find(w=>w.contrastDb>=5)??candidates[0];
   const end=candidate?.time??Math.min(outgoing.end,time+duration);
   return {mode:'release',fadeStart:Math.max(time,end-(candidate ? .95 : duration)),end,reason:candidate?'energy-valley':'smooth-fallback'};

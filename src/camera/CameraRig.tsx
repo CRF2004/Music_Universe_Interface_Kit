@@ -127,6 +127,23 @@ export default function CameraRig() {
     const radius = planetRadius(useProjectStore.getState().project.scene.environment.terrain);
     const creek = useAfternoonStoryStore.getState().story.creek;
     const handStory = useAfternoonStoryStore.getState().story;
+    const trace = handStory.echoes.open;
+    const talking = useAfternoonStoryStore.getState().dialogueOpen;
+    if (handStory.active && (trace || talking) && !reducedEffects) {
+      restoreOccludedMaterials();
+      const place = trace ?? handStory.location;
+      const frame = place==='stream' ? afternoonFrame(140,trace?1.45:-2.6) :
+        place==='kite' ? afternoonFrame(210,-2) : place==='ridge' ? afternoonFrame(285,-2) :
+        trace ? afternoonFrame(0,-4.8) : afternoonFrame(2,-2.5);
+      const local = (x:number,y:number,z:number)=>new THREE.Vector3(x,y,z).applyQuaternion(frame.quaternion).add(frame.position);
+      const focus = trace==='home' ? local(-.2,1.1,4.35) : local(0,trace ? 1 : .88,0);
+      const from = trace==='home' ? local(1.15,2.65,6.6) : trace==='stream' ? local(-2.45,2.45,1.1) : trace ? local(1.45,2.42,3.3) : local(2.8,2.05,4.85);
+      camera.up.copy(surfaceUp(frame.position.toArray(),radius));
+      easing.damp3(camera.position,from,.54,dt);
+      easing.damp3(lookAtTarget.current,focus,.48,dt);
+      camera.lookAt(lookAtTarget.current);
+      return;
+    }
     if(handStory.active && handStory.node==='end'){
       restoreOccludedMaterials();
       const seat=afternoonSeat('player');

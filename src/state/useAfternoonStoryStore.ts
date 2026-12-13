@@ -7,6 +7,7 @@ import { actDeparture, canDiscoverDeparture, departureWindNote, initialDeparture
 
 interface StoryStore {
   story: AfternoonStoryState;
+  seatDuringPhrase: (seated:boolean) => void;
   echo: (input: EchoInput) => void;
   dialogueOpen: boolean;
   inReach: boolean;
@@ -34,6 +35,8 @@ interface StoryStore {
 }
 export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   story: initialAfternoonStory(),
+  seatDuringPhrase: seated=>set(({story})=>story.node!=='end'||story.echoes.manual ? {} :
+    {story:{...story,echoes:{...story.echoes,revisit:seated}}}),
   echo: input => set(state => {
     if (state.dialogueOpen) return state;
     const story = answerEcho(state.story, input);
@@ -60,7 +63,7 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   }),
   setDialogueOpen: open => set(state => ({ dialogueOpen: open && state.inReach, story: open ? closeEcho(state.story) : state.story })),
   setInReach: near => set(state => state.inReach === near ? state : { inReach: near, dialogueOpen: near ? state.dialogueOpen : false }),
-  begin: () => set(state => ({ story: { ...initialAfternoonStory(), active: true, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, discoveryNear: null, cooperationReady: false })),
+  begin: () => set(state => ({ story: { ...initialAfternoonStory(), active: true, musicRequest: {id:'M0',revision:1}, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, discoveryNear: null, cooperationReady: false })),
   reset: () => set({ story: initialAfternoonStory(), dialogueOpen: false, inReach: false, discoveryNear: null, cooperationReady: false }),
   handInput: (held, seconds, sourceTime) => set(state => {
     if (!state.inReach || !storyCanAct(state.story)) return state;

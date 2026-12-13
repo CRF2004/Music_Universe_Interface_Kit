@@ -248,6 +248,8 @@ export const useAudioPlayerStore = create<AudioStore>((set, get) => ({
   },
 }));
 
+export const getPlayerElement = () => player.element;
+
 export function getAuthoritativeAudioTime(): number {
   return player.currentTime;
 }
