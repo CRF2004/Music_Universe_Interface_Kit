@@ -1,5 +1,5 @@
 import AfternoonHouse from './AfternoonHouse';
-import PresentDayObjects from './PresentDayObjects';
+import PresentDayObjects, { AutumnRoad } from './PresentDayObjects';
 import { presentDay } from '../project/afternoonEchoes';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -163,10 +163,12 @@ function StoryWorldPrompt() {
   </div></Html></Anchor>;
 }
 
+const receptionPoints=[afternoonFrame(0,-2,1),afternoonFrame(140,3.05,1),afternoonFrame(210,-2,1)].map(p=>p.position);
+
 export default function AfternoonWhitebox() {
   const storyMode = new URLSearchParams(window.location.search).get('story') === 'rehearsal';
   const now=useAfternoonStoryStore(s=>presentDay(s.story)) && storyMode;
-  const site=useAfternoonStoryStore(s=>s.story.echoes.open);
+
   const node=useAfternoonStoryStore(state=>state.story.node);
   const kiteFate=useAfternoonStoryStore(state=>state.story.facts.kiteFate);
   const progress = useRef(0);
@@ -184,6 +186,10 @@ export default function AfternoonWhitebox() {
     if (storyMode) {
       useAfternoonStoryStore.getState().locate(afternoonStoryLocation(playerPosition.current.toArray()));
       const store = useAfternoonStoryStore.getState();
+      if(store.story.echoes.open && !store.story.echoes.inspecting){
+        const distance=Math.min(...receptionPoints.map(p=>p.distanceTo(playerPosition.current)));
+        store.setSignal(Math.round(20*Math.max(0,1-distance/19)));
+      }
       const target = afternoonStoryTarget(store.story);
       const nearby = afternoonFrame(target.angle,target.lateral).position.distanceTo(playerPosition.current)<5.2;
       const child = scene.getObjectByName('afternoon-walking-companion');
@@ -222,13 +228,13 @@ export default function AfternoonWhitebox() {
       <Anchor angle={210} lateral={-2}><group position={kiteTreeOrigin}><AfternoonAsset id="afternoon-kite-tree" fallback={null} /></group></Anchor>
       <group visible={!now}><Anchor angle={0} lateral={-3.4}><AfternoonAsset id="afternoon-luggage" fallback={null} /></Anchor></group>
     </>}
-    {now && <PresentDayObjects site={site ?? 'home'} />}
+    {now && <><AutumnRoad/><PresentDayObjects site="home"/><PresentDayObjects site="stream"/><PresentDayObjects site="kite"/></>}
     <group visible={!now} name="summer-figures">
     <Anchor angle={2} lateral={-2.5}><Companion storyMode={storyMode} /></Anchor>
     {storyMode ? <WalkingCompanion /> : <Anchor angle={140} lateral={-2.6}><Companion child /></Anchor>}
     </group>
-    <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonAsset id="afternoon-creek" fallback={<mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>} /> : <mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>}</Anchor>
     <group visible={!now}>
+    <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonAsset id="afternoon-creek" fallback={<mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>} /> : <mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>}</Anchor>
     <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonCreek /> : <mesh name="afternoon-paper-boat" position={[0, .4, -3]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[.22, .7, 3]} /><meshStandardMaterial color="#fff1d3" /></mesh>}</Anchor>
     <Anchor angle={210} lateral={-2}>{storyMode ? <AfternoonKite /> : <group name="afternoon-kite-sky" position={[0,5,0]}><AfternoonAsset id="afternoon-kite" fallback={null} /></group>}</Anchor>
     {storyMode && <Anchor angle={0} lateral={-2.4}><AfternoonBell /></Anchor>}

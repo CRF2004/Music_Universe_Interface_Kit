@@ -16,7 +16,7 @@ import { bindCast } from './afternoonCast';
 
 const carry=afternoonPackedCarry();
 
-export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman' | 'grandfather' }) {
+export default function AfternoonCharacter({ kind, adult=false }: { adult?:boolean; kind: 'player' | 'xiaoman' | 'grandfather' }) {
   const perform = useRef<ReturnType<typeof bindCast>>(null);
   const parts = useRef<Record<string, Object3D>>({});
   const [hands, setHands] = useState<{left: Object3D; right: Object3D} | null>(null);
@@ -49,12 +49,12 @@ export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman
     previous.current.copy(point.current); phase.current += Math.min(.05,dt) * Math.min(12, 4 + speed * 1.5);
     const { story: s, dialogueOpen, inReach } = useAfternoonStoryStore.getState();
     const reduced = world.reducedEffects;
-    const actor=afternoonCooperationStage(s)?.actors[kind];
+    const actor=adult ? undefined : afternoonCooperationStage(s)?.actors[kind];
     const parentScale=root.current.parent?.getWorldScale(new Vector3()).y??1;
     const seat = s.active && s.node === 'end' ? afternoonSeat(kind) : null;
     const seated = !!seat && point.current.distanceTo(seat.position)<.55;
     const height = seated && seat && kind==='player' && root.current.parent
-      ? root.current.parent.worldToLocal(seat.position).y : -(actor?.crouch??0)/parentScale;
+      ? root.current.parent.worldToLocal(seat.position).y - (adult ? .205 : 0) : -(actor?.crouch??0)/parentScale;
     root.current.position.y += (height-root.current.position.y)*(1-Math.exp(-12*Math.min(.05,dt)));
     const stride = reduced ? 0 : Math.sin(phase.current) * Math.min(.5,speed*.15);
     const p = parts.current;
@@ -84,6 +84,12 @@ export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman
         p[`${side}-arm`]?.rotation.set(lift,0,0);
         p[`${side}-forearm`]?.rotation.set(-.5,0,0);
       }
+    }
+    if(adult){
+      if(p.head) p.head.rotation.x+=seated?.19:.065;
+      if(p.torso) p.torso.rotation.x+=seated?.13:.04;
+      if(!seated && speed<.3 && p['right-forearm']) p['right-forearm'].rotation.x=-.42;
+      return;
     }
     if (hasMap&&!stowed) {
       if (p['left-arm']) p['left-arm'].quaternion.copy(mapCarry.upper);
@@ -117,6 +123,9 @@ export default function AfternoonCharacter({ kind }: { kind: 'player' | 'xiaoman
     }
     root.current.userData.afternoonContactErrors=errors;
   });
+  if (adult) return <group ref={root} name="adult-walker" scale={1.12}>
+    <AfternoonAsset id="afternoon-adult" onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind="player" onReady={ready} retry={retry} />} />
+  </group>;
   return <group ref={root} name={`afternoon-${kind}-character`} scale={kind === 'xiaoman' ? .88 : kind === 'grandfather' ? 1.12 : 1}>
     <AfternoonAsset id={`afternoon-${kind}`} onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind={kind} onReady={ready} retry={retry} />} />
     {hands && hasMap&&!stowed&&!drawingMap && createPortal(<group name={`afternoon-map-held-by-${kind}`} position={mapCarry.offset} scale={mapCarry.scale}><AfternoonHeldMap /></group>,hands.left)}
