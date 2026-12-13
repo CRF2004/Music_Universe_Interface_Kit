@@ -5,9 +5,11 @@ import { getAuthoritativeAudioTime } from '../music/player/useAudioPlayerStore';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { AFTERNOON_RADIUS } from '../project/afternoonWhitebox';
+import { presentDay } from '../project/afternoonEchoes';
 import { afternoonHalo, afternoonLightCue } from './afternoonLightCue';
 
 // Noon, stream, confession, kite and the final light at the house.
+const winter = ['#49637e','#d3dbd5','#a7b5bf','#607581','#b9d7ee','#d6e4ff'].map(hex=>new Color(hex));
 const washes = [
   ['#329ab0','#ffe9ab','#ffb16e','#468885','#ffdda5','#fff6dc'],
   ['#418ebe','#ffefc9','#ffc89a','#397486','#def3ff','#fff0cb'],
@@ -94,7 +96,8 @@ export default function AfternoonSky() {
   useFrame(({ camera }) => {
     const request = useAfternoonStoryStore.getState().story.musicRequest;
     const time = request ? getAuthoritativeAudioTime() : 0;
-    const cue = afternoonLightCue(time);
+    const story = useAfternoonStoryStore.getState().story;
+    const cue = request?.id==='M5' ? 4 : request?.id==='M4' ? Math.max(3,afternoonLightCue(time)) : afternoonLightCue(time);
     const reduced = useWorldStore.getState().reducedEffects;
     uniforms.halo.value = reduced ? 0 : afternoonHalo(time);
     const index = Math.min(3, Math.floor(cue));
@@ -109,6 +112,13 @@ export default function AfternoonSky() {
     uniforms.hill.value.lerpColors(from[3],to[3],t);
     fill.current.color.lerpColors(from[4],to[4],t);
     key.current.color.lerpColors(from[5],to[5],t);
+    const distance = presentDay(story) ? 1 : request?.id==='M0' && time>0 && !reduced ? Math.max(0,1-time/6) : 0;
+    uniforms.zenith.value.lerp(winter[0],distance);
+    uniforms.rim.value.lerp(winter[1],distance);
+    uniforms.peach.value.lerp(winter[2],distance);
+    uniforms.hill.value.lerp(winter[3],distance);
+    fill.current.color.lerp(winter[4],distance);
+    key.current.color.lerp(winter[5],distance);
     // Track local vertical so the underside of the planet also gets sunlight.
     fill.current.position.copy(up);
     target.position.copy(up).multiplyScalar(AFTERNOON_RADIUS);

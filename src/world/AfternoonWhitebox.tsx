@@ -1,3 +1,6 @@
+import AfternoonHouse from './AfternoonHouse';
+import PresentDayObjects from './PresentDayObjects';
+import { presentDay } from '../project/afternoonEchoes';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState, type ReactNode } from 'react';
@@ -144,6 +147,8 @@ function StoryWorldPrompt() {
 
 export default function AfternoonWhitebox() {
   const storyMode = new URLSearchParams(window.location.search).get('story') === 'rehearsal';
+  const now=useAfternoonStoryStore(s=>presentDay(s.story)) && storyMode;
+  const site=useAfternoonStoryStore(s=>s.story.echoes.open);
   const node=useAfternoonStoryStore(state=>state.story.node);
   const kiteFate=useAfternoonStoryStore(state=>state.story.facts.kiteFate);
   const progress = useRef(0);
@@ -169,9 +174,9 @@ export default function AfternoonWhitebox() {
     {storyMode && <StoryWorldPrompt />}
     {storyMode && <AfternoonHandController />}
     {storyMode && <AfternoonCooperationController />}
-    {storyMode && <AfternoonDepartureWorld />}
-    {storyMode && <AfternoonPromiseDrawing />}
-    {storyMode && <AfternoonTrailDrawing />}
+    {storyMode && <group visible={!now}><AfternoonDepartureWorld /></group>}
+    {storyMode && <group visible={!now}><AfternoonPromiseDrawing /></group>}
+    {storyMode && <group visible={!now}><AfternoonTrailDrawing /></group>}
     {storyMode && <AfternoonAsset id="afternoon-meadow" fallback={null} />}
     {!storyMode && Array.from({ length: 144 }, (_, i) => <Anchor key={i} angle={i * 2.5}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .025, 0]}><circleGeometry args={[1.55, 6]} /><meshStandardMaterial color={i % 3 ? '#e0d0ae' : '#f2dfb8'} /></mesh>
@@ -182,7 +187,7 @@ export default function AfternoonWhitebox() {
       <mesh position={[3, 2.7, 0]}><boxGeometry args={[2.6, .7, .15]} /><meshStandardMaterial color={stop.color} /></mesh>
       <Html position={[3, 3.6, 0]} center distanceFactor={16} occlude style={{ pointerEvents: 'none', whiteSpace: 'nowrap', color: '#433e36', background: '#fff1d9', padding: 5 }}>{i + 1} · {stop.label}</Html>
     </Anchor>)}
-    {storyMode ? <Anchor angle={0} lateral={-6}><group rotation={[0, -Math.PI / 2, 0]}><AfternoonAsset id="afternoon-home" fallback={<mesh position={[0, 2, 0]}><boxGeometry args={[5,4,4]} /><meshStandardMaterial color="#f0dec0" /></mesh>} /><RigidBody type="fixed" colliders={false}><CuboidCollider args={[2.4, 1.6, 2.1]} position={[0, 1.7, 0]} /></RigidBody></group></Anchor> : <Anchor angle={0} lateral={-5}>
+    {storyMode ? <Anchor angle={0} lateral={-6}><group rotation={[0, -Math.PI / 2, 0]}><AfternoonHouse today={now} /><RigidBody type="fixed" colliders={false}><CuboidCollider args={[2.4, 1.6, 2.1]} position={[0, 1.7, 0]} /></RigidBody></group></Anchor> : <Anchor angle={0} lateral={-5}>
       <mesh position={[0, 2, 0]}><boxGeometry args={[5, 4, 4]} /><meshStandardMaterial color="#f0dec0" /></mesh>
       <mesh position={[0, 4.6, 0]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[4.3, 2, 4]} /><meshStandardMaterial color="#729f91" /></mesh>
       <mesh position={[2.51, 1.1, 0]}><boxGeometry args={[.04, 2.2, 1]} /><meshStandardMaterial color="#bb8769" /></mesh>
@@ -191,15 +196,20 @@ export default function AfternoonWhitebox() {
       <Anchor angle={30} lateral={-3}><AfternoonAsset id="afternoon-bench" fallback={null} /></Anchor>
       <Anchor angle={75} lateral={3.5}><AfternoonAsset id="afternoon-flower-bed" fallback={null} /></Anchor>
       <Anchor angle={210} lateral={-2}><group position={[-3,0,0]}><AfternoonAsset id="afternoon-kite-tree" fallback={null} /></group></Anchor>
-      <Anchor angle={0} lateral={-3.4}><AfternoonAsset id="afternoon-luggage" fallback={null} /></Anchor>
+      <group visible={!now}><Anchor angle={0} lateral={-3.4}><AfternoonAsset id="afternoon-luggage" fallback={null} /></Anchor></group>
     </>}
+    {now && <PresentDayObjects site={site ?? 'home'} />}
+    <group visible={!now} name="summer-figures">
     <Anchor angle={2} lateral={-2.5}><Companion storyMode={storyMode} /></Anchor>
     {storyMode ? <WalkingCompanion /> : <Anchor angle={140} lateral={-2.6}><Companion child /></Anchor>}
+    </group>
     <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonAsset id="afternoon-creek" fallback={<mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>} /> : <mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>}</Anchor>
+    <group visible={!now}>
     <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonCreek /> : <mesh name="afternoon-paper-boat" position={[0, .4, -3]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[.22, .7, 3]} /><meshStandardMaterial color="#fff1d3" /></mesh>}</Anchor>
     <Anchor angle={210} lateral={-2}>{storyMode ? <AfternoonKite /> : <group name="afternoon-kite-sky" position={[0,5,0]}><AfternoonAsset id="afternoon-kite" fallback={null} /></group>}</Anchor>
     {storyMode && <Anchor angle={0} lateral={-2.4}><AfternoonBell /></Anchor>}
     {storyMode && kiteFate === 'packed' && ['bell', 'promise', 'promise-action', 'snack', 'end'].includes(node) && <Anchor angle={0} lateral={-2.8}><group name="afternoon-home-kite" position={[0, 1.2, -.5]} rotation={[0, .3, .3]} scale={AFTERNOON_KITE_SCALE}><AfternoonHomeKite /></group></Anchor>}
+    </group>
     {!storyMode && routeProgress === 6 && <Anchor angle={0}><mesh position={[0, 3, 0]}><torusGeometry args={[1, .08, 5, 24]} /><meshStandardMaterial color="#efce7d" emissive="#8a6122" /></mesh></Anchor>}
   </group>;
 }

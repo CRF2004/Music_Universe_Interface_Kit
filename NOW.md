@@ -9,7 +9,7 @@
 
 Complete the authored flagship experience **《把下午带回家》 (*Bring the Afternoon Home*, Childhood 2:17)** to final delivery quality while keeping broader editor/generation expansion paused.
 
-- Active playtest: [回声 · second story draft](docs/design/afternoon-echoes.md). Test optional listening, musical reprises and three endings before visual expansion.
+- Active playtest: [门里的钢琴 · third story draft](docs/design/afternoon-two-times.md). Two time periods and a continuous score replace the three-key puzzle.
 - Authoritative closure matrix: [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md)
 - Latest engineering baseline (2026-10-24, [home performance evidence](docs/validation/afternoon-home-performance-2026-10-24.md)):
   - `190` unit tests, `npm run lint`, and full `40`-asset production build pass.
