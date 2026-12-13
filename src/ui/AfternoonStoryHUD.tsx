@@ -1,3 +1,5 @@
+import { echoEnding, echoKeys, echoSites, phrases } from '../project/afternoonEchoes';
+import AfternoonEchoPanel from './AfternoonEchoPanel';
 import { AfternoonPortrait } from './AfternoonPortrait';
 import { useEffect, useRef, useState } from 'react';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
@@ -44,6 +46,7 @@ export default function AfternoonStoryHUD() {
   const continuedMusic=useRef<ContinuedMusic|null>(null);
   const userMusicPaused=useRef(false);
   const card = afternoonStoryCard(story);
+  const ending = echoEnding(story.echoes.found);
   const handFinish=story.hands.kind==='map'?story.facts.promiseChoice==='newTrail'?'E 让小满收好粉笔，一起吃点心':'E 松开手，让小满收好地图':story.hands.kind?handInstructions[story.hands.kind].finish:'';
   const cooperationReady=useAfternoonStoryStore(s=>s.cooperationReady);
   const presentation = afternoonStoryPresentation(story);
@@ -55,6 +58,9 @@ export default function AfternoonStoryHUD() {
   const content = useRef<HTMLDivElement>(null);
   const sourceMatches = project.track.source === 'asset' && project.track.assetId === CHILDHOOD_ASSET_ID;
   const sourceKey = projectTrackKey(project.track);
+  const reprise = sourceMatches && audio.playing && !story.echoes.open && story.node !== 'end' &&
+    echoSites.find(site => story.echoes.found.includes(site) && phrases[site].entries.some(t => audio.currentTime>=t && audio.currentTime<t+1.55));
+  const repriseStart = reprise ? phrases[reprise].entries.find(t => audio.currentTime>=t && audio.currentTime<t+1.55) : undefined;
   const music = childhoodStoryMusicScenes.find(item => item.id === activeMusic);
   useEffect(() => {
     if(new URLSearchParams(location.search).has('e2e'))window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__=[];
@@ -246,16 +252,24 @@ export default function AfternoonStoryHUD() {
       {story.active && <details className="afternoon-journal"><summary>回看</summary><div>{story.history.length ? story.history.map((item, index) => <p key={index}>{item}</p>) : <p>这个下午才刚开始。</p>}</div></details>}
     </nav>
     {!story.active ? <section className="afternoon-start" aria-label="故事排演入口">
-      <p>暑假最后一天 · 明天回城</p><h1>把下午<br />带回家</h1>
-      <p>外公留了三份点心。<br />小满还在溪边等你，船总在第二个桥洞打转。</p>
+      <p>老屋拆除前一天</p><h1>把下午<br />带回家</h1>
+      <p>我来交还老屋的钥匙。<br />门里，有人用筷子敲了三下碗沿。</p>
       <button disabled={!worldReady || preparingMusic} onClick={() => void start()}>开始这个下午</button>
       {!worldReady && <p role="status">正在准备星球与小路…</p>}
       {preparingMusic && <p role="status">正在准备这个下午的声音…</p>}
-      <small>WASD 散步 · 靠近人物和物件，按 E 互动</small>
+      <small>WASD 散步 · E 互动 · F 聆听回声</small>
     </section> : <>
-      <aside className="afternoon-objective" aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>
-      {narration && !(story.node === 'homeward' && !story.facts.homeRecognized) && story.node !== 'end' && <p className="afternoon-narrator" role="status" aria-label="旁白">{narration}</p>}
-      {!dialogueOpen && presentation.mode !== 'talk' && story.node !== 'boat-second' && story.hands.mode === 'idle' && speeches[0] && <p className="afternoon-banter"><strong>{speeches[0].speaker}</strong>{speeches[0].text}</p>}
+      <AfternoonEchoPanel />
+      {reprise && repriseStart!==undefined && !dialogueOpen && <div className="echo-reprise">
+        {phrases[reprise].title}
+        {phrases[reprise].notes.map((n,i)=><span key={i} style={{
+          transform:'translateY('+((1-n)*4)+'px)',
+          background:reduced || audio.currentTime-repriseStart>=[0,.36,.9][i] ? phrases[reprise].color : '#fff7e2'
+        }}>{echoKeys[n]}</span>)}
+      </div>}
+      {story.node!=='end' && !story.echoes.open && <aside className="afternoon-objective"  aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>}
+      {!story.echoes.open && narration && !(story.node === 'homeward' && !story.facts.homeRecognized) && story.node !== 'end' && <p className="afternoon-narrator" role="status" aria-label="旁白">{narration}</p>}
+      {!story.echoes.open && !dialogueOpen && presentation.mode !== 'talk' && story.node !== 'boat-second' && story.hands.mode === 'idle' && speeches[0] && <p className="afternoon-banter"><strong>{speeches[0].speaker}</strong>{speeches[0].text}</p>}
       {story.hands.kind && story.hands.mode !== 'idle' && <section className={`afternoon-creek-controls${story.hands.kind==='map'&&story.facts.promiseChoice==='newTrail'?' afternoon-trail-controls':''}`} aria-label="共同动作">
         <small>{handInstructions[story.hands.kind].title}</small>
         <p>{story.hands.mode === 'paused' ? '动作停在这里，准备好了再继续。' : story.hands.mode === 'confirm' ? handFinish : ['untangle','ribbon','fly','pack','bell'].includes(story.hands.kind)&&!cooperationReady ? story.hands.kind==='bell' ? '等外公扶稳架子，我们站到红带两边。' : '先站好位置，手碰到挂线后就能继续。' : story.hands.kind === 'fly' && story.hands.windWait < 3.2 ? '先看尾带。风会先把它抬起来，再接住纸面。' : handInstructions[story.hands.kind].work}</p>
@@ -278,7 +292,7 @@ export default function AfternoonStoryHUD() {
           {!finalLine ? <button className="afternoon-next-line" onClick={() => setLineIndex(value => value + 1)}>继续 <span>↵</span></button> : card.options.length === 1 ? <button className="afternoon-next-line" onClick={() => choose(card.options[0].id)}>{card.options[0].label} <span>↵</span></button> : <small className="afternoon-dialogue-footnote">选择你的回应 · Esc 暂时离开</small>}
         </div>
       </div>}
-      {story.node === 'end' && showEnding && <section className="afternoon-ending" aria-label="这个下午留下的事"><small>THE AFTERNOON WE KEPT</small><h2>把下午带回家</h2><p>点心有三份。今天的约定，都记着。</p><ul>
+      {story.node === 'end' && showEnding && <section className="afternoon-ending" aria-label="这个下午留下的事"><small>回声　{story.echoes.found.length} / 3</small><h2>{ending.title}</h2><p>{ending.text}</p><ul>
           <li>{story.facts.boatRole === 'playerHelm' ? '你掌舵，小满看桥洞。' : '小满掌舵，你打开水口。'}</li>
           <li>{story.facts.kiteFate === 'tethered' ? '风筝留在背坡的木桩上。' : '风筝收在家门边。'}</li>
           <li>{story.facts.promise === 'cityMap' ? '她的地图多了一扇城里的窗。' : '院门口多了一条新路线的开头。'}</li>
@@ -288,11 +302,11 @@ export default function AfternoonStoryHUD() {
       <button aria-pressed={muted} onClick={toggleMute}>{muted ? '取消静音' : '静音'}</button>
       <button aria-pressed={effectsMuted} onClick={toggleEffectsMuted}>{effectsMuted?'开启效果音':'效果音静音'}</button>
       <label>动作与环境<input aria-label="动作与环境音量" type="range" min="0" max="1" step=".05" value={effectsVolume} onChange={event=>setEffectsVolume(Number(event.target.value))} /></label>
-      <small>配乐跟随剧情 · {music ? music.label : '此刻留给风和脚步'}</small>
+      <small>{reprise ? '♫ 回声 · '+phrases[reprise].title : '配乐跟随剧情 · '+(music ? music.label : '此刻留给风和脚步')}</small>
       {music && <><div><button onClick={() => {userMusicPaused.current=audio.playing;if(audio.playing)audio.pause();else void audio.play();}}>{audio.playing ? '暂停配乐' : '继续配乐'}</button></div>
         <input aria-label="当前乐段进度" type="range" min={music.start} max={Math.min(music.end, audio.duration || music.end)} step=".1" value={Math.max(music.start, Math.min(music.end, audio.currentTime))} onChange={event => audio.seek(Number(event.target.value))} /></>}
       {musicError && <p>{musicError}<button onClick={() => setRetry(value => value + 1)}>重试当前配乐</button></p>}
-      <details><summary>音乐署名</summary><p>{project.track.rights.attribution} · 原曲节选，随剧情淡入淡出</p></details>
+      <details><summary>音乐署名</summary><p>{project.track.rights.attribution} · 原曲节选，随剧情淡入淡出，叠加原创合成回声</p></details>
     </details>
     {musicError && <p role="alert" className="afternoon-audio-error">{musicError}<button onClick={() => setRetry(value => value + 1)}>重试配乐</button></p>}
     <p className="coastal-hint">{dialogueOpen ? 'Enter 继续 · 1 / 2 回应 · Esc 离开对话' : 'WASD 散步 · E 互动 · Esc 松开鼠标'}</p>

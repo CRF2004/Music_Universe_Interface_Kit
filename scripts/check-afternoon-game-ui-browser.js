@@ -94,6 +94,25 @@ async page => {
     check('real continuous controls pass both bridges', (await get()).node === 'boat-done');
   };
   await page.setViewportSize({ width: 1280, height: 800 });
+  const echoes = new URL(page.url()).searchParams.get('echo-test');
+  const respond = async (keys, index) => {
+    if (echoes!=='all' && !(echoes==='one' && index===1)) return;
+    await page.keyboard.press('KeyF');
+    const sheet = page.locator('.echo-sheet');
+    await sheet.waitFor({timeout:5000});
+    await page.waitForTimeout(1400);
+    if (index===1) {
+      await page.keyboard.press('KeyL');
+      await sheet.getByText(/从第一声再试/).waitFor();
+      await sheet.getByRole('button',{name:'看谱提示'}).click();
+      check('score reveals low middle low', (await sheet.locator('.echo-score span').allTextContents()).join('')===keys);
+      await page.screenshot({path:'output/playwright/game-ui-echo.png'});
+    }
+    for (const key of keys) await page.keyboard.press('Key'+key,{delay:100});
+    await sheet.getByRole('button',{name:'记进回看'}).waitFor({timeout:5000});
+    check('recovered memory '+index, (await page.locator('.echo-tab').innerText()).includes(index+'/3'));
+    await page.keyboard.press('KeyF');
+  };
   const started = Date.now();
   await page.evaluate(()=>{
     window.__AFTERNOON_ACCEPTANCE_SAMPLES__={frames:[],states:[],last:performance.now(),lastState:0,active:true};
@@ -110,12 +129,14 @@ async page => {
   await page.screenshot({ path: 'output/playwright/game-ui-dialogue.png' });
   await page.keyboard.press('Escape');
   check('Escape leaves dialogue without choosing', !(await get()).dialogueOpen && (await get()).node === 'greeting');
+  await respond('JKJ',1);
   await act('promised');
   await act('take-map');
   check('map leaves luggage and follows actual player hand',JSON.stringify(await page.evaluate(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().visuals.afternoonDeparture.mapHolders))===JSON.stringify(['afternoon-map-held-by-player']));
   await page.keyboard.press('KeyE');
   check('remote action waits for actual arrival', (await get()).node === 'departure');
   await move(0, 140);
+  await respond('LKJ',2);
   for (const id of ['meet', 'look', 'xiaomanHelm']) await act(id);
   check('D1 choice does not start main music', (await get()).musicRequest === null);
   await act('first');
@@ -129,6 +150,7 @@ async page => {
   check('NPC joins after the boat outcome', (await get()).facts.boatShared);
   await move(140, 210);
   check('arrival triggers M2 before any inspection or dialogue button', (await get()).musicRequest.id === 'M2' && (await get()).node === 'backside');
+  await respond('KJL',3);
   await act('see');
   check('confession requests M2', (await get()).musicRequest.id === 'M2');
   await page.keyboard.press('KeyE');
@@ -152,6 +174,8 @@ async page => {
   await act('keep-promise');
   check('story waits for deliberate sitting', (await get()).node === 'snack');
   await act('sit');
+  const ending = echoes==='all'?'好久不见':echoes==='one'?'带它回家':'留在下午';
+  check('ending matches remembered voices',await page.locator('.afternoon-ending h2').innerText()===ending);
   check('complete story retains all three decisions', (await get()).facts.boatRole === 'xiaomanHelm' && (await get()).facts.kiteFate === kite && (await get()).facts.promise === promise);
   await page.getByText('回看', { exact: true }).click();
   check('history contains grandfather response to cooperation', await page.getByText('小满：好。船也是我们一起开的。我掌舵，你开的水口。', { exact: true }).count() === 1);

@@ -1,3 +1,4 @@
+import { useAfternoonEchoAudio } from './useAfternoonEchoAudio';
 import { useEffect } from 'react';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { useExperienceSettingsStore } from '../state/useExperienceSettingsStore';
@@ -13,6 +14,7 @@ interface ActionAudioTelemetry {counts:Record<AfternoonSound,number>;water:numbe
 declare global { interface Window {__AFTERNOON_ACTION_AUDIO_E2E__?:ActionAudioTelemetry} }
 
 export default function AfternoonActionAudio({context}:{context:AudioContext}){
+  useAfternoonEchoAudio(context);
   useEffect(()=>{
     const engine=new AfternoonSoundEngine(context),inspect=new URLSearchParams(location.search).has('e2e');
     const stats:ActionAudioTelemetry={counts:{bell:0,paper:0,water:0,rope:0},water:0,rope:0,activeVoices:0,contextState:context.state};

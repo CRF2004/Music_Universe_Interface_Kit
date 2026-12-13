@@ -1,3 +1,4 @@
+import { answerEcho, closeEcho, type EchoInput } from '../project/afternoonEchoes';
 import { create } from 'zustand';
 import { advanceAfternoonStory, afternoonHandKind, afternoonStoryCard, afternoonStoryPresentation, initialAfternoonStory, locateAfternoonStory, storyCanAct, type AfternoonStoryState, type StoryLocation } from '../project/afternoonStory';
 import { startHands, stepHands } from '../project/afternoonHands';
@@ -6,6 +7,7 @@ import { actDeparture, canDiscoverDeparture, departureWindNote, initialDeparture
 
 interface StoryStore {
   story: AfternoonStoryState;
+  echo: (input: EchoInput) => void;
   dialogueOpen: boolean;
   inReach: boolean;
   discoveryNear: DepartureAction | null;
@@ -32,6 +34,11 @@ interface StoryStore {
 }
 export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   story: initialAfternoonStory(),
+  echo: input => set(state => {
+    if (state.dialogueOpen) return state;
+    const story = answerEcho(state.story, input);
+    return story === state.story ? state : { story };
+  }),
   dialogueOpen: false,
   inReach: false,
   discoveryNear: null,
@@ -51,7 +58,7 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
     if (departure === state.story.departure) return state;
     return { story: { ...state.story, departure, history: departure.wind === 'read' ? [...state.story.history, departureWindNote] : state.story.history } };
   }),
-  setDialogueOpen: open => set(state => ({ dialogueOpen: open && state.inReach })),
+  setDialogueOpen: open => set(state => ({ dialogueOpen: open && state.inReach, story: open ? closeEcho(state.story) : state.story })),
   setInReach: near => set(state => state.inReach === near ? state : { inReach: near, dialogueOpen: near ? state.dialogueOpen : false }),
   begin: () => set(state => ({ story: { ...initialAfternoonStory(), active: true, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, discoveryNear: null, cooperationReady: false })),
   reset: () => set({ story: initialAfternoonStory(), dialogueOpen: false, inReach: false, discoveryNear: null, cooperationReady: false }),
@@ -85,7 +92,7 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
     if (!state.inReach) return state;
     const kind = afternoonHandKind(state.story);
     if (kind && storyCanAct(state.story) && afternoonStoryCard(state.story).options[0]?.id === id) {
-      return state.story.hands.mode !== 'idle' ? state : { story: { ...state.story, hands: startHands(kind) }, dialogueOpen: false, cooperationReady: false };
+      return state.story.hands.mode !== 'idle' ? state : { story: { ...closeEcho(state.story), hands: startHands(kind) }, dialogueOpen: false, cooperationReady: false };
     }
     const story = advanceAfternoonStory(state.story, id);
     return { story, dialogueOpen: state.dialogueOpen && afternoonStoryPresentation(story).mode === 'talk' };
