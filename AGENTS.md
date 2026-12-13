@@ -14,17 +14,19 @@ showcase, or world-model integration demo.
 
 ## Read before acting
 
-Before planning or changing the repository, read:
+For routine fixes or tuning inside an already-approved scope, start by reading:
 
-1. `docs/music-universe-roadmap.md` — product direction and phase gates;
-2. `NOW.md` — current priorities, known gaps, and “not now” list;
-3. `docs/development-workflow.md` — task intake, implementation, validation,
-   and documentation rules;
-4. the relevant technical or asset document for the files being changed.
+1. `NOW.md` — current priorities, active baseline, and “not now” list;
+2. `docs/debug-playbook.md` — recurring R3F/Rapier/audio/browser pitfalls (when debugging);
+3. the target source files for the task.
 
-If these documents disagree, the roadmap controls product direction and
-`NOW.md` controls current sequencing. Report and correct stale documentation
-when it affects the task.
+Read `docs/music-universe-roadmap.md`, `docs/development-workflow.md`, and
+relevant asset/technical docs before planning or changing product scope,
+architecture, schemas, or external assets.
+
+If documents disagree, the roadmap controls product direction and `NOW.md`
+controls current sequencing. Report and correct stale documentation when it
+affects the task.
 
 Historical handoffs and implementation plans provide context only. They are not
 the active task queue unless `NOW.md` explicitly promotes the work.
@@ -33,7 +35,12 @@ the active task queue unless `NOW.md` explicitly promotes the work.
 
 Normal feature work must advance an exit gate in the current roadmap phase.
 
-Before implementation, identify:
+**Fast-path exception:** Bounded fixes, parameter tuning, and polish items
+inside an already-approved scope (such as open gates in `NOW.md` or
+`docs/design/afternoon-final-delivery.md`) do not need the 6-field form below
+or a new validation report; keep changes scoped and report the exact checks run.
+
+Before implementing new feature work outside the fast-path, identify:
 
 ```text
 User or engineering outcome:
@@ -91,6 +98,20 @@ later.” Record them as future work instead.
 - Do not leave placeholder success paths, unconditional condition checks, or
   console-only event systems while claiming a feature is complete.
 
+## Domain boundaries & debug playbook
+
+Keep each task within its primary domain instead of mixing unrelated layers:
+
+- **Runtime & 3D scene** (`src/world/`, `src/project/`, `src/state/`, `src/interaction/`, `src/camera/`, `src/player/`): gameplay, physics, camera, and story state.
+- **Audio & music sync** (`src/audio/`, `src/music/`): WebAudio playback, envelopes, transitions, and sound design.
+- **Asset pipeline** (`assets/`, `scripts/assets-pipeline.mjs`): GLB/audio sourcing, manifest provenance, optimization, and budgets.
+- **QA & verification** (`scripts/check-*.js`, `scripts/run-journey-regression.mjs`, `crew/`): browser checks and black-box experience reviews.
+
+When you solve a non-obvious integration bug (e.g., R3F shader recompilation,
+Rapier collider sync, browser focus traps, or WebAudio lifecycle), add a
+2–3 line entry to `docs/debug-playbook.md` so future sessions do not repeat the
+investigation.
+
 ## Asset rules
 
 Before adding or replacing an asset, read:
@@ -115,9 +136,10 @@ characters, architecture, or other third-party rights.
 
 ## Validation
 
-Use the validation matrix in `docs/development-workflow.md`.
+Use the layered validation matrix in `docs/development-workflow.md` (fast inner
+dev loop during routine edits; full gate checks at milestone/delivery closure).
 
-Default checks for code changes:
+Default full-gate checks for code changes:
 
 ```bash
 npm test

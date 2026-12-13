@@ -1,7 +1,7 @@
 # Creator Workflow
 
 > Product workflow target; capabilities are introduced by roadmap phase.
-> Last updated: 2026-10-18
+> Last updated: 2026-10-19
 
 ## Product goal
 
@@ -11,6 +11,19 @@ coherent 3–5 minute interactive world without editing runtime source code.
 The canonical output of every creation path will be a versioned
 `MusicWorldProject`. Template editing, assisted generation, and remix must not
 produce separate incompatible formats.
+
+## Experience design before world assembly
+
+The owner clarified on 2026-10-19 that a complete musical world needs an authored
+setting, story arc and playable scene script before implementation expands.
+Use the [experience-authoring process](music-world-experience-authoring.md):
+music evidence -> world bible -> story -> scenes and route -> interaction/state
+cards -> complete whitebox -> music rehearsal -> art production -> user testing.
+The first full draft is [Childhood: Bring the Afternoon Home](design/childhood-experience-script.md).
+These describe the design process; current UI capabilities below remain bounded.
+The wind prototype alone does not validate a complete two-minute world or this
+whole production workflow. Future assisted recommendations must remain editable
+and converge on the same validated project format.
 
 ## Current capability
 

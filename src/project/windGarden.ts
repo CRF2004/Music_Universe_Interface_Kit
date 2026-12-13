@@ -1,21 +1,21 @@
 import { createCoastalStudy } from './coastalStudy';
 import { assertMusicWorldProject } from './validateMusicWorldProject';
 import type { SpatialObjectDefinition, Vector3Tuple } from '../schema/spatialSceneSchema';
-import { WIND, windCondition, windTurnActions } from '../interaction/windGardenRuntime';
+import { WIND, windCondition, windTurnActions, windEnergyMarkers } from '../interaction/windGardenRuntime';
 
 export function createWindGarden() {
   const project = createCoastalStudy();
-  project.id = 'childhood-wind-garden-m1';
+  project.id = 'childhood-wind-garden-gust-v2';
   project.metadata.title = '把风带回来 · Childhood';
   project.metadata.description = 'Childhood 专属风车玩法样片：寻找、安放、转动、循花瓣走过花亭。';
   project.scene.id = project.id;
   project.scene.name = project.metadata.title;
   project.scene.spawn = [0, 0, 3];
   project.scene.windGarden = {
-    version: 1, pickupId: 'wind-pickup', wheelId: 'wind-flowerbed',
+    version: 1, catchOnCue: true, pickupId: 'wind-pickup', wheelId: 'wind-flowerbed',
     checkpointId: 'wind-checkpoint', destinationId: 'wind-destination',
     path: [[0, 0, -9], [3, 0, -13], [7, 0, -17], [9, 0, -22], [8, 0, -28]],
-    responseMarkersSeconds: [22, 44, 64, 88.2, 96, 124.5],
+    responseMarkersSeconds: windEnergyMarkers(project.track.analysis?.rmsDb ?? [], project.track.expectedDurationSeconds ?? 137.079),
   };
   const point = (id: string, type: string, label: string, position: Vector3Tuple): SpatialObjectDefinition => ({
     id, type, label, transform: { position }, appearance: { outline: false, labelVisible: 'never' },
@@ -26,7 +26,8 @@ export function createWindGarden() {
   pickup.interaction.triggers.forEach(trigger => { trigger.conditions = [windCondition(WIND.carried, false)]; });
   pickup.interaction.actions = [{ id: 'pick-up-wheel', type: 'set-flag', payload: { key: WIND.carried, value: true } }];
   const wheel = point('wind-flowerbed', 'wind-flowerbed', '迎风花圃', [0, 0, -10]);
-  wheel.interaction.triggers.forEach(trigger => { trigger.conditions = [windCondition(WIND.carried), windCondition(WIND.awakened, false)]; });
+  wheel.interaction.triggers.forEach(trigger => { trigger.conditions = [windCondition(WIND.carried), windCondition(WIND.turned, false)]; });
+  wheel.interaction.triggers.push({ type: 'scripted', once: true, conditions: [windCondition(WIND.turned), windCondition(WIND.gustReady), windCondition(WIND.awakened, false)] });
   wheel.interaction.actions = windTurnActions();
   const checkpoint = point('wind-checkpoint', 'wind-marker', '花瓣小径', [7, 0, -17]);
   checkpoint.interaction.radius = 2.2;

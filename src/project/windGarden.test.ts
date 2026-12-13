@@ -7,7 +7,7 @@ import { validateMusicWorldProject } from './validateMusicWorldProject';
 import { compileSpatialScene } from '../schema';
 import { useInteractionStore } from '../state/useInteractionStore';
 import { InteractionDispatcher } from '../interaction/InteractionDispatcher';
-import { WIND, windStage, windResponseAt, windBloom } from '../interaction/windGardenRuntime';
+import { WIND, windStage, windResponseAt, windBloom, nextWindCue, windEnergyMarkers, windEchoLevel } from '../interaction/windGardenRuntime';
 import { compileNormalizedMusicTimeline } from '../music/musicTimeline';
 import { replayMusicTimeline } from '../music/runtime/musicExperienceRuntime';
 
@@ -44,7 +44,11 @@ describe('Childhood wind play slice', () => {
     assert.equal(run('wind-flowerbed', 3200), false); // cooldown
     assert.equal(run('wind-flowerbed', 4000), true);
     assert.equal(windStage(flags()), 'align');
-    assert.equal(run('wind-flowerbed', 5000), true);
+    assert.equal(run('wind-flowerbed', 5000), false);
+    assert.equal(InteractionDispatcher.executeInteraction('wind-flowerbed', 'scripted', 5000), false);
+    assert.equal(windStage(flags()), 'align');
+    useInteractionStore.getState().setFlag(WIND.gustReady, true);
+    assert.equal(InteractionDispatcher.executeInteraction('wind-flowerbed', 'scripted', 5001), true);
     assert.equal(windStage(flags()), 'walk');
     assert.equal(flags()[WIND.completed], undefined);
     assert.equal(run('wind-destination', 5100, 'zone-enter'), false);
@@ -84,6 +88,22 @@ describe('Childhood wind play slice', () => {
     assert.equal(windBloom(0, 22, false), 1);
     assert.equal(windBloom(21, 22, true), 1);
     assert.equal(windBloom(21, null, false), 1);
+  });
+  it('picks nearby music energy cues and bounds sparse/outro waiting', () => {
+    const project = createWindGarden(), markers = project.scene.windGarden!.responseMarkersSeconds;
+    assert.ok(markers.length > 20 && markers.length < 128);
+    assert.deepEqual(markers, windEnergyMarkers(project.track.analysis!.rmsDb, project.track.expectedDurationSeconds!));
+    for (let time = 0; time < 136; time += .2) {
+      const next = nextWindCue(time, markers, 137.079);
+      assert.ok(next > time && next - time <= 4.001);
+    }
+    assert.equal(nextWindCue(21, [22, 44], 137), 22);
+    assert.equal(nextWindCue(3, [22, 44], 137), 5.4);
+    assert.equal(nextWindCue(136, [], 137), 137);
+    assert.equal(windEchoLevel({}, 130, 137), 0);
+    assert.equal(windEchoLevel({[WIND.awakened]:true}, 130, 137), 1);
+    assert.ok(windEchoLevel({[WIND.awakened]:true}, 15, 137) < windEchoLevel({[WIND.awakened]:true}, 130, 137));
+    assert.equal(windEchoLevel({[WIND.awakened]:true,[WIND.completed]:true}, 130, 137), 0);
   });
   it('rejects broken role bindings, bad versions, nonlocal paths and unordered markers', () => {
     const project = createWindGarden();

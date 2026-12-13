@@ -77,7 +77,7 @@ See `docs/validation/version-integration-2026-10-18.md` for reconciliation and
 fresh engineering checks. Owner acceptance of the local analysis slice remains pending.
 
 The experience still uses one default normalized timeline for every track.
-Tempo/semantic analysis, general scene/action editing, a public share page, and a
+Automatic tempo/semantic analysis, general scene/action editing, a public share page, and a
 complete mobile input path remain future capabilities. `NOW.md` owns current
 sequencing and links the reusable 3D tools adoption plan.
 

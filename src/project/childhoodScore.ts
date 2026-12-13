@@ -4,6 +4,13 @@ import { assertMusicWorldProject } from './validateMusicWorldProject';
 import type { NormalizedMusicTimelineCue } from '../music/musicTimeline';
 
 export const CHILDHOOD_ASSET_ID = 'scott-buckley-childhood';
+export const childhoodStoryMusicScenes = [
+  { id: 'M1', label: '共同放船', trigger: '玩家实际放船或打开第一处水口', start: 0, end: 44 },
+  { id: 'M2', label: '说出藏着的事', trigger: '背坡看清风筝与红尾带，小满准备坦白', start: 44, end: 88.2 },
+  { id: 'M3', label: '一起处理风筝', trigger: 'D2 已确认，玩家开始和小满共同动作', start: 88.2, end: 124.5 },
+  { id: 'M4', label: '认出家门', trigger: '归途中家屋再次进入视野，玩家继续朝家走', start: 124.5, end: 137.079 },
+] as const;
+
 export const childhoodCueSeconds = {
   arrival: 0, constellations: 22, 'weather-front': 44, 'memory-tree': 64,
   'light-path': 88.2, 'departure-gate': 96, afterglow: 124.5,

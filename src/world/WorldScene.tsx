@@ -1,3 +1,5 @@
+import AfternoonWhitebox from './AfternoonWhitebox';
+import { AFTERNOON_ID } from '../project/afternoonWhitebox';
 import CurvedWorld from './CurvedWorld';
 import MusicReactiveWorld from './MusicReactiveWorld';
 import MusicEnvironmentController from './MusicEnvironmentController';
@@ -39,13 +41,13 @@ export default function WorldScene() {
     <>
       <CurvedWorld />
       <MusicEnvironmentController />
-      {project.scene.windGarden ? <WindGardenWorld /> : <MusicReactiveWorld />}
+      {project.id === AFTERNOON_ID ? <AfternoonWhitebox /> : project.scene.windGarden ? <WindGardenWorld /> : <MusicReactiveWorld />}
       <AudioWorld />
       <WorldPerformanceProbe />
       <WorldInspectionProbe />
       <PlayerController />
       <InteractionSystem />
-      {!project.scene.windGarden && <JourneyWorldGuide />}
+      {project.id !== AFTERNOON_ID && !project.scene.windGarden && <JourneyWorldGuide />}
       {editorMode === 'drag' && <ArchiveDragControls />}
       {interactions.map((interaction) => (
         <InteractionPoint

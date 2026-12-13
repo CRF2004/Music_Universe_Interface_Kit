@@ -149,7 +149,8 @@ export function validateSpatialScene(input: unknown): SpatialSceneValidationResu
     const path = '$.windGarden';
     if (!isRecord(config)) issues.push({ path, message: 'must be an object' });
     else {
-      const keys = ['version', 'pickupId', 'wheelId', 'checkpointId', 'destinationId', 'path', 'responseMarkersSeconds'];
+      const keys = ['version', 'catchOnCue', 'pickupId', 'wheelId', 'checkpointId', 'destinationId', 'path', 'responseMarkersSeconds'];
+      if (config.catchOnCue !== undefined && typeof config.catchOnCue !== 'boolean') issues.push({ path, message: 'catchOnCue must be boolean' });
       if (Object.keys(config).some(key => !keys.includes(key))) issues.push({ path, message: 'contains unsupported fields' });
       if (config.version !== 1) issues.push({ path, message: 'requires version 1' });
       if (!isRecord(input.environment) || input.environment.look !== 'coastal-garden-v1') issues.push({ path, message: 'requires the coastal garden look' });

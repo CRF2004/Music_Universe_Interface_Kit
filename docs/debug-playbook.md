@@ -1,0 +1,28 @@
+# Debug Playbook — Music Universe
+
+> Concise, verified fixes for recurring Three.js / R3F / Rapier / WebAudio / browser pitfalls in this repository.
+> Add a 2–3 line entry whenever you solve a non-obvious integration bug.
+
+## 1. Rendering & Performance (R3F / Three.js)
+
+- **Black shadows on painted GLBs:** A Blender export with vertex colors but no material left the cottage nearly black in shade.
+  Connect the color attribute to Principled Base Color, set metallic to zero and verify both `COLOR_0` and the material after compression.
+- **Drei `<Line>` per-frame shader recompilation:** Recreating point arrays or props on `<Line>` every frame triggers geometry/material teardown and shader recompilation (observed 890/889 program creations/deletions at the creek). Keep point buffers stable or use persistent batched stroke buffers, and avoid subscribing static scenery to per-frame flow/state updates.
+- **Draw-call & raycast spikes:** Prune excluded geometry *before* camera occlusion raycasts (improved home sample 17.95 → 144.93 median FPS). Merge same-color static rack supports and batch settled props (e.g., settled home kite) rather than rendering many individual meshes.
+- **GLB optimizer hierarchy loss:** Default GLB optimization can strip/flatten bone/joint hierarchy on articulated characters. Verify joint hierarchy after running `assets:build` on character models.
+
+## 2. Input, UI & Browser Focus
+
+- **Focused button swallows `E` interaction key:** When a UI button retains focus, pressing `E` or movement keys can be intercepted by DOM focus instead of reaching world interaction. Release/manage focus explicitly and guard movement keys on `blur` / `visibilitychange` (see `KeyboardFocusGuard` in `src/ExperienceRoot.tsx`).
+- **World-space HTML labels intercepting clicks:** Floating 3D HTML labels can block pointer clicks intended for the canvas/camera lock. Set `pointer-events: none` on non-interactive world labels.
+- **Software-rendered WebGL in headless checks:** Headless Chromium without `--enable-unsafe-swiftshader --use-angle=swiftshader` (or hardware GPU) will hit the WebGL2 recovery page instead of entering the world.
+
+## 3. Physics, Coordinates & Regression Checks
+
+- **Stale local-coordinate proximity:** Always compute interaction proximity in consistent world/spherical surface coordinates rather than stale local offsets.
+- **Fixed-time gait & velocity telemetry:** Report the velocity applied in the *current* frame (not one frame stale) and allow a bounded animation window in browser regressions.
+
+## 4. Audio & Music Transitions
+
+- **Unvoiced subtitles ducking music:** Only duck main music gain for voiced lines, not unvoiced text subtitles.
+- **M2/M3/M4 source-clock transitions:** Use source-clock release candidates with smooth release + explicit fallback, and replan transitions on pause/seek/restart. Always stop active voices on release, pause, focus loss, mute, seek, and reset.

@@ -9,9 +9,16 @@ import { useProjectStore } from '../state/useProjectStore';
 import { planetRadius, surfaceUp, surfacePosition } from '../world/planetSurface';
 import { useWorldStore } from '../state/useWorldStore';
 import { useInteractionStore } from '../state/useInteractionStore';
+import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
+import { afternoonFrame } from '../project/afternoonWhitebox';
+import { creekStage } from '../project/afternoonCreek';
+import { afternoonSeat } from '../project/afternoonStaging';
+import { afternoonCooperationStage } from '../project/afternoonChoreography';
 import { getWorldLook } from '../world/worldLooks';
 import { interactionEventBus } from '../interaction/interactionRuntime';
 import { PaperWheel } from '../world/WindGardenVisuals';
+import AfternoonCharacter from '../world/AfternoonCharacter';
+import { AFTERNOON_ID } from '../project/afternoonWhitebox';
 import { WIND } from '../interaction/windGardenRuntime';
 
 interface MovementControls {
@@ -51,6 +58,7 @@ export default function PlayerController() {
   const radius = planetRadius(terrain);
   const lookId = useProjectStore(state => state.project.scene.environment.look);
   const coastal = Boolean(getWorldLook(lookId));
+  const afternoon = useProjectStore(state => state.project.id === AFTERNOON_ID);
   const { world, rapier } = useRapier();
   const groundUp = useRef(new THREE.Vector3(0, 1, 0));
   const tangentVelocity = useRef(new THREE.Vector3());
@@ -121,7 +129,7 @@ export default function PlayerController() {
     if (!body || !model) return;
 
     const worldState = useWorldStore.getState();
-    const editing = useProjectStore.getState().editorMode !== null || worldState.helpOpen || worldState.isPaused || useInteractionStore.getState().activePanelId !== null;
+    const editing = useProjectStore.getState().editorMode !== null || worldState.helpOpen || worldState.isPaused || useInteractionStore.getState().activePanelId !== null || useAfternoonStoryStore.getState().dialogueOpen || useAfternoonStoryStore.getState().story.creek.mode === 'playing' || ['working','confirm'].includes(useAfternoonStoryStore.getState().story.hands.mode) || (useAfternoonStoryStore.getState().story.active && useAfternoonStoryStore.getState().story.node === 'end');
     const controls = editing
       ? { forward: false, backward: false, leftward: false, rightward: false, jump: false, run: false }
       : getControls();
@@ -198,6 +206,33 @@ export default function PlayerController() {
       }
     }
 
+    const creekAction = useAfternoonStoryStore.getState().story;
+    if(creekAction.active && creekAction.node==='end'){
+      const seat=afternoonSeat('player');
+      if(position.z<3.5 && position.x>-3.7){seat.position.x=-2.8;seat.position.z=4.4;}
+      const towards=seat.position.sub(new THREE.Vector3(position.x,position.y,position.z)).projectOnPlane(groundUp.current);
+      if(towards.length()>.04)towards.multiplyScalar(Math.min(2,towards.length()*4)/towards.length());else towards.set(0,0,0);
+      body.setLinvel(towards.addScaledVector(groundUp.current,radialVelocity),true);model.rotation.y=seat.yaw;
+    }
+    if (['working','confirm'].includes(creekAction.hands.mode) && !worldState.helpOpen && !worldState.isPaused) {
+      const stage=afternoonCooperationStage(creekAction),actor=stage?.actors.player;
+      const atHome = ['bell','promise-action'].includes(creekAction.node);
+      const station = actor ?? afternoonFrame(atHome ? 0 : 210, -1.3);
+      const towards = station.position.clone().sub(new THREE.Vector3(position.x, position.y, position.z)).projectOnPlane(groundUp.current);
+      if (towards.length() > .08) towards.multiplyScalar(Math.min(2, towards.length()*4)/towards.length()); else towards.set(0,0,0);
+      body.setLinvel(towards.addScaledVector(groundUp.current,radialVelocity),true);
+      if(actor)model.quaternion.copy(bodySurfaceFrame.current).invert().multiply(actor.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),actor.yaw));
+      else model.rotation.y = -Math.PI/2;
+    }
+    if (creekAction.creek.mode === 'playing' && !worldState.helpOpen && !worldState.isPaused) {
+      const station = afternoonFrame(140, 1.25);
+      const z = creekAction.facts.boatRole === 'playerHelm' ? -4.15 + creekAction.creek.distance : creekStage(creekAction.creek) === 0 ? -3 : 1;
+      const target = new THREE.Vector3(0, .8, z).applyQuaternion(station.quaternion).add(station.position);
+      const towards = target.sub(new THREE.Vector3(position.x, position.y, position.z)).projectOnPlane(groundUp.current);
+      if (towards.length() > .08) towards.multiplyScalar(Math.min(3, towards.length() * 4) / towards.length());
+      else towards.set(0, 0, 0);
+      body.setLinvel(towards.addScaledVector(groundUp.current, radialVelocity), true);
+    }
     // Rapier's velocity snapshot above predates this frame's movement command.
     // Read it again so gait and the E2E probe reflect the velocity we applied
     // instead of lagging one render frame behind.
@@ -224,6 +259,14 @@ export default function PlayerController() {
     }
     if (leftArmRef.current) leftArmRef.current.rotation.x = stride * (running ? 1 : 0.82);
     if (rightArmRef.current) rightArmRef.current.rotation.x = -stride * (running ? 1 : 0.82);
+    const creek = useAfternoonStoryStore.getState().story.creek;
+    if (creek.mode === 'playing') {
+      const role = useAfternoonStoryStore.getState().story.facts.boatRole;
+      model.rotation.y = Math.PI / 2;
+      const gesture = role === 'playerHelm' ? -.8 + creek.lateral * .5 : creek.held ? -1.1 : -.4;
+      if (leftArmRef.current) leftArmRef.current.rotation.x = gesture;
+      if (rightArmRef.current) rightArmRef.current.rotation.x = gesture * .7;
+    }
     if (leftLegRef.current) leftLegRef.current.rotation.x = -stride;
     if (rightLegRef.current) rightLegRef.current.rotation.x = stride;
 
@@ -279,7 +322,8 @@ export default function PlayerController() {
         rotation={[0, Math.PI, 0]}
         userData={{ cameraOccluder: false }}
       >
-        <group ref={bodyVisualRef}>
+        {afternoon && <AfternoonCharacter kind="player" />}
+        <group ref={bodyVisualRef} visible={!afternoon}>
         {carryingWind && <group name="carried-paper-wheel" position={[.35, .55, .25]} scale={.6}><PaperWheel /></group>}
         <mesh castShadow position={[0, 0.68, 0]}>
           <capsuleGeometry args={[0.24, 0.52, 8, 16]} />

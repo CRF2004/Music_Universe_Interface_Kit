@@ -1,0 +1,182 @@
+import { initialCreek, type CreekState } from './afternoonCreek';
+import { initialHands, type HandKind, type HandState } from './afternoonHands';
+import { initialDeparture, type DepartureState } from './afternoonDeparture';
+// Bounded rehearsal data. Promote to project schema after full-route acceptance.
+export type StoryLocation = 'home' | 'stream' | 'kite' | 'ridge' | 'roof' | null;
+export type StoryMusicId = 'M1' | 'M2' | 'M3' | 'M4';
+export function afternoonStoryLocation(position: readonly [number, number, number]): StoryLocation {
+  const anchors = [['home', 0], ['stream', 140], ['kite', 210], ['ridge', 285], ['roof', 330]] as const;
+  for (const [id, degrees] of anchors) {
+    const angle = degrees * Math.PI / 180;
+    if (Math.hypot(position[0], position[1] - (60 * Math.cos(angle) - 60), position[2] + 60 * Math.sin(angle)) < 10) return id;
+  }
+  return null;
+}
+export interface AfternoonStoryFacts {
+  mapOwner: 'luggage' | 'player' | 'clip' | 'xiaoman';
+  chalkOwner: 'map' | 'player' | 'table' | 'xiaoman';
+  boatRole: 'unset' | 'playerHelm' | 'xiaomanHelm';
+  boatStep: number;
+  boatShared: boolean;
+  kiteUntangled: boolean;
+  kiteSeen: boolean;
+  kiteChoice: 'unset' | 'tethered' | 'packed';
+  kiteFate: 'unset' | 'tethered' | 'packed';
+  ribbonOwner: 'kite' | 'player' | 'bell';
+  promise: 'unset' | 'cityMap' | 'newTrail';
+  promiseChoice: 'unset' | 'cityMap' | 'newTrail';
+  homeRecognized: boolean;
+}
+export type StoryNodeId = 'greeting' | 'departure' | 'boat' | 'role' | 'boat-first' | 'boat-second' | 'boat-done' | 'backside' | 'confession' | 'untangle' | 'ribbon' | 'kite-choice' | 'kite-ready' | 'kite-action' | 'kite-done' | 'ridge' | 'homeward' | 'return' | 'bell' | 'promise' | 'promise-action' | 'snack' | 'end';
+export interface StoryOption {
+  id: string;
+  label: string;
+  next: StoryNodeId;
+  effects?: Partial<AfternoonStoryFacts>;
+  music?: StoryMusicId;
+}
+export interface StoryCard {
+  title: string;
+  location: StoryLocation;
+  lines: readonly { speaker: string; text: string; kind: 'speech' | 'narration' }[];
+  options: readonly StoryOption[];
+  staging?: string;
+}
+export interface AfternoonStoryState {
+  active: boolean;
+  node: StoryNodeId;
+  location: StoryLocation;
+  facts: AfternoonStoryFacts;
+  history: readonly string[];
+  creek: CreekState;
+  hands: HandState;
+  departure: DepartureState;
+  musicRequest: { id: StoryMusicId; revision: number } | null;
+}
+export function initialAfternoonStory(): AfternoonStoryState {
+  return { active: false, node: 'greeting', location: null, history: [], musicRequest: null, creek: initialCreek(), hands: initialHands(), departure: initialDeparture(),
+    facts: { mapOwner: 'luggage', chalkOwner: 'map', boatRole: 'unset', boatStep: 0, boatShared: false, kiteUntangled: false, kiteSeen: false, kiteChoice: 'unset', kiteFate: 'unset', ribbonOwner: 'kite', promise: 'unset', promiseChoice: 'unset', homeRecognized: false } };
+}
+const line = (speaker: string, text: string, kind: 'speech' | 'narration' = speaker === '今天' ? 'narration' : 'speech') => ({ speaker, text, kind });
+export type StoryTarget = 'grandfather' | 'xiaoman' | 'boat' | 'line' | 'ribbon' | 'spool' | 'bell' | 'map' | 'snack';
+export function afternoonStoryPresentation(s: AfternoonStoryState): { mode: 'talk' | 'action' | 'travel' | 'end'; target: StoryTarget; prompt: string } {
+  if (s.node === 'departure' && s.facts.mapOwner === 'luggage') return { mode: 'action', target: 'map', prompt: '拿起箱边的地图' };
+  const table: Record<StoryNodeId, { mode: 'talk' | 'action' | 'travel' | 'end'; target: StoryTarget; prompt: string }> = {
+    greeting: { mode: 'talk', target: 'grandfather', prompt: '和外公交谈' },
+    departure: { mode: 'travel', target: 'xiaoman', prompt: '和小满一起看看纸船' },
+    boat: { mode: 'talk', target: 'xiaoman', prompt: '和小满交谈' },
+    role: { mode: 'talk', target: 'xiaoman', prompt: '商量怎样分工' },
+    'boat-first': { mode: 'action', target: 'boat', prompt: s.facts.boatRole === 'playerHelm' ? '放船，调桨过第一座桥' : '打开近侧水口' },
+    'boat-second': { mode: 'action', target: 'boat', prompt: s.facts.boatRole === 'playerHelm' ? '回桨，让船尾通过' : '打开远侧水口' },
+    'boat-done': { mode: 'talk', target: 'xiaoman', prompt: '回应小满' },
+    backside: { mode: 'travel', target: 'line', prompt: '查看卡住的风筝' },
+    confession: { mode: 'talk', target: 'xiaoman', prompt: '听小满说完' },
+    untangle: { mode: 'action', target: 'line', prompt: s.facts.boatRole === 'playerHelm' ? '托起挂点上的线' : '退步收起余线' },
+    ribbon: { mode: 'action', target: 'ribbon', prompt: '解下末端的红尾带' },
+    'kite-choice': { mode: 'talk', target: 'xiaoman', prompt: '商量风筝的去向' },
+    'kite-ready': { mode: 'action', target: 'spool', prompt: s.facts.kiteChoice === 'tethered' ? '拿住线轴，准备放飞' : '收线，让小满接住风筝' },
+    'kite-action': { mode: 'action', target: 'spool', prompt: s.facts.kiteChoice === 'tethered' ? '将线轴固定到木桩' : '束好余线，交给小满' },
+    'kite-done': { mode: 'talk', target: 'xiaoman', prompt: '和小满一起回家' },
+    ridge: { mode: 'talk', target: 'xiaoman', prompt: '回应小满' },
+    homeward: { mode: 'travel', target: 'grandfather', prompt: '和小满走进院子' },
+    return: { mode: 'talk', target: 'grandfather', prompt: '和外公交谈' },
+    bell: { mode: 'action', target: 'bell', prompt: '和小满一起穿带、打结' },
+    promise: { mode: 'talk', target: 'xiaoman', prompt: '说说下一次的约定' },
+    'promise-action': { mode: 'action', target: 'map', prompt: s.facts.promiseChoice === 'cityMap' ? '在地图上画一扇窗' : '把粉笔交给小满' },
+    snack: { mode: 'action', target: 'snack', prompt: '在自己的点心前坐下' },
+    end: { mode: 'end', target: 'snack', prompt: '在这里再待一会儿' },
+  };
+  return table[s.node];
+}
+export function afternoonStoryTarget(s: AfternoonStoryState): { angle: number; lateral: number } {
+  if (s.node === 'departure' && s.facts.mapOwner === 'luggage') return { angle: 0, lateral: -3.4 };
+  if (s.node === 'boat-done') return { angle: 138, lateral: 1 };
+  const target = afternoonStoryPresentation(s).target;
+  const location = afternoonStoryCard(s).location;
+  const angles = { home: 0, stream: 140, kite: 210, ridge: 285, roof: 330 };
+  return { angle: location ? angles[location] : 0, lateral: target === 'boat' ? 2.5 : target === 'snack' || target === 'map' ? -2.4 : -2.2 };
+}
+export function afternoonStoryCard(s: AfternoonStoryState): StoryCard {
+  const f = s.facts;
+  if (s.node === 'departure' && f.mapOwner === 'luggage') return {
+    title: '出门 · 取地图', location: 'home', lines: [line('外公', '地图在箱边。带上吧。纸风车也修好了，想看风，就把它插到前面的花圃里。')],
+    options: [{ id: 'take-map', label: '拿起地图，把蓝粉笔放进口袋。', next: 'departure', effects: { mapOwner: 'player', chalkOwner: 'player' } }],
+  };
+  const helm = f.boatRole === 'playerHelm';
+  const tethered = f.kiteChoice === 'tethered';
+  const cards: Record<StoryNodeId, StoryCard> = {
+    greeting: { title: '家门 · 明天回城', location: 'home', lines: [line('今天', '暑假最后一天下午。你十一岁，明天回城。今天答应陪表妹小满送纸船、放风筝。'), line('外公', '小满在水槽边。你们那艘船，还没开出去呢。')], options: [
+      { id: 'remember', label: '她还记着啊。', next: 'departure' }, { id: 'promised', label: '说好今天一起的。', next: 'departure' }] },
+    departure: { title: '出门 · 沿路找小满', location: 'stream', lines: [line('你', '地图上的两个桥洞各有一颗歪星星。沿浅色小路往前，小满在溪边等你。')], staging: '路过长椅和花圃，绕到溪边。纸风车可以带去花圃看看风。', options: [{ id: 'meet', label: '蹲下来，看看她的纸船。', next: 'boat' }] },
+    boat: { title: '溪边 · 第二号桥洞', location: 'stream', lines: [line('小满 · 表妹', '你来得刚好。我就差……让它过去了。'), line('你', '第二个桥洞？'), line('小满', '第一个它已经会了。第二个比较挑船。')], options: [{ id: 'look', label: '把地图夹好，一起看两个水口。', next: 'role' }] },
+    role: { title: '一起送船 · 谁掌舵？', location: 'stream', lines: [line('小满', '这个水口通第一个桥洞。另一个要等船拐过来。我们俩分着来？')], options: [
+      { id: 'playerHelm', label: '我掌舵，你看桥洞。', next: 'boat-first', effects: { boatRole: 'playerHelm' } },
+      { id: 'xiaomanHelm', label: '你掌舵，我来开水口。', next: 'boat-first', effects: { boatRole: 'xiaomanHelm' } }] },
+    'boat-first': { title: '纸船 · 第一个桥洞', location: 'stream', lines: [line('小满', helm ? '船长交给你。我盯第二号！先把船尖朝这里。' : '那我说开，你就帮我开这边？先开靠你的水口。')], options: [{ id: 'first', label: helm ? '放下船，调桨对准第一个桥洞。' : '打开近侧水口，让小满掌舵。', next: 'boat-second', effects: { boatStep: 1 }, music: 'M1' }] },
+    'boat-second': { title: '纸船 · 第二号桥洞', location: 'stream', lines: [line('小满', helm ? '慢一点。船尾还在外面——好了，往另一边！' : '我把船转过来了。现在开远一点的水口！')], options: [{ id: 'second', label: helm ? '回桨，让船尾顺着水流过去。' : '打开远侧水口，托住她转好的船。', next: 'boat-done', effects: { boatStep: 2, boatShared: true } }] },
+    'boat-done': { title: '船过去了 · 桥也落下', location: 'stream', lines: [line('小满', helm ? '我说第二号能过吧！看，船把浮板压下去了，小桥也放下来啦。' : '我开过去了！看，船压下浮板，绳子把小桥放下来啦。'), line('小满', '背面还有个东西。你来帮我扶一下就行。')], options: [{ id: 'high-five', label: '和她击掌，一起过桥。', next: 'backside' }, { id: 'walk-on', label: '点点头，先走上桥。', next: 'backside' }] },
+    backside: { title: '星球背面 · 她说只要扶一下', location: 'kite', lines: [line('小满', '我想让你把它带回城里。结果它先跑了。')], staging: '家沉到地平线后。沿路到背坡，看清树杈上的风筝与红尾带。', options: [{ id: 'see', label: '走近线轴，看看它卡在哪。', next: 'confession' }] },
+    confession: { title: '小满 · 藏着的事', location: 'kite', lines: [line('小满', '风铃那两条，是我拿的。我想先修好，再跟外公说。'), line('小满', '我以为一会儿就能还回去。')], options: [{ id: 'tease', label: '所以才说只要扶一下？', next: 'untangle' }, { id: 'help', label: '我们先把线松下来。', next: 'untangle' }] },
+    untangle: { title: '两人分站 · 把线松下来', location: 'kite', lines: [line('小满', helm ? '还得……帮我解一下。这次我来拿线轴。' : '这次换你收线，我扶这里。')], options: [{ id: 'loosen', label: helm ? '托起低枝上的线，让她送出余线。' : '退两步收起余线，让她松开挂点。', next: 'ribbon', effects: { kiteUntangled: true } }] },
+    ribbon: { title: '解下活扣 · 把尾带带回去', location: 'kite', lines: [line('小满', '这段先还铃铛。它呢？还放吗？')], options: [{ id: 'take-ribbon', label: '解下末端的红带，收好带回家。', next: 'kite-choice', effects: { ribbonOwner: 'player' } }] },
+    'kite-choice': { title: '风筝的去向 · 由你决定', location: 'kite', lines: [line('小满', '原来的尾长还够。我们可以再放一次，也可以收好。')], options: [
+      { id: 'tethered', label: '留长线，让它再飞一会儿。', next: 'kite-ready', effects: { kiteChoice: 'tethered' } },
+      { id: 'packed', label: '收好线，我们带它回家。', next: 'kite-ready', effects: { kiteChoice: 'packed' } }] },
+    'kite-ready': { title: tethered ? '留在这里 · 下次来找它' : '收好它 · 一起带回家', location: 'kite', lines: tethered ? [line('小满', '你不带走吗？'), line('你', '留在这里。下次我们来找它。')] : [line('小满', '临走前，让我再拿一会儿。'), line('你', '好。我收线，你接住它。')], options: [
+      { id: 'ready', label: tethered ? '拿住线轴，让小满把风筝举起来。' : '开始收线，让小满接住纸面。', next: 'kite-action', music: 'M3' },
+      { id: 'reconsider', label: '再想想它的去向。', next: 'kite-choice' }] },
+    'kite-action': { title: tethered ? '一起放长线' : '沿折痕收好纸面', location: 'kite', lines: [line('小满', tethered ? '布条动了。你慢慢放，我松手。' : '这个角以前折过。我们就顺着这里合起来。')], options: [{ id: 'finish-kite', label: tethered ? '把线轴固定在木桩上。' : '束好余线，把风筝交给小满。', next: 'kite-done', effects: { kiteFate: f.kiteChoice } }] },
+    'kite-done': { title: '两人的决定留下了', location: 'kite', lines: [line('小满', tethered ? '那下次来，它还认得这根桩。' : '外公有胶。这个角，还能补。')], options: [{ id: 'go-home', label: '和小满继续沿路走，回家。', next: 'ridge' }] },
+    ridge: { title: '山脊 · 地图画到边缘', location: 'ridge', lines: [line('小满', '地图都画完了。你明天走了，这边就我一个人转桨了。')], options: [{ id: 'answer', label: '回去，我们把地图翻过来看看。', next: 'homeward' }] },
+    homeward: { title: '继续向前 · 同一座家', location: 'home', lines: [line('你', '粉笔花纹又出现了。再往前，熟悉的屋顶从地平线上露出来。')], staging: '沿山脊继续走。房子还是出发时那一座，外公还在院里摆盘。', options: [{ id: 'return', label: '和小满一起走进院子。', next: 'return' }] },
+    return: { title: '回家 · 先看你们的手', location: 'home', lines: [line('小满', '风铃是我拆的。风筝卡住了，我们一起弄下来了。'), line('外公', '手呢？线有没有缠着？'), line('小满', '没有。你看。'), line('外公', f.kiteFate === 'tethered' ? '线轴固定住了？' : '那个折角，等会儿拿胶补。'), line('小满', f.kiteFate === 'tethered' ? '在背面的桩上。我们一起固定的。' : '好。我先把它放在门边。')], options: [{ id: 'show-ribbon', label: '拿出红带，和他们一起走到铃架旁。', next: 'bell' }] },
+    bell: { title: '三人挂带 · 让我们来', location: 'home', lines: [line('你', '外公伸手想代打结。小满扶住铃架，说：“我们来。”外公收回手，扶稳了架子。')], options: [{ id: 'tie', label: '穿过红带，让小满拉住另一头，打好结。', next: 'promise', effects: { ribbonOwner: 'bell' } }] },
+    promise: { title: '地图背面 · 下次怎么继续', location: 'home', lines: [line('外公', '结实。下次借，先说一声。'), line('小满', helm ? '好。船也是我们一起开的。你掌舵，我盯的第二号。' : '好。船也是我们一起开的。我掌舵，你开的水口。'), line('外公', '船长和开水口的，都有份。'), line('你', '小满把地图翻到空白的一面，等你接着说。')], options: [
+      { id: 'cityMap', label: '我把城里的地图画给你。', next: 'promise-action', effects: { promiseChoice: 'cityMap' } },
+      { id: 'newTrail', label: '下次回来，你带我走新路。', next: 'promise-action', effects: { promiseChoice: 'newTrail' } }] },
+    'promise-action': { title: '留下一个具体的约定', location: 'home', lines: [line('小满', f.promiseChoice === 'cityMap' ? '也要画水口。我得知道船从哪儿走。' : '这次不让你提前看。')], options: [{ id: 'keep-promise', label: f.promiseChoice === 'cityMap' ? '在地图空白角画一扇窗，把图还给她。' : '把蓝粉笔交给她，看她画出新分岔。', next: 'snack', effects: { promise: f.promiseChoice } }] },
+    snack: { title: '点心桌 · 还有第三份', location: 'home', lines: [line('小满', helm ? '船就叫第二号。下次还有第三号，下次换我试掌舵。' : '船就叫第二号。下次还有第三号。我还是船长，你别忘了。')], options: [{ id: 'sit', label: '在自己的那份点心前坐下来。', next: 'end' }] },
+    end: { title: '把下午带回家', location: null, lines: [line('今天', '船过了第二号桥洞。你们一起把风筝弄下来，回到同一个家。点心有三份。')], options: [] },
+  };
+  const card = cards[s.node];
+  const descriptive = ['departure', 'homeward', 'bell', 'promise'].includes(s.node);
+  return descriptive ? { ...card, lines: card.lines.map(item => item.speaker === '你' ? { ...item, kind: 'narration' } : item) } : card;
+}
+export function storyCanAct(s: AfternoonStoryState): boolean {
+  const card = afternoonStoryCard(s);
+  return s.active && (card.location === null || s.location === card.location);
+}
+export function advanceAfternoonStory(s: AfternoonStoryState, optionId: string): AfternoonStoryState {
+  if (!storyCanAct(s)) return s;
+  if (s.node === 'boat-second' && s.creek.mode !== 'complete') return s;
+  if (afternoonHandKind(s) && s.hands.mode !== 'complete') return s;
+  const card = afternoonStoryCard(s);
+  const option = card.options.find(item => item.id === optionId);
+  if (!option) return s;
+  const facts = { ...s.facts, ...option.effects };
+  if (s.node === 'boat-first') facts.mapOwner = 'clip';
+  if (s.node === 'boat-second') facts.mapOwner = 'xiaoman';
+  if (s.node === 'promise') facts.mapOwner = optionId === 'cityMap' ? 'player' : 'xiaoman';
+  if (s.node === 'promise-action') { facts.mapOwner = 'xiaoman'; facts.chalkOwner = facts.promiseChoice === 'cityMap' ? 'table' : 'xiaoman'; }
+  if (option.next === 'end' && (!facts.boatShared || !facts.kiteUntangled || facts.kiteFate === 'unset' || facts.ribbonOwner !== 'bell' || facts.promise === 'unset')) return s;
+  return { ...s, node: option.next, facts, hands: initialHands(), creek: s.node === 'boat-first' ? { ...initialCreek(), mode: 'playing' } : s.creek,
+    history: [...s.history, ...card.lines.map(item => `${item.speaker}：${item.text}`), `你：${option.label}`],
+    musicRequest: option.music ? { id: option.music, revision: (s.musicRequest?.revision ?? 0) + 1 } : s.musicRequest };
+}
+export function afternoonHandKind(s: AfternoonStoryState): HandKind | null {
+  switch (s.node) {
+    case 'untangle': return 'untangle';
+    case 'ribbon': return 'ribbon';
+    case 'kite-action': return s.facts.kiteChoice === 'tethered' ? 'fly' : 'pack';
+    case 'bell': return 'bell';
+    case 'promise-action': return 'map';
+    default: return null;
+  }
+}
+export function locateAfternoonStory(s: AfternoonStoryState, location: StoryLocation): AfternoonStoryState {
+  if (s.location === location) return s;
+  const recognize = s.active && s.node === 'homeward' && location === 'roof' && !s.facts.homeRecognized && s.facts.kiteFate !== 'unset';
+  const seeKite = s.active && s.node === 'backside' && location === 'kite' && s.facts.boatShared && !s.facts.kiteSeen;
+  return { ...s, location, facts: { ...s.facts, ...(recognize ? { homeRecognized: true } : {}), ...(seeKite ? { kiteSeen: true } : {}) },
+    musicRequest: recognize || seeKite ? { id: recognize ? 'M4' : 'M2', revision: (s.musicRequest?.revision ?? 0) + 1 } : s.musicRequest };
+}

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
-import { InstancedMesh, Object3D, Vector3 } from 'three';
+import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
 import { useProjectStore } from '../state/useProjectStore';
 import { useInteractionStore } from '../state/useInteractionStore';
 import { useAudioPlayerStore } from '../music/player/useAudioPlayerStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { interactionEventBus } from '../interaction/interactionRuntime';
 import { InteractionDispatcher } from '../interaction/InteractionDispatcher';
-import { WIND, windBloom, windResponseAt } from '../interaction/windGardenRuntime';
+import { WIND, windBloom, windResponseAt, nextWindCue } from '../interaction/windGardenRuntime';
+import { FOOTSTEP_EVENT } from '../audio/audioEvents';
 import { planetRadius, surfaceDistance, surfacePosition, surfaceQuaternion } from './planetSurface';
 import SurfaceGroup from './SurfaceGroup';
 
@@ -19,9 +20,13 @@ export default function WindGardenWorld() {
   const reduced = useWorldStore(state => state.reducedEffects);
   const responseAt = useRef<number | null>(null);
   const previousTime = useRef(0);
+  const pendingGust = useRef<number | null>(null);
+  const footstep = useRef<{ time: number; position: Vector3 } | null>(null);
   const petals = useRef<InstancedMesh>(null);
   const radius = planetRadius(project.scene.environment.terrain);
   const helper = useMemo(() => new Object3D(), []);
+  const petalColor = useMemo(() => new Color(), []);
+  const petalHighlight = useMemo(() => new Color('#fff3cd'), []);
   const position = useMemo(() => new Vector3(), []);
   const flowerPoints = useMemo(() => {
     if (!config) return [];
@@ -34,16 +39,46 @@ export default function WindGardenWorld() {
     });
   }, [config]);
   useEffect(() => interactionEventBus.subscribe(event => {
-    if (event.type === 'interaction.runtime-reset') responseAt.current = null;
+    if (event.type === 'interaction.runtime-reset') { responseAt.current = null; pendingGust.current = null; footstep.current = null; }
+    if (event.type === 'interaction.flag-changed' && event.key === WIND.turned && event.value === true && config?.catchOnCue) {
+      const audio = useAudioPlayerStore.getState();
+      pendingGust.current = nextWindCue(audio.currentTime, config.responseMarkersSeconds, audio.duration);
+    }
     if (event.type === 'interaction.flag-changed' && event.key === WIND.awakened && event.value === true && config) {
-      responseAt.current = windResponseAt(useAudioPlayerStore.getState().currentTime, config.responseMarkersSeconds);
+      const time = useAudioPlayerStore.getState().currentTime;
+      responseAt.current = config.catchOnCue ? time : windResponseAt(time, config.responseMarkersSeconds);
     }
   }), [config]);
+  useEffect(() => useAudioPlayerStore.subscribe((audio, previous) => {
+    if (audio.seekRevision === previous.seekRevision) return;
+    footstep.current = null;
+    responseAt.current = null;
+    if (config?.catchOnCue && audio.currentTime < previous.currentTime) pendingGust.current = nextWindCue(audio.currentTime, config.responseMarkersSeconds, audio.duration);
+  }), [config]);
+  useEffect(() => {
+    const onStep = () => {
+      const audio = useAudioPlayerStore.getState();
+      if (audio.playing && !reduced) footstep.current = { time: audio.currentTime, position: position.clone() };
+    };
+    window.addEventListener(FOOTSTEP_EVENT, onStep);
+    return () => window.removeEventListener(FOOTSTEP_EVENT, onStep);
+  }, [position, reduced]);
   useFrame(({ scene }) => {
     if (!config) return;
-    const current = useInteractionStore.getState().interactionFlags;
+    let current = useInteractionStore.getState().interactionFlags;
     const audio = useAudioPlayerStore.getState();
-    if (!audio.playing || audio.currentTime < previousTime.current - .2) responseAt.current = null;
+    const rewound = audio.currentTime < previousTime.current - .2;
+    if (!audio.playing || Math.abs(audio.currentTime - previousTime.current) > .5) footstep.current = null;
+    if (!audio.playing || rewound) responseAt.current = null;
+    if (config.catchOnCue && current[WIND.turned] === true && current[WIND.awakened] !== true) {
+      if (pendingGust.current === null || rewound) pendingGust.current = nextWindCue(audio.currentTime, config.responseMarkersSeconds, audio.duration);
+      if (audio.ended || (audio.playing && audio.currentTime >= pendingGust.current)) {
+        useInteractionStore.getState().setFlag(WIND.gustReady, true);
+        InteractionDispatcher.executeInteraction(config.wheelId, 'scripted');
+        current = useInteractionStore.getState().interactionFlags;
+        pendingGust.current = null;
+      }
+    }
     previousTime.current = audio.currentTime;
     const bloom = current[WIND.awakened] === true ? windBloom(audio.currentTime, responseAt.current, reduced) : 0;
     flowerPoints.forEach((point, i) => {
@@ -51,11 +86,17 @@ export default function WindGardenWorld() {
       helper.quaternion.copy(surfaceQuaternion(helper.position.toArray(), radius));
       helper.rotateX(-Math.PI / 2); helper.rotateZ(i * 2.4);
       const reveal = Math.max(0, Math.min(1, bloom * 1.8 - i / flowerPoints.length * .8));
-      helper.scale.set(.28 * reveal, .15 * reveal, 1); helper.updateMatrix();
+      const age = footstep.current ? audio.currentTime - footstep.current.time : 2;
+      const distance = footstep.current ? helper.position.distanceTo(footstep.current.position) : 100;
+      const wave = !reduced && age >= 0 && age < 1.2 ? Math.exp(-Math.pow(distance - age * 5, 2)) * (1 - age / 1.2) : 0;
+      helper.scale.set(.28 * reveal * (1 + wave * .45), .15 * reveal * (1 + wave * .45), 1); helper.updateMatrix();
       petals.current?.setMatrixAt(i, helper.matrix);
+      petalColor.set('#edbc9f').lerp(petalHighlight, wave * .65);
+      petals.current?.setColorAt(i, petalColor);
     });
     if (petals.current) petals.current.instanceMatrix.needsUpdate = true;
-    scene.userData.windGarden = { bloom, stage: current[WIND.completed] ? 'complete' : current[WIND.awakened] ? 'walk' : 'before', responseAt: responseAt.current };
+    if (petals.current?.instanceColor) petals.current.instanceColor.needsUpdate = true;
+    scene.userData.windGarden = { bloom, stage: current[WIND.completed] ? 'complete' : current[WIND.awakened] ? 'walk' : current[WIND.turned] ? 'waiting' : 'before', responseAt: responseAt.current, pendingGust: pendingGust.current };
     const player = scene.getObjectByName('player');
     if (!player || !audio.started || useProjectStore.getState().editorMode !== null) return;
     player.getWorldPosition(position);
@@ -71,7 +112,7 @@ export default function WindGardenWorld() {
   if (!config) return null;
   const destination = project.scene.objects.find(object => object.id === config.destinationId)!.transform.position;
   return <group name="wind-garden-world" userData={{ cameraOccluder: false }}>
-    <instancedMesh ref={petals} args={[undefined, undefined, flowerPoints.length]} name="wind-petal-path"><circleGeometry args={[1, 6]} /><meshStandardMaterial color="#edbc9f" roughness={1} /></instancedMesh>
+    <instancedMesh ref={petals} args={[undefined, undefined, flowerPoints.length]} name="wind-petal-path"><circleGeometry args={[1, 6]} /><meshStandardMaterial color="#ffffff" roughness={1} /></instancedMesh>
     {/* Stone paving and interactive locations use the same sphere projection. */}
     {[3, 1, -1, -4.5, -6.5, -8].map((z, i) => <SurfaceGroup key={z} position={[i % 2 ? .25 : -.2, .025, z]}><mesh receiveShadow rotation={[-Math.PI / 2, 0, .2 * i]}><circleGeometry args={[.8, 7]} /><meshStandardMaterial color="#d9ceaf" /></mesh></SurfaceGroup>)}
     <SurfaceGroup position={[-2.6, 0, -3.5]}><group rotation={[0, .2, 0]}>

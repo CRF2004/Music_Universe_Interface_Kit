@@ -6,6 +6,8 @@ import { useMusicRuntimeStore } from '../music/runtime/useMusicRuntimeStore';
 import { useProjectStore } from '../state/useProjectStore';
 import { planetRadius } from './planetSurface';
 import { createCoastalGroundMaterial } from './coastalGroundMaterial';
+import { createAfternoonGrass } from './afternoonGrass';
+import { AFTERNOON_ID } from '../project/afternoonWhitebox';
 
 export default function CurvedWorld() {
   const activeWorld = useWorldStore((state) => state.activeWorld);
@@ -14,9 +16,11 @@ export default function CurvedWorld() {
   const terrain = useProjectStore((state) => state.project.scene.environment.terrain);
   const radius = planetRadius(terrain);
   const look = useProjectStore(state => state.project.scene.environment.look);
+  const afternoon = useProjectStore(state => state.project.id === AFTERNOON_ID);
 
   // Custom shader to bend the world
   const material = useMemo(() => {
+    if (afternoon) return createAfternoonGrass();
     if (look === 'coastal-garden-v1') return createCoastalGroundMaterial();
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -80,7 +84,7 @@ export default function CurvedWorld() {
         }
       `,
     });
-  }, [curvature, radius, look]);
+  }, [curvature, radius, look, afternoon]);
 
   useEffect(() => () => material.dispose(), [material]);
 
@@ -89,7 +93,7 @@ export default function CurvedWorld() {
   }, [curvature, material]);
 
   useEffect(() => {
-    if (material instanceof THREE.MeshStandardMaterial) { material.color.set(groundColor ?? '#b8bf8b'); return; }
+    if (material instanceof THREE.MeshStandardMaterial) { material.color.set(afternoon ? '#91b660' : groundColor ?? '#b8bf8b'); return; }
     material.uniforms.uColor.value.set(groundColor ?? '#f7ead7');
     material.uniforms.uAccent.value
       .set(groundColor ?? '#f7ead7')
@@ -103,7 +107,7 @@ export default function CurvedWorld() {
     material.uniforms.uGate.value
       .set(groundColor ?? '#f7ead7')
       .offsetHSL(0.12, 0.1, -0.2);
-  }, [groundColor, material]);
+  }, [groundColor, material, afternoon]);
 
   return (
     <group>

@@ -1,0 +1,32 @@
+async page => {
+  const checks = [];
+  const check=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw new Error(name);};
+  const objective=page.getByLabel('Study journey objective');
+  const perf=await page.evaluate(()=>window.__MUSIC_UNIVERSE_PERFORMANCE_E2E__);
+  check('route complete before seeking',(await objective.textContent()).includes('整圈走通'));
+  await page.getByLabel('Study music progress',{exact:true}).focus();
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(300);
+  check('backward seek preserves deliberate route progress',(await objective.textContent()).includes('整圈走通'));
+  await page.getByLabel('Study reduced effects',{exact:true}).click();
+  check('reduced effects remains available',await page.getByLabel('Study reduced effects',{exact:true}).getAttribute('aria-pressed')==='true');
+  await page.getByLabel('Study music mute',{exact:true}).click();
+  check('music mute remains available',await page.getByLabel('Study music mute',{exact:true}).getAttribute('aria-pressed')==='true');
+  await page.getByLabel('Restart wind garden',{exact:true}).click();
+  await page.waitForTimeout(500);
+  check('restart clears route progress',(await objective.textContent()).includes('1/6'));
+  const p=await page.evaluate(()=>window.__MUSIC_UNIVERSE_E2E__.getPlayerPosition());
+  check('restart returns player home',Math.hypot(p[0],p[1],p[2]-3)<1.5);
+  await page.reload();
+  await page.getByLabel('Enter Echo Garden',{exact:true}).waitFor();
+  check('refresh restores independent whitebox',await page.getByText('把 下 午 带 回 家',{exact:true}).isVisible());
+  await page.goto('http://127.0.0.1:4176/?study=coastal');
+  await page.getByLabel('Enter Echo Garden',{exact:true}).waitFor();
+  check('original garden remains reachable',await page.getByText('回 声 花 园',{exact:true}).isVisible());
+  const report={checks,performance:perf};
+  const download=page.waitForEvent('download');
+  await page.evaluate(report=>{const u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='afternoon-lifecycle.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);},report);
+  await (await download).saveAs('output/playwright/afternoon-lifecycle.json');
+  await page.goto('http://127.0.0.1:4176/?study=coastal&play=afternoon-whitebox');
+  return report;
+}

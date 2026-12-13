@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "method": "local-rms-release-valleys-v1",
+  "assetId": "scott-buckley-childhood",
+  "assetSha256": "8d843dd3da6b0905f7b8b8dffd58c0180658781a2467c17edf6bda4298cd2686",
+  "sourceSha256": "7bc1a9bf1d57d1eb96dcfd9ead5d31371d378fa6c238fe7f59700cd6e5936460",
+  "sampleRate": 11025,
+  "hopSeconds": 0.04,
+  "notes": "Local energy-release candidates, not ear-reviewed phrase boundaries. Container hash is provenance only; regenerate when source or build audio settings change.",
+  "windows": [
+    {
+      "time": 44.26,
+      "rmsDb": -18.98,
+      "contrastDb": 3.15
+    },
+    {
+      "time": 45.02,
+      "rmsDb": -18.83,
+      "contrastDb": 3.71
+    },
+    {
+      "time": 45.38,
+      "rmsDb": -20.35,
+      "contrastDb": 5.54
+    },
+    {
+      "time": 47.26,
+      "rmsDb": -19.25,
+      "contrastDb": 3.79
+    },
+    {
+      "time": 47.94,
+      "rmsDb": -19.04,
+      "contrastDb": 3.14
+    },
+    {
+      "time": 48.38,
+      "rmsDb": -20.21,
+      "contrastDb": 5.48
+    },
+    {
+      "time": 49.3,
+      "rmsDb": -18.44,
+      "contrastDb": 3.82
+    },
+    {
+      "time": 50.54,
+      "rmsDb": -18.63,
+      "contrastDb": 3
+    },
+    {
+      "time": 51.42,
+      "rmsDb": -21.48,
+      "contrastDb": 4.81
+    },
+    {
+      "time": 52.02,
+      "rmsDb": -21.56,
+      "contrastDb": 3.42
+    },
+    {
+      "time": 52.78,
+      "rmsDb": -23.54,
+      "contrastDb": 4.83
+    },
+    {
+      "time": 53.1,
+      "rmsDb": -23.19,
+      "contrastDb": 3.75
+    },
+    {
+      "time": 53.7,
+      "rmsDb": -24.46,
+      "contrastDb": 5.3
+    },
+    {
+      "time": 55.3,
+      "rmsDb": -24.33,
+      "contrastDb": 8.49
+    },
+    {
+      "time": 56.9,
+      "rmsDb": -21.89,
+      "contrastDb": 4.53
+    },
+    {
+      "time": 57.66,
+      "rmsDb": -23.35,
+      "contrastDb": 7.79
+    },
+    {
+      "time": 58.7,
+      "rmsDb": -22.11,
+      "contrastDb": 6.19
+    },
+    {
+      "time": 59.22,
+      "rmsDb": -21.79,
+      "contrastDb": 3.45
+    },
+    {
+      "time": 60.58,
+      "rmsDb": -26.15,
+      "contrastDb": 7.12
+    },
+    {
+      "time": 61.42,
+      "rmsDb": -21.78,
+      "contrastDb": 3.43
+    },
+    {
+      "time": 61.82,
+      "rmsDb": -22.24,
+      "contrastDb": 4.43
+    },
+    {
+      "time": 62.26,
+      "rmsDb": -21.02,
+      "contrastDb": 4.1
+    },
+    {
+      "time": 62.98,
+      "rmsDb": -20.52,
+      "contrastDb": 3.54
+    },
+    {
+      "time": 63.58,
+      "rmsDb": -21.45,
+      "contrastDb": 4
+    },
+    {
+      "time": 64.58,
+      "rmsDb": -22.46,
+      "contrastDb": 7.07
+    },
+    {
+      "time": 66.34,
+      "rmsDb": -24.71,
+      "contrastDb": 7.81
+    },
+    {
+      "time": 67.74,
+      "rmsDb": -20.74,
+      "contrastDb": 5.83
+    },
+    {
+      "time": 69.1,
+      "rmsDb": -22.25,
+      "contrastDb": 5.77
+    },
+    {
+      "time": 69.86,
+      "rmsDb": -20.51,
+      "contrastDb": 5.64
+    },
+    {
+      "time": 71.14,
+      "rmsDb": -19.16,
+      "contrastDb": 3.2
+    },
+    {
+      "time": 71.82,
+      "rmsDb": -19.1,
+      "contrastDb": 3.7
+    },
+    {
+      "time": 72.86,
+      "rmsDb": -18.02,
+      "contrastDb": 3.12
+    },
+    {
+      "time": 74.38,
+      "rmsDb": -24.96,
+      "contrastDb": 7.03
+    },
+    {
+      "time": 75.7,
+      "rmsDb": -20.62,
+      "contrastDb": 4.44
+    },
+    {
+      "time": 77.06,
+      "rmsDb": -21.76,
+      "contrastDb": 6.58
+    },
+    {
+      "time": 78.3,
+      "rmsDb": -20.36,
+      "contrastDb": 4.92
+    },
+    {
+      "time": 80.22,
+      "rmsDb": -23.05,
+      "contrastDb": 4.39
+    },
+    {
+      "time": 81.62,
+      "rmsDb": -22.84,
+      "contrastDb": 3.95
+    },
+    {
+      "time": 82.06,
+      "rmsDb": -22.59,
+      "contrastDb": 4.19
+    },
+    {
+      "time": 83.26,
+      "rmsDb": -20.73,
+      "contrastDb": 3.44
+    },
+    {
+      "time": 84.18,
+      "rmsDb": -20.28,
+      "contrastDb": 4.38
+    },
+    {
+      "time": 85.06,
+      "rmsDb": -20.13,
+      "contrastDb": 4.63
+    },
+    {
+      "time": 86.26,
+      "rmsDb": -18.87,
+      "contrastDb": 4.76
+    },
+    {
+      "time": 87.34,
+      "rmsDb": -18.85,
+      "contrastDb": 4.08
+    },
+    {
+      "time": 89.06,
+      "rmsDb": -25.54,
+      "contrastDb": 4.37
+    },
+    {
+      "time": 89.54,
+      "rmsDb": -25.17,
+      "contrastDb": 4.19
+    },
+    {
+      "time": 91.06,
+      "rmsDb": -26.77,
+      "contrastDb": 7.11
+    },
+    {
+      "time": 91.98,
+      "rmsDb": -21.45,
+      "contrastDb": 3.22
+    },
+    {
+      "time": 92.38,
+      "rmsDb": -19.98,
+      "contrastDb": 4.18
+    },
+    {
+      "time": 93.42,
+      "rmsDb": -19.09,
+      "contrastDb": 4.6
+    },
+    {
+      "time": 94.78,
+      "rmsDb": -17.66,
+      "contrastDb": 3.38
+    },
+    {
+      "time": 96.62,
+      "rmsDb": -18.24,
+      "contrastDb": 3.4
+    },
+    {
+      "time": 98.74,
+      "rmsDb": -18.27,
+      "contrastDb": 4.07
+    },
+    {
+      "time": 99.62,
+      "rmsDb": -16.36,
+      "contrastDb": 3.4
+    },
+    {
+      "time": 101.46,
+      "rmsDb": -22.21,
+      "contrastDb": 6.97
+    },
+    {
+      "time": 102.34,
+      "rmsDb": -19.71,
+      "contrastDb": 4.64
+    },
+    {
+      "time": 102.82,
+      "rmsDb": -17.33,
+      "contrastDb": 3.43
+    },
+    {
+      "time": 103.78,
+      "rmsDb": -17.19,
+      "contrastDb": 3.96
+    },
+    {
+      "time": 104.9,
+      "rmsDb": -17.95,
+      "contrastDb": 3.91
+    },
+    {
+      "time": 105.62,
+      "rmsDb": -19.44,
+      "contrastDb": 5.69
+    },
+    {
+      "time": 107.02,
+      "rmsDb": -17.77,
+      "contrastDb": 4.02
+    },
+    {
+      "time": 109.34,
+      "rmsDb": -17.95,
+      "contrastDb": 4.4
+    },
+    {
+      "time": 110.7,
+      "rmsDb": -17.83,
+      "contrastDb": 3.84
+    },
+    {
+      "time": 111.38,
+      "rmsDb": -18.61,
+      "contrastDb": 5.19
+    },
+    {
+      "time": 113.26,
+      "rmsDb": -19.36,
+      "contrastDb": 4.14
+    },
+    {
+      "time": 114.14,
+      "rmsDb": -19.31,
+      "contrastDb": 3.89
+    },
+    {
+      "time": 114.86,
+      "rmsDb": -18.45,
+      "contrastDb": 3
+    },
+    {
+      "time": 116.9,
+      "rmsDb": -19.07,
+      "contrastDb": 3.73
+    },
+    {
+      "time": 117.86,
+      "rmsDb": -18.75,
+      "contrastDb": 3.76
+    },
+    {
+      "time": 118.74,
+      "rmsDb": -19.94,
+      "contrastDb": 5.03
+    },
+    {
+      "time": 120.62,
+      "rmsDb": -18.17,
+      "contrastDb": 3.3
+    },
+    {
+      "time": 121.74,
+      "rmsDb": -19.2,
+      "contrastDb": 3.31
+    },
+    {
+      "time": 124.1,
+      "rmsDb": -26.86,
+      "contrastDb": 7.04
+    }
+  ]
+}
