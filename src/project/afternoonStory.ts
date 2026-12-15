@@ -129,7 +129,10 @@ export function afternoonStoryCard(s: AfternoonStoryState): StoryCard {
       { id: 'ready', label: tethered ? '拿住线轴，让小满把风筝举起来。' : '开始收线，让小满接住纸面。', next: 'kite-action', music: 'M3' },
       { id: 'reconsider', label: '再想想它的去向。', next: 'kite-choice' }] },
     'kite-action': { title: tethered ? '一起放长线' : '沿折痕收好纸面', location: 'kite', lines: [line('小满', tethered ? '布条动了。你慢慢放，我松手。' : '这个角以前折过。我们就顺着这里合起来。')], options: [{ id: 'finish-kite', label: tethered ? '把线轴固定在木桩上。' : '束好余线，把风筝交给小满。', next: 'kite-done', effects: { kiteFate: f.kiteChoice } }] },
-    'kite-done': { title: '背坡 · 一起回去', location: 'kite', lines: [line('小满', tethered ? '要是你回来时看见它在天上，就知道我在这儿。' : '外公有胶。这个角，还能补。')], options: [{ id: 'go-home', label: '和小满继续沿路走，回家。', next: 'ridge' }] },
+    'kite-done': { title: '背坡 · 一起回去', location: 'kite', lines: [line('小满', tethered ? '别急着拴死。你拿线轴，我追影子，跑到山脊再停，好不好？' : '外公有胶。这个角，还能补。')], options: tethered ? [
+      {id:'race',label:'好啊！看谁先到。',next:'ridge'},
+      {id:'go-home',label:'让它留在这儿。我们慢慢走回去。',next:'ridge'},
+    ] : [{ id: 'go-home', label: '和小满继续沿路走，回家。', next: 'ridge' }] },
     ridge: { title: '山脊 · 欠她的回信', location: 'ridge', lines: [line('小满', '到了城里，你还记得怎么走回来吗？')], options: [{ id: 'answer', label: s.echoes.found.includes('stream') ? '那半行信，我后来想了好多年。回到今天，听完这首曲子。' : '记得。从桥头数第三棵树，往左拐。', next: 'homeward' }] },
     homeward: { title: '继续向前 · 同一座家', location: 'home', lines: [line('你', '以前梦到这里就醒了。这回，想陪她把这段路走完。')], staging: '沿山脊继续走。房子还是出发时那一座，外公还在院里摆盘。', options: [{ id: 'return', label: '和小满一起走进院子。', next: 'return' }] },
     return: { title: '回家 · 把红带还给外公', location: 'home', lines: [line('小满', '外公，红带我带回来了。风筝也是我们一起解下来的。'), line('外公', '把手伸出来我瞧瞧。勒疼了没？'), line('小满', '没有。你看，连个印子都没留。'), line('外公', f.kiteFate === 'tethered' ? '线轴固定住了？' : '那个折角，等会儿拿胶补。'), line('小满', f.kiteFate === 'tethered' ? '在背面的桩上。我们一起固定的。' : '好。我先把它放在门边。')], options: [{ id: 'show-ribbon', label: '拿出红带，和他们一起走到铃架旁。', next: 'bell' }] },

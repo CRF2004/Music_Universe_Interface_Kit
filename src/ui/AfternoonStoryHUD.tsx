@@ -1,3 +1,4 @@
+import { breeze } from '../project/afternoonBreeze';
 import { FOOTSTEP_EVENT } from '../audio/audioEvents';
 import { callLine, echoEnding, presentDay } from '../project/afternoonEchoes';
 import AfternoonEchoPanel from './AfternoonEchoPanel';
@@ -21,7 +22,7 @@ import { handInstructions } from '../project/afternoonHands';
 
 const places = { home: '家门', stream: '溪边', kite: '背坡风筝旁', ridge: '山脊', roof: '屋顶重现的路口' };
 export default function AfternoonStoryHUD() {
-  const { story, begin, choose, reset, inReach, waitingForCompanion, dialogueOpen, setDialogueOpen } = useAfternoonStoryStore();
+  const { flying, fly, story, begin, choose, reset, inReach, waitingForCompanion, dialogueOpen, setDialogueOpen } = useAfternoonStoryStore();
   const project = useProjectStore(state => state.project);
   const audio = useAudioPlayerStore();
   const asset = useRuntimeAsset(CHILDHOOD_ASSET_ID, 'audio');
@@ -89,7 +90,16 @@ export default function AfternoonStoryHUD() {
     const keydown = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (event.repeat || event.defaultPrevented || blocksWorldInteractionKey(target) || !story.active || useWorldStore.getState().helpOpen || useWorldStore.getState().isPaused) return;
+      if(flying){
+        if(['KeyE','KeyQ'].includes(event.code)){
+          event.preventDefault();
+          if(story.echoes.open)useAfternoonStoryStore.getState().echo('close');
+          fly(false);
+        }
+        return;
+      }
       if (story.echoes.open) return;
+      if(event.code==='KeyQ' && story.node==='kite-done'){fly(true);return;}
       if (story.hands.mode !== 'idle') return;
       if (story.creek.mode === 'playing') return;
       if (story.creek.mode === 'paused' && event.code === 'KeyE' && inReach) { event.preventDefault(); useAfternoonStoryStore.getState().resumeCreek(); return; }
@@ -116,7 +126,7 @@ export default function AfternoonStoryHUD() {
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [story.active, story.echoes.open, story.hands.mode, story.creek.mode, dialogueOpen, finalLine, card.options, inReach, canAct, presentation.mode, choose, setDialogueOpen]);
+  }, [flying,fly,story.node,story.active, story.echoes.open, story.hands.mode, story.creek.mode, dialogueOpen, finalLine, card.options, inReach, canAct, presentation.mode, choose, setDialogueOpen]);
   // Prepare the same source before entry; the entry gesture unlocks playback once.
   useEffect(() => {
     if (story.active || !sourceMatches || asset.status !== 'ready' || useAudioPlayerStore.getState().track) return;
@@ -279,8 +289,14 @@ export default function AfternoonStoryHUD() {
       <small>WASD 散步 · E 互动 · F 切换时空</small>
     </section> : <>
       <AfternoonEchoPanel />
-      {story.node!=='end' && !story.echoes.open && !dialogueOpen && <aside className="afternoon-objective"  aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : waitingForCompanion ? '和小满靠近些，再一起继续。' : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>}
-      {!dialogueOpen && !story.echoes.open && narration && !(story.node === 'homeward' && !story.facts.homeRecognized) && story.node !== 'end' && <p className="afternoon-narrator" role="status" aria-label="旁白">{narration}</p>}
+      {flying && <section className="flight-note" aria-label="自由放风筝">
+        <span>{today?'这么多年，我还是会抬头找它。':story.location==='ridge'?'小满　到山脊啦，收线吧！':'小满　快跑！我追着它的影子！'}</span>
+        <button onClick={()=>{if(today)useAfternoonStoryStore.getState().echo('close');fly(false);}}>E　{story.location==='ridge'?'收线，等小满过来':'结束放飞，去山脊'}</button>
+      </section>}
+      {!flying && story.node==='kite-done' && story.facts.kiteFate==='tethered' && !today && !dialogueOpen && inReach &&
+        <section className="flight-note"><button onClick={()=>fly(true)}>Q　拿上线轴，和小满跑到山脊</button></section>}
+      {!flying && story.node!=='end' && !story.echoes.open && !dialogueOpen && <aside className="afternoon-objective"  aria-label="今天的约定"><small>今天的约定</small><p>{card.title}</p><span>{!canAct && card.location ? `沿路前往${places[card.location]}` : waitingForCompanion ? '和小满靠近些，再一起继续。' : inReach ? '走近的人和物，都可以回应。' : '走近一点，按 E 互动。'}</span></aside>}
+      {!flying && !dialogueOpen && !story.echoes.open && narration && !(story.node === 'homeward' && !story.facts.homeRecognized) && story.node !== 'end' && <p className="afternoon-narrator" role="status" aria-label="旁白">{narration}</p>}
       {!story.echoes.open && !dialogueOpen && !waitingForCompanion && (story.node!=='backside' || inReach) && presentation.mode !== 'talk' && story.node !== 'boat-second' && story.hands.mode === 'idle' && speeches[0] && <p className="afternoon-banter"><strong>{speeches[0].speaker}</strong>{speeches[0].text}</p>}
       {story.hands.kind && story.hands.mode !== 'idle' && <section className={`afternoon-creek-controls${story.hands.kind==='map'&&story.facts.promiseChoice==='newTrail'?' afternoon-trail-controls':''}`} aria-label="共同动作">
         <small>{handInstructions[story.hands.kind].title}</small>
@@ -290,7 +306,7 @@ export default function AfternoonStoryHUD() {
         <span>按住空格操作 · E 切换持续操作 / 确认 · Esc 暂停</span>
       </section>}
       {story.node === 'boat-second' && <section className="afternoon-creek-controls" aria-label="纸船操控">
-        <small>一起送船 · {creekStage(story.creek) === 0 ? '第一座桥洞' : '第二号桥洞'}</small>
+        <small>一起送船 · {creekStage(story.creek) === 0 ? '第一座桥洞' : '第二号桥洞'}　·　{breeze(audio.currentTime,audio.playing)>.64?'水流加快':'水流平缓'}</small>
         <p><strong>小满</strong> {creekHint(story.creek, story.facts.boatRole === 'playerHelm' ? 'playerHelm' : 'xiaomanHelm')}</p>
         {story.creek.mode === 'paused' ? <button onClick={() => useAfternoonStoryStore.getState().resumeCreek()} disabled={!inReach}>继续送纸船 · E</button> : <span>{story.facts.boatRole === 'playerHelm' ? 'A / D 调整船位' : 'A 左水口 / D 右水口 · 按住空格放水'} · Esc 暂时离开</span>}
         {(story.creek.stalled >= 8 || story.creek.assisted) && <button disabled={story.creek.assisted} onClick={() => useAfternoonStoryStore.getState().assistCreek()}>{story.creek.assisted ? '一起慢慢来 · 已放宽过桥位置' : '我们一起慢慢来'}</button>}
@@ -326,6 +342,6 @@ export default function AfternoonStoryHUD() {
       <details><summary>音乐署名</summary><p>{project.track.rights.attribution} · 原曲节选、循环与滤波，随时空切换</p></details>
     </details>
     {musicError && <p role="alert" className="afternoon-audio-error">{musicError}<button onClick={() => setRetry(value => value + 1)}>重试配乐</button></p>}
-    <p className="coastal-hint">{story.echoes.inspecting && story.node==='homeward' ? 'E 翻看信件 · F 回到那年' : story.echoes.inspecting ? '← → 调整 · E 操作 · F 回到那年' : story.echoes.open ? 'WASD 散步 · E 查看 · F 回到那年' : story.node==='end' ? 'F 切换两个下午' : dialogueOpen ? 'Enter 继续 · 1 / 2 回应 · Esc 离开对话' : 'WASD 散步 · E 互动 · Esc 松开鼠标'}</p>
+    <p className="coastal-hint">{flying ? 'WASD 跑动 · X 放线 · Z 收线 · F 切换时空' : story.echoes.inspecting && story.node==='homeward' ? 'E 翻看信件 · F 回到那年' : story.echoes.inspecting ? '← → 调整 · E 操作 · F 回到那年' : story.echoes.open ? 'WASD 散步 · E 查看 · F 回到那年' : story.node==='end' ? 'F 切换两个下午' : dialogueOpen ? 'Enter 继续 · 1 / 2 回应 · Esc 离开对话' : 'WASD 散步 · E 互动 · Esc 松开鼠标'}</p>
   </>;
 }

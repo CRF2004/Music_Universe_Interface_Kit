@@ -30,6 +30,9 @@ export default function AfternoonActionAudio({context}:{context:AudioContext}){
       const before=previous;previous=state.story;
       if(state.story.hands.mode==='paused'||state.story.creek.mode==='paused'){stop();return;}
       if(!allowed()){stop();return;}
+      const dial=state.story.echoes;
+      if(dial.inspecting && dial.open==='home' && state.story.node!=='homeward' && before.echoes.dial!==dial.dial)
+        engine.tuneRadio(Math.abs(dial.dial-7));
       const frame=afternoonSoundFrame(before,state.story);
       for(const sound of frame.shots)if(engine.play(sound))stats.counts[sound]++;
       for(const sound of ['water','rope'] as const){if(frame[sound]>0){lastProgress[sound]=performance.now();if(stats[sound]===0)stats.counts[sound]++;}engine.continuous(sound,frame[sound]);stats[sound]=frame[sound];}

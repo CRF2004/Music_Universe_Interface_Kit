@@ -1,3 +1,5 @@
+import AfternoonFlight from './AfternoonFlight';
+import { companionBeat } from '../project/afternoonBreeze';
 import AfternoonHouse from './AfternoonHouse';
 import PresentDayObjects, { AutumnRoad } from './PresentDayObjects';
 import { presentDay } from '../project/afternoonEchoes';
@@ -104,6 +106,9 @@ function Companion({ child = false, storyMode = false }: { child?: boolean; stor
 function WalkingCompanion() {
   const group = useRef<Group>(null);
   const placed = useRef(false);
+  const [call,setCall]=useState('');
+  const quiet=useRef(0);
+  const wait=useRef(0),lastPlayer=useRef(new Vector3());
   const angle = useRef(140);
   const point = useRef(new Vector3());
   const exitRoute=useRef<readonly Vector3[]>([]),wasShared=useRef(false),workedAtCreek=useRef(false);
@@ -113,7 +118,7 @@ function WalkingCompanion() {
     if (!group.current || !player) return;
     const world=useWorldStore.getState();
     if (world.isPaused || world.helpOpen || document.hidden) return;
-    if(!story.active||!story.facts.boatShared){exitRoute.current=[];wasShared.current=false;if(story.node!=='boat-second')workedAtCreek.current=false;}
+    if(!story.active||!story.facts.boatShared){if(call)setCall('');quiet.current=0;exitRoute.current=[];wasShared.current=false;if(story.node!=='boat-second')workedAtCreek.current=false;}
     if(story.node==='boat-second')workedAtCreek.current=true;
     if(story.active&&story.facts.boatShared&&!wasShared.current){if(workedAtCreek.current)exitRoute.current=creekCompanionExit(group.current.position);wasShared.current=true;}
     if(exitRoute.current.length){
@@ -125,12 +130,30 @@ function WalkingCompanion() {
     group.current.userData.creekExitRemaining=0;
     player.getWorldPosition(point.current);
     const degrees = (Math.atan2(-point.current.z, point.current.y + 60) * 180 / Math.PI + 360) % 360;
+    const {flying,dialogueOpen}=useAfternoonStoryStore.getState();
+    const roaming=story.active && story.facts.boatShared && !dialogueOpen && !story.echoes.open &&
+      story.hands.mode==='idle' && ['backside','ridge','homeward'].includes(story.node) && !story.location;
+    const direction=point.current.clone().sub(lastPlayer.current);
+    wait.current=roaming && direction.length()<delta*.25?wait.current+Math.min(delta,.1):0;
+    lastPlayer.current.copy(point.current);
+    const back=direction.dot(new Vector3(0,0,1).applyQuaternion(group.current.quaternion))>delta;
+    const beat=companionBeat(wait.current,point.current.distanceTo(group.current.position),back);
+    quiet.current=Math.max(0,quiet.current-delta);
+    if(!roaming||flying||quiet.current<6){
+      if(call)setCall('');
+    }
+    if(roaming && !flying && quiet.current===0){
+      const words=beat==='catch'?'等我一下！':back?'这边呀，沿着小路走！':
+        wait.current>5.2 && wait.current<5.5 && story.facts.kiteFate!=='packed'?'你看，蚂蚁搬家呢。':'';
+      if(words){setCall(words);quiet.current=9;}
+    }
+    const lead=roaming && beat!=='catch' && beat!=='follow'?2.3:0;
     if (!story.active || !story.facts.boatShared) angle.current = 140;
-    else if (story.node!=='boat-done') angle.current = approachCompanionAngle(angle.current,degrees,delta);
+    else if (story.node!=='boat-done') angle.current = approachCompanionAngle(angle.current,degrees+(flying?4.3:lead),delta);
     const working = story.node === 'boat-second';
     const handWork = story.hands.mode !== 'idle';
     const actor=afternoonCooperationStage(story)?.actors.xiaoman;
-    const lateral = story.facts.boatShared ? Math.max(-2.6,Math.min(1.8,point.current.x-1.75)) : -2.6;
+    const lateral = flying ? point.current.x+2.2+Math.sin(useAudioPlayerStore.getState().currentTime*1.28) : story.facts.boatShared ? Math.max(-2.6,Math.min(1.8,point.current.x-1.75)) : -2.6;
     const frame = story.node==='end'?afternoonSeat('xiaoman'):actor??(working ? afternoonFrame(140, story.facts.boatRole === 'playerHelm' ? 4.7 : 4.65) : story.node === 'boat-done' ? afternoonFrame(138, 1) : handWork ? afternoonFrame(['bell','promise-action'].includes(story.node) ? 358.5 : 210, ['bell','promise-action'].includes(story.node) ? -2.8 : -3.2) : afternoonFrame(angle.current, lateral));
     if (working) frame.position.add(new Vector3(0, 0, story.facts.boatRole === 'playerHelm' ? (creekStage(story.creek) === 0 ? -3 : 1) : -4.15 + story.creek.distance).applyQuaternion(frame.quaternion));
     if (!placed.current || !story.active) { group.current.position.copy(frame.position); group.current.quaternion.copy(frame.quaternion); placed.current = true; }
@@ -143,7 +166,9 @@ function WalkingCompanion() {
       group.current.quaternion.slerp(frame.quaternion,fraction);
     }
   });
-  return <group ref={group} name="afternoon-walking-companion"><Companion child storyMode /></group>;
+  return <group ref={group} name="afternoon-walking-companion"><Companion child storyMode />
+    {call && <Html position={[0,1.65,0]} center style={{pointerEvents:'none'}}><span className="companion-call">{call}</span></Html>}
+  </group>;
 }
 
 function StoryWorldPrompt() {
@@ -151,7 +176,8 @@ function StoryWorldPrompt() {
   const presentation = afternoonStoryPresentation(story);
   const target = afternoonStoryTarget(story);
   const card = afternoonStoryCard(story);
-  if (!story.active || story.echoes.open || !inReach || dialogueOpen || presentation.mode === 'end' || story.creek.mode === 'playing' || story.hands.mode !== 'idle') return null;
+  const flying=useAfternoonStoryStore(s=>s.flying);
+  if (flying || !story.active || story.echoes.open || !inReach || dialogueOpen || presentation.mode === 'end' || story.creek.mode === 'playing' || story.hands.mode !== 'idle') return null;
   const interact = () => {
     if (story.creek.mode === 'paused') { useAfternoonStoryStore.getState().resumeCreek(); return; }
     if (presentation.mode === 'talk') { document.exitPointerLock?.(); setDialogueOpen(true); }
@@ -170,6 +196,7 @@ export default function AfternoonWhitebox() {
   const now=useAfternoonStoryStore(s=>presentDay(s.story)) && storyMode;
 
   const node=useAfternoonStoryStore(state=>state.story.node);
+  const flying=useAfternoonStoryStore(s=>s.flying);
   const kiteFate=useAfternoonStoryStore(state=>state.story.facts.kiteFate);
   const progress = useRef(0);
   const playerPosition = useRef(new Vector3());
@@ -202,6 +229,7 @@ export default function AfternoonWhitebox() {
   });
   return <group name="afternoon-route-whitebox" userData={{ cameraOccluder: false }}>
     {storyMode && <StoryWorldPrompt />}
+    {storyMode && flying && <AfternoonFlight/>}
     {storyMode && <AfternoonHandController />}
     {storyMode && <AfternoonCooperationController />}
     {storyMode && <group visible={!now}><AfternoonDepartureWorld /></group>}
@@ -236,7 +264,7 @@ export default function AfternoonWhitebox() {
     <group visible={!now}>
     <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonAsset id="afternoon-creek" fallback={<mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>} /> : <mesh position={[0, .12, 0]}><boxGeometry args={[2, .24, 10]} /><meshStandardMaterial color="#8bc4ce" /></mesh>}</Anchor>
     <Anchor angle={140} lateral={3}>{storyMode ? <AfternoonCreek /> : <mesh name="afternoon-paper-boat" position={[0, .4, -3]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[.22, .7, 3]} /><meshStandardMaterial color="#fff1d3" /></mesh>}</Anchor>
-    <Anchor angle={210} lateral={-2}>{storyMode ? <AfternoonKite /> : <group name="afternoon-kite-sky" position={[0,5,0]}><AfternoonAsset id="afternoon-kite" fallback={null} /></group>}</Anchor>
+    <Anchor angle={210} lateral={-2}>{storyMode ? !flying && <AfternoonKite /> : <group name="afternoon-kite-sky" position={[0,5,0]}><AfternoonAsset id="afternoon-kite" fallback={null} /></group>}</Anchor>
     {storyMode && <Anchor angle={0} lateral={-2.4}><AfternoonBell /></Anchor>}
     {storyMode && kiteFate === 'packed' && ['bell', 'promise', 'promise-action', 'snack', 'end'].includes(node) && <Anchor angle={0} lateral={-2.8}><group name="afternoon-home-kite" position={[0, 1.2, -.5]} rotation={[0, .3, .3]} scale={AFTERNOON_KITE_SCALE}><AfternoonHomeKite /></group></Anchor>}
     </group>

@@ -8,6 +8,8 @@ import { actDeparture, canDiscoverDeparture, departureWindNote, initialDeparture
 interface StoryStore {
   story: AfternoonStoryState;
   seatDuringPhrase: (seated:boolean) => void;
+  flying:boolean;
+  fly:(active:boolean)=>void;
   signal: number;
   setSignal: (signal:number)=>void;
   echo: (input: EchoInput) => void;
@@ -26,7 +28,7 @@ interface StoryStore {
   reset: () => void;
   choose: (id: string, sourceTime?:number) => void;
   locate: (location: StoryLocation) => void;
-  creekInput: (steer: number, held: boolean, seconds: number) => void;
+  creekInput: (steer: number, held: boolean, seconds: number, wind?:number) => void;
   pauseCreek: () => void;
   resumeCreek: () => void;
   assistCreek: () => void;
@@ -40,9 +42,18 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   story: initialAfternoonStory(),
   seatDuringPhrase: seated=>set(({story})=>story.node!=='end'||story.echoes.manual ? {} :
     {story:{...story,echoes:{...story.echoes,revisit:seated}}}),
+  flying:false,
+  fly:active=>set(s=>{
+    if(active && (s.story.node!=='kite-done'||s.story.facts.kiteFate!=='tethered'||
+      !s.inReach || s.story.echoes.open || s.dialogueOpen))return s;
+    if(!active)return {flying:false};
+    const story=advanceAfternoonStory(s.story,'race');
+    return story===s.story?s:{story,flying:true};
+  }),
   signal:0,
   setSignal:signal=>set(s=>s.signal===signal?s:{signal}),
   echo: input => set(state => {
+    if(state.flying && input!=='listen' && input!=='close')return state;
     if (state.dialogueOpen || ((input==='inspect'||input==='read') && state.signal<14)) return state;
     const story = answerEcho(state.story, input);
     return story === state.story ? state : { story };
@@ -67,11 +78,11 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
     if (departure === state.story.departure) return state;
     return { story: { ...state.story, departure, history: departure.wind === 'read' ? [...state.story.history, departureWindNote] : state.story.history } };
   }),
-  setDialogueOpen: open => set(state => ({ dialogueOpen: open && !state.story.echoes.open && state.inReach })),
+  setDialogueOpen: open => set(state => ({ dialogueOpen: open && !state.flying && !state.story.echoes.open && state.inReach })),
   setInReach: (near,waiting=false) => set(state => state.inReach === near && state.waitingForCompanion===waiting ? state : { inReach: near, waitingForCompanion:waiting, dialogueOpen: near ? state.dialogueOpen : false }),
-  begin: () => set(state => ({ signal:20, story: { ...initialAfternoonStory(), active: true,
+  begin: () => set(state => ({ flying:false, signal:20, story: { ...initialAfternoonStory(), active: true,
     echoes:{...initialAfternoonStory().echoes,open:'home',inspecting:true}, musicRequest: {id:'M0',revision:1}, location: state.story.location, departure: initialDeparture() }, dialogueOpen: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false })),
-  reset: () => set({ story: initialAfternoonStory(), dialogueOpen: false, inReach: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false }),
+  reset: () => set({ flying:false, story: initialAfternoonStory(), dialogueOpen: false, inReach: false, waitingForCompanion:false, discoveryNear: null, cooperationReady: false }),
   handInput: (held, seconds, sourceTime) => set(state => {
     if (!state.inReach || !storyCanAct(state.story)) return state;
     if((state.story.hands.kind&&['untangle','ribbon','fly','pack','bell'].includes(state.story.hands.kind)||state.story.hands.kind==='map')&&!state.cooperationReady)return state;
@@ -90,21 +101,22 @@ export const useAfternoonStoryStore = create<StoryStore>((set) => ({
   pauseCreek: () => set(state => state.story.creek.mode !== 'playing' ? state : ({ story: { ...state.story, creek: { ...state.story.creek, mode: 'paused', held: false } } })),
   resumeCreek: () => set(state => !state.inReach || state.story.creek.mode !== 'paused' ? state : ({ story: { ...state.story, creek: { ...state.story.creek, mode: 'playing' } } })),
   assistCreek: () => set(state => state.story.creek.mode !== 'playing' ? state : ({ story: { ...state.story, creek: { ...state.story.creek, assisted: true } } })),
-  creekInput: (steer, held, seconds) => set(state => {
+  creekInput: (steer, held, seconds,wind) => set(state => {
     const s = state.story;
     if (!s.active || s.node !== 'boat-second' || s.location !== 'stream' || s.facts.boatRole === 'unset') return state;
-    const creek = stepCreek(s.creek, s.facts.boatRole, steer, held, seconds);
+    const creek = stepCreek(s.creek, s.facts.boatRole, steer, held, seconds,wind);
     if (creek === s.creek) return state;
     const story = { ...s, creek };
     return { story: creek.mode === 'complete' ? advanceAfternoonStory(story, 'second') : story };
   }),
   choose: (id,sourceTime) => set(state => {
-    if (!state.inReach || state.story.echoes.open) return state;
+    if (state.flying || !state.inReach || state.story.echoes.open) return state;
     const kind = afternoonHandKind(state.story);
     if (kind && storyCanAct(state.story) && afternoonStoryCard(state.story).options[0]?.id === id) {
       return state.story.hands.mode !== 'idle' ? state : { story: { ...closeEcho(state.story), hands: startHands(kind) }, dialogueOpen: false, cooperationReady: false };
     }
     const story = advanceAfternoonStory(state.story, id);
+    if(id==='race' && story!==state.story)return {story,flying:true,dialogueOpen:false};
     if(id==='answer' && story!==state.story && story.echoes.open){
       return {story:{...story,echoes:{...story.echoes,ridgeTime:sourceTime??null}},dialogueOpen:false};
     }

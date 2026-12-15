@@ -1,4 +1,5 @@
 import { AnimationClip, MathUtils, Object3D, Quaternion, QuaternionLinearInterpolant } from 'three';
+import { companionBeat } from '../project/afternoonBreeze';
 import type { AfternoonPerson } from '../project/afternoonStaging';
 import { afternoonStoryPresentation, type AfternoonStoryState } from '../project/afternoonStory';
 
@@ -31,6 +32,7 @@ export function bindCast(kind: AfternoonPerson, parts: Parts, clips: AnimationCl
   if (!walk || !greet || !sit) return null; // Code-built recovery rig.
   const phase = kind === 'xiaoman' ? 1.6 : kind === 'grandfather' ? 2.8 : 0;
   let age = 0, cycle = 0, movement = 0, seat = 0, greeting = 1, shy = 0;
+  let waiting=0;
   let lastCue = '';
   return (story: AfternoonStoryState, dt: number, speed: number, seated: boolean,
     dialogue: boolean, near: boolean, reduced: boolean, busy: boolean, crouching: boolean) => {
@@ -63,6 +65,25 @@ export function bindCast(kind: AfternoonPerson, parts: Parts, clips: AnimationCl
     if (!crouching && !reduced) walk(cycle, movement);
     if (greeting < 1) greet(greeting, MathUtils.smoothstep(1-greeting,0,.16));
     if (seat > 0) sit(seat, 1);
+
+    const idle=isChild && story.active && story.facts.boatShared && !story.location &&
+      !story.echoes.open && !busy && !seated && !reduced && !dialogue && speed<.28;
+    waiting=idle?waiting+dt:0;
+    const beat=companionBeat(waiting,0,false);
+    if(beat==='stoop' && parts['right-arm']){
+      const bend=Math.sin(Math.PI*((waiting-1.35)%12-2)/3);
+      parts.head.rotation.x+=.44*bend;
+      parts.torso.rotation.x+=.34*bend;
+      parts['right-arm'].rotation.x-=.64*bend;
+    }else if(beat==='point'){
+      const reach=Math.sin(Math.PI*((waiting-1.35)%12-8)/4);
+      parts.head.rotation.y-=.5*reach;
+      parts['right-arm'].rotation.set(-1.7*reach,0,.56*reach);
+    }else if(beat==='look')parts.head.rotation.y+=.4*Math.sin(waiting*2);
+    if(isChild && movement>.2 && !busy && !reduced && !seated){
+      parts.torso.rotation.x+=.1*movement;
+      parts.head.rotation.z+=.055*Math.sin(cycle*2*Math.PI)*movement;
+    }
 
     // Eyelids and mouth pivot around their own local centers.
     const blink = Math.abs(time % (isChild ? 3.3 : 4.1) - .13);

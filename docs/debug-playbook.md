@@ -39,3 +39,7 @@
 ### Seasonal handoffs
 - Check the first movement after switching eras at a scripted action exit. A collider clear of the centre path can still trap a player leaving the trough.
 - Keep the scene clock in the browser and pass seconds into story actions. Importing the player singleton in the story store constructs Audio during Node tests.
+
+### Radio pointer input
+- Canvas pointer-lock acquisition can swallow drag deltas during close inspection. Keep it disabled while viewing a prop, and release the drag on blur or when leaving the shot.
+- Check mouse drag and keyboard tuning independently, including a return to regular camera controls.
