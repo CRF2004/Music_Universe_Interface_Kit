@@ -29,8 +29,15 @@ body:has(.time-paper,.time-end,.afternoon-start) canvas {transition:filter .85s 
 @media(prefers-reduced-motion:reduce){body:has(.time-paper,.time-end) canvas{transition:none}}
 
 .flight-note{position:fixed;z-index:10;bottom:66px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;border-radius:22px 6px;padding:9px 12px;background:#fff6dfed;color:#25493f;font-size:14px;width:max-content;max-width:90vw;pointer-events:auto}
-.flight-note[aria-label]{top:108px;bottom:auto;left:auto;right:22px;transform:none;flex-direction:column;padding:12px;gap:8px;font-size:13px}
-@media(max-width:850px){.flight-note[aria-label]{top:85px;right:18px}.flight-note[aria-label] span{display:none}}
+.flight-note[aria-label]{top:130px;bottom:auto;left:auto;right:22px;transform:none;flex-direction:column;padding:12px;gap:8px;font-size:13px}
+@media(max-width:850px){.flight-note[aria-label]{top:96px;right:auto;left:190px}.flight-note[aria-label] span{display:none}}
 .flight-note button{border:none;border-radius:18px;padding:11px 18px;background:#285647;color:#fff4d9;cursor:pointer}
 .flight-note button:focus-visible{outline:3px solid #d38337}
 .companion-call{display:block;white-space:nowrap;border-radius:15px 15px 15px 3px;background:#fff6dfed;color:#275344;padding:8px 13px;font-size:14px}
+
+@media(max-width:850px){
+  body .afternoon-audio-error{top:192px;right:18px;max-width:min(240px,42vw)}
+  body:has(.time-page[role=status]) :is(.afternoon-narrator,.afternoon-objective){display:none}
+  .time-paper:has(.time-page[role=status]){top:auto;bottom:60px;max-height:44vh;overflow:auto}
+  .afternoon-sound-menu[open]~.afternoon-audio-error{display:none}
+}
