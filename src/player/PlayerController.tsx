@@ -165,7 +165,12 @@ export default function PlayerController() {
       );
     } else if (movement.moving) {
       const speed = controls.run ? 7.5 : 5;
-      tangentVelocity.current.copy(movement.direction).multiplyScalar(speed).addScaledVector(groundUp.current, radialVelocity);
+      tangentVelocity.current.copy(movement.direction).multiplyScalar(speed);
+      if(afternoon){
+        const response=1-Math.exp(-22*Math.min(delta,.1));
+        tangentVelocity.current.multiplyScalar(response).addScaledVector(new THREE.Vector3(velocity.x,velocity.y,velocity.z).projectOnPlane(groundUp.current),1-response);
+      }
+      tangentVelocity.current.addScaledVector(groundUp.current, radialVelocity);
       body.setLinvel(
         tangentVelocity.current,
         true,

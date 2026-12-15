@@ -129,6 +129,17 @@ export default function CameraRig() {
     const radius = planetRadius(useProjectStore.getState().project.scene.environment.terrain);
     const creek = useAfternoonStoryStore.getState().story.creek;
     const handStory = useAfternoonStoryStore.getState().story;
+    if(useAfternoonStoryStore.getState().flying){
+      restoreOccludedMaterials();
+      const frame=afternoonFrame(Math.atan2(-playerPos.z,playerPos.y+60)*180/Math.PI);
+      const offset=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z).applyQuaternion(frame.quaternion).add(playerPos);
+      const position=offset(-2,2.3,10.5),target=offset(1.4,3,-1.5);
+      camera.up.copy(surfaceUp(playerPos.toArray(),radius));
+      if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}
+      else{easing.damp3(camera.position,position,.6,dt);easing.damp3(lookAtTarget.current,target,.55,dt);}
+      camera.lookAt(lookAtTarget.current);
+      return;
+    }
     const trace = handStory.echoes.inspecting ? handStory.echoes.open : null;
     const talking = useAfternoonStoryStore.getState().dialogueOpen;
     if (handStory.active && (trace || talking) && !reducedEffects) {

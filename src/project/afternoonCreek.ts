@@ -19,7 +19,7 @@ export function creekMechanism(s: CreekState) {
   const opening = travel * travel * (3 - 2 * travel);
   return { wheelAngle: -s.flowTravel * 1.8, opening, bridgeAngle: (1 - opening) * Math.PI * .42, counterweightY: .55 + opening * 1.5 };
 }
-export function stepCreek(s: CreekState, role: CreekRole, steer: number, held: boolean, seconds: number): CreekState {
+export function stepCreek(s: CreekState, role: CreekRole, steer: number, held: boolean, seconds: number, wind=.5): CreekState {
   if (s.mode !== 'playing' || !Number.isFinite(seconds) || !Number.isFinite(steer) || seconds <= 0) return s;
   const dt = Math.min(.05, seconds), stage = creekStage(s), bridge = creekBridges[stage];
   const input = Math.max(-1, Math.min(1, steer));
@@ -28,11 +28,12 @@ export function stepCreek(s: CreekState, role: CreekRole, steer: number, held: b
   const lateral = role === 'playerHelm'
     ? Math.max(-.72, Math.min(.72, s.lateral + input * dt * .85))
     : s.lateral + (flowing ? Math.max(-dt * .65, Math.min(dt * .65, bridge.center - s.lateral)) : 0);
-  let distance = s.distance + (flowing ? dt * .62 : 0);
+  const travel=flowing ? dt*(.42+.4*Math.max(0,Math.min(1,Number.isFinite(wind)?wind:.5))) : 0;
+  let distance = s.distance + travel;
   const blocked = s.distance <= bridge.distance && distance >= bridge.distance && Math.abs(lateral - bridge.center) > (s.assisted ? .34 : .24);
   if (blocked) distance = bridge.distance;
   distance = Math.min(8.3, distance);
-  return { ...s, lateral, distance, gate, held, blocked, flowTravel: s.flowTravel + (flowing ? dt * .62 : 0), mode: distance >= 8.3 ? 'complete' : 'playing', stalled: distance > s.distance ? 0 : s.stalled + dt };
+  return { ...s, lateral, distance, gate, held, blocked, flowTravel: s.flowTravel + travel, mode: distance >= 8.3 ? 'complete' : 'playing', stalled: distance > s.distance ? 0 : s.stalled + dt };
 }
 export function creekHint(s: CreekState, role: CreekRole): string {
   if (s.mode === 'complete') return '过去了！第二号也过去了！';

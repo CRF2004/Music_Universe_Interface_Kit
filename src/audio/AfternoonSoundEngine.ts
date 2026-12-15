@@ -10,9 +10,30 @@ export class AfternoonSoundEngine {
   private loops=new Map<'water'|'rope',{voice:Voice;level:number}>();
   constructor(private context:BaseAudioContext){this.master=context.createGain();this.master.gain.value=0;this.master.connect(context.destination);}
   setVolume(volume:number){this.master.gain.setTargetAtTime(Math.max(0,Math.min(1,volume)),this.context.currentTime,.012);}
+  private dialNoise?:AudioBuffer;
+  tuneRadio(error:number){
+    if(!error || this.voices.size>=3)return;
+    if(!this.dialNoise){
+      const rate=this.context.sampleRate;
+      this.dialNoise=this.context.createBuffer(1,Math.ceil(rate*.095),rate);
+      const samples=this.dialNoise.getChannelData(0);
+      let seed=734,low=0;
+      for(let i=0;i<samples.length;i++){
+        seed=seed*16807%2147483647;
+        low=.84*low+.16*(seed/1073741824-1);
+        samples[i]=low*Math.sin(Math.PI*i/samples.length)**2;
+      }
+    }
+    const voice=this.attach(this.dialNoise,false);
+    voice.gain.gain.value=.09*Math.min(1,error/4);
+    voice.source.start();
+  }
   private voice(kind:AfternoonSound,loop:boolean):Voice{
     let buffer=this.buffers.get(kind);
     if(!buffer){const samples=renderAfternoonSound(kind,this.context.sampleRate);buffer=this.context.createBuffer(1,samples.length,this.context.sampleRate);buffer.getChannelData(0).set(samples);this.buffers.set(kind,buffer);}
+    return this.attach(buffer,loop);
+  }
+  private attach(buffer:AudioBuffer,loop:boolean):Voice{
     const source=this.context.createBufferSource(),gain=this.context.createGain();
     source.buffer=buffer;source.loop=loop;source.connect(gain);gain.connect(this.master);
     const voice={source,gain,stopping:false};this.voices.add(voice);

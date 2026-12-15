@@ -1,5 +1,5 @@
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Color, InstancedMesh, Object3D, DoubleSide } from 'three';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { afternoonFrame } from '../project/afternoonWhitebox';
@@ -80,6 +80,23 @@ function Carton({x,z,size}:{x:number;z:number;size:number}) {
 
 export default function PresentDayObjects({site}:{site:EchoSite}) {
   const {open,dial,fold,inspecting,letters}=useAfternoonStoryStore(s=>s.story.echoes);
+  const drag=useRef<{x:number;y:number;start:number}|null>(null);
+  useEffect(()=>{
+    if(!inspecting||open!=='home'||site!=='home')return;
+    const move=(event:PointerEvent)=>{
+      const d=drag.current;
+      if(!d||!event.buttons)return;
+      const target=Math.max(0,Math.min(10,d.start+Math.round((event.clientX-d.x+d.y-event.clientY)/12)));
+      const store=useAfternoonStoryStore.getState();
+      const steps=target-store.story.echoes.dial;
+      for(let i=0;i<Math.abs(steps);i++)store.echo(steps>0?'right':'left');
+    };
+    const stop=()=>{drag.current=null;};
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',stop);
+    window.addEventListener('blur',stop);
+    return ()=>{stop();window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('blur',stop);};
+  },[inspecting,open,site]);
   const angle=inspecting && open==='kite' ? dial*Math.PI/4 : 0;
   const frame = site==='home'?afternoonFrame(0,-4.8):site==='stream'?afternoonFrame(140,3.05):afternoonFrame(210,-2);
   return <group name={'today-'+site} position={frame.position} quaternion={frame.quaternion}>
@@ -107,8 +124,17 @@ export default function PresentDayObjects({site}:{site:EchoSite}) {
         {[-3,-2,-1,0,1,2,3].map(i=><mesh key={i} position={[-.2,i*.05,.207]}><boxGeometry args={[.38-.026*Math.abs(i),.012,.01]}/><meshStandardMaterial color="#c38a50"/></mesh>)}
         <mesh position={[.23,.105,.2]}><boxGeometry args={[.35,.105,.012]}/><meshBasicMaterial color="#ffe1a0"/></mesh>
         <mesh position={[.08+.03*dial,.105,.21]}><boxGeometry args={[.014,.1,.016]}/><meshBasicMaterial color="#c63425"/></mesh>
+        <mesh position={[.089,.191,.21]}><sphereGeometry args={[.026,10,8]}/><meshBasicMaterial color={dial===7?'#bdff81':'#9c5531'}/></mesh>
         <mesh position={[.29,.18,.21]}><octahedronGeometry args={[.029]}/><meshBasicMaterial color="#c63425"/></mesh>
-        {[.14,.33].map(x=><mesh key={x} position={[x,-.11,.212]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.065,.065,.06,14]}/><meshStandardMaterial color="#513b32"/></mesh>)}
+        {[.14,.33].map(x=><group key={x} position={[x,-.11,.212]} rotation={[0,0,2-dial*.4]}
+          onPointerDown={event=>{
+            if(!inspecting||open!=='home')return;
+            event.stopPropagation();
+            drag.current={x:event.clientX,y:event.clientY,start:dial};
+          }}>
+          <mesh rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.074,.074,.06,20]}/><meshStandardMaterial color="#513b32"/></mesh>
+          <mesh position={[0,.036,.032]}><boxGeometry args={[.012,.05,.005]}/><meshBasicMaterial color="#ffdc89"/></mesh>
+        </group>)}
         <mesh position={[0,.32,0]}><boxGeometry args={[.48,.055,.09]}/><meshStandardMaterial color="#3b3731"/></mesh>
       </group>
       <group position={[-.48,.83,4.35]}>

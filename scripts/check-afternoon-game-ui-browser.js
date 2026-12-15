@@ -196,8 +196,33 @@ async page => {
   if(readingMode==='slow')await page.waitForTimeout(20000);
   await act(kite); await act('ready');
   check('shared ready action requests M3', (await get()).musicRequest.id === 'M3');
-  await act('finish-kite'); await act('go-home');
-  await move(210, 285);
+  await act('finish-kite');
+  if(kite==='tethered' && new URL(page.url()).searchParams.has('flight')){
+    await page.locator('.flight-note button').waitFor({timeout:6000});
+    if(new URL(page.url()).searchParams.get('flight')==='talk')await act('race');
+    else await page.keyboard.press('KeyQ');
+    await page.getByRole('region',{name:'自由放风筝'}).waitFor({timeout:4000});
+    await page.keyboard.down('KeyX');
+    await move(210,235);
+    await page.keyboard.up('KeyX');
+    await page.screenshot({path:'output/playwright/free-flight.png'});
+    await page.keyboard.press('KeyF');await page.waitForTimeout(1400);
+    check('autumn keeps the flight camera',!!(await get()).echoes.open);
+    await page.screenshot({path:'output/playwright/free-autumn.png'});
+    await page.keyboard.press('KeyF');
+    await page.keyboard.down('KeyZ');await page.waitForTimeout(1700);await page.keyboard.up('KeyZ');
+    await page.keyboard.down('s');await page.waitForTimeout(500);await page.keyboard.up('s');
+    await page.screenshot({path:'output/playwright/free-reel.png'});
+    await page.waitForTimeout(3900);
+    await page.screenshot({path:'output/playwright/free-wait.png'});
+    await move(230,285);
+    await page.keyboard.press('KeyE');
+    await page.waitForTimeout(1500);
+    check('landing keeps ridge available',(await get()).node==='ridge' && !(await get()).dialogueOpen);
+  }else{
+    await act('go-home');
+    await move(210, 285);
+  }
   if(sprint)check('sprint to ridge keeps the companion close',await spacing()<5);
   await act('answer');
   if(echoes==='all'){

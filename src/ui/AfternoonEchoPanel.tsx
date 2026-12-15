@@ -7,7 +7,7 @@ import { useWorldStore } from '../state/useWorldStore';
 import './afternoonEcho.css';
 
 export default function AfternoonEchoPanel() {
-  const {story,echo,dialogueOpen} = useAfternoonStoryStore();
+  const {story,echo,dialogueOpen,flying} = useAfternoonStoryStore();
   const blocked = useWorldStore(s=>s.helpOpen || s.isPaused);
   const site = nearbyEcho(story);
   const end = story.node==='end';
@@ -60,6 +60,7 @@ export default function AfternoonEchoPanel() {
     return ()=>window.removeEventListener('keydown',key);
   },[available,open,site,memory,echo,inspecting,perform,reading]);
   if (!available) return null;
+  if(flying)return <button className="time-tab time-end" onClick={()=>echo('listen')}><kbd>F</kbd>{open?'再看风筝':'看看今天'}</button>;
   if (end) return <button className="time-tab time-end" onClick={()=>echo('listen')}>
     <kbd>F</kbd>{presentDay(story)?'再看一眼那年夏天':'回到今天'}</button>;
   const trace=site && traces[site];
@@ -81,6 +82,7 @@ export default function AfternoonEchoPanel() {
         story.location==='ridge'?'山脚下的稻田，如今亮着一排排窗户。':route+' 琴声越清楚，旧物越近。'}</p>
       {reading && near ? <small>老屋来信　{letters} / 3</small> : <><div className="echo-signal"><span style={{width:100*strength+'%'}}/></div>
       <small>{strength===1?'琴声清晰':strength>.4?'琴声渐近':'琴声遥远'}</small></>}
+      {inspecting && !reading && site==='home' && <small>拖动收音机右旋钮，或按左右键。</small>}
       {inspecting && !reading && <div className="echo-dial">
         <button aria-label="向左调整" onClick={()=>echo('left')}>←</button>
         <span aria-live="polite">{site==='home'?'FM '+(87+dial)+'　★ 94':site==='kite'?ready?'刻痕 · 05 06 09':'转动红带 '+dial+'/10':'折痕 '+fold+' / 2'}</span>

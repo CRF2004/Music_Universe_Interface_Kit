@@ -17,6 +17,7 @@ import { bindCast } from './afternoonCast';
 const carry=afternoonPackedCarry();
 
 export default function AfternoonCharacter({ kind, adult=false }: { adult?:boolean; kind: 'player' | 'xiaoman' | 'grandfather' }) {
+  const flying=useAfternoonStoryStore(s=>s.flying);
   const perform = useRef<ReturnType<typeof bindCast>>(null);
   const parts = useRef<Record<string, Object3D>>({});
   const [hands, setHands] = useState<{left: Object3D; right: Object3D} | null>(null);
@@ -100,6 +101,13 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
       if (p['right-forearm']) p['right-forearm'].rotation.set(-.8,0,0);
     }
 
+    if(flying && kind!=='grandfather'){
+      if(p.head)p.head.rotation.x=kind==='player'?-.33:-.22;
+      if(kind==='player'){
+        p['right-arm']?.rotation.set(-1.2,0,.38);
+        p['right-forearm']?.rotation.set(-.7,0,0);
+      }
+    }
     const errors:Partial<Record<AfternoonHand,number>>={};
     for(const side of ['left','right'] as const){
       const upper=p[`${side}-arm`],lower=p[`${side}-forearm`];
@@ -128,6 +136,9 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
   </group>;
   return <group ref={root} name={`afternoon-${kind}-character`} scale={kind === 'xiaoman' ? .88 : kind === 'grandfather' ? 1.12 : 1}>
     <AfternoonAsset id={`afternoon-${kind}`} onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind={kind} onReady={ready} retry={retry} />} />
+    {hands && flying && kind==='player' && createPortal(<group name="flying-grip" position={[0,-.235,.01]}>
+      <group scale={.5} position={[0,-.26,0]}><AfternoonAsset id="afternoon-spool" fallback={null}/></group>
+    </group>,hands.right)}
     {hands && hasMap&&!stowed&&!drawingMap && createPortal(<group name={`afternoon-map-held-by-${kind}`} position={mapCarry.offset} scale={mapCarry.scale}><AfternoonHeldMap /></group>,hands.left)}
     {hasMap&&stowed&&!drawingMap&&<group name={`afternoon-map-stowed-by-${kind}`} position={[0,.9,-.32]} rotation={[Math.PI/2,0,0]} scale={.55}><AfternoonHeldMap /></group>}
     {hands && hasWheel&&!stowed && createPortal(<group name="afternoon-windwheel-held-by-player" position={[0,-.62,.03]} scale={.6}><AfternoonWindWheel /></group>,hands.right)}

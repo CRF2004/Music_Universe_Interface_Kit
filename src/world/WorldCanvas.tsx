@@ -1,3 +1,4 @@
+import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import AfternoonSky from './AfternoonSky';
 import { AFTERNOON_ID } from '../project/afternoonWhitebox';
 import { Canvas } from '@react-three/fiber';
@@ -87,7 +88,7 @@ export default function WorldCanvas() {
       <Canvas
         onCreated={rememberCanvas}
         onPointerDown={() => {
-          if (!isPaused && !useWorldStore.getState().helpOpen && useProjectStore.getState().editorMode === null) {
+          if (!useAfternoonStoryStore.getState().story.echoes.inspecting && !isPaused && !useWorldStore.getState().helpOpen && useProjectStore.getState().editorMode === null) {
             const activeCanvas = document.querySelector('canvas');
             if (
               activeCanvas instanceof HTMLCanvasElement &&
