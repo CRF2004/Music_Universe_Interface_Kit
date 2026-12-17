@@ -5,6 +5,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import path from 'node:path';
 import ffmpeg from '@ffmpeg-installer/ffmpeg';
+import {encodeWavPcm16} from './lib/wav-pcm16.mjs';
 import {planStoryMusicTransition,sourceReleaseGain,storyMusicEnvelope,continuedMusicEnvelope} from '../src/music/runtime/afternoonMusicTransition.ts';
 const manifest=JSON.parse(await readFile('public/assets/generated/asset-manifest.json','utf8'));
 const asset=manifest.assets.find(a=>a.id==='scott-buckley-childhood'&&a.type==='audio');
@@ -17,9 +18,9 @@ const smooth=n=>{const x=Math.min(1,Math.max(0,n));return x*x*(3-2*x);};
 function clip(start,end,gain){const data=new Float32Array(Math.round((end-start)*rate)*2);for(let i=0;i<data.length;i+=2){const time=start+i/(rate*2),j=Math.floor(time*rate)*2,g=gain(time)*.8;data[i]=source[j]*g;data[i+1]=source[j+1]*g;}return data;}
 function concat(parts){const result=new Float32Array(parts.reduce((sum,p)=>sum+p.length,0));let offset=0;for(const p of parts){result.set(p,offset);offset+=p.length;}return result;}
 async function wav(name,data){
-  const out=Buffer.alloc(44+data.length*2);out.write('RIFF',0);out.writeUInt32LE(out.length-8,4);out.write('WAVEfmt ',8);out.writeUInt32LE(16,16);out.writeUInt16LE(1,20);out.writeUInt16LE(2,22);out.writeUInt32LE(rate,24);out.writeUInt32LE(rate*4,28);out.writeUInt16LE(4,32);out.writeUInt16LE(16,34);out.write('data',36);out.writeUInt32LE(data.length*2,40);
-  let peak=0;for(let i=0;i<data.length;i++){peak=Math.max(peak,Math.abs(data[i]));if(!Number.isFinite(data[i])||Math.abs(data[i])>1)throw new Error('Non-finite or clipping audition');out.writeInt16LE(Math.round(data[i]*32767),44+i*2);}
-  await writeFile(`${folder}/${name}.wav`,out);return {seconds:data.length/(rate*2),peak};
+  const {wav: output, peak, seconds} = encodeWavPcm16(data, {sampleRate: rate, channels: 2});
+  await writeFile(`${folder}/${name}.wav`, output);
+  return {seconds, peak};
 }
 const records=[];
 for(const [name,from,to,time] of [['fast-m2-m3','M2','M3',53.38],['normal-m2-m3','M2','M3',71.96],['fast-m3-m4','M3','M4',116.45],['continuous-m3-m4','M3','M4',122.2]]){
