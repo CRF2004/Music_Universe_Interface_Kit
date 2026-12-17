@@ -1,4 +1,4 @@
-async page => {
+export default async page => {
   const checks=[],errors=[],samples=[];const check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};page.on('pageerror',e=>errors.push(e.message));
   const get=()=>page.evaluate(async()=>{const u=performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/state/useAfternoonStoryStore.ts').name;const {useAfternoonStoryStore:s}=await import(u);return {...s.getState().story,contacts:window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().visuals.afternoonContacts};});
   const fixture=async(node,choice='tethered',role='playerHelm',promise='cityMap')=>{
@@ -8,7 +8,10 @@ async page => {
       const {useAfternoonStoryStore:s}=await import(url('/src/state/useAfternoonStoryStore.ts'));const {initialAfternoonStory:init}=await import(url('/src/project/afternoonStory.ts'));
       const home=['bell','promise-action'].includes(node),story=init();story.active=true;story.node=node;story.location=home?'home':'kite';story.facts={...story.facts,mapOwner:'xiaoman',chalkOwner:'player',boatShared:true,boatRole:role,kiteChoice:choice,promiseChoice:promise,ribbonOwner:home?'player':'kite',kiteUntangled:node!=='untangle'};
       s.setState({story,inReach:true,dialogueOpen:false});const a=(home?0:210)*Math.PI/180;window.__MUSIC_UNIVERSE_E2E__.setPlayerTransform([0,61*Math.cos(a)-60,-61*Math.sin(a)],0);
-    },{node,choice,role,promise});await page.waitForTimeout(250);await page.locator('canvas').focus();await page.keyboard.press('KeyE');await page.getByRole('region',{name:'共同动作'}).waitFor();
+    },{node,choice,role,promise});
+    await page.waitForTimeout(250);
+    await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.inReach);
+    await page.locator('canvas').focus();await page.keyboard.press('KeyE');await page.getByRole('region',{name:'共同动作'}).waitFor();
   };
   const work=async()=>{await page.keyboard.down('Space');try{for(let i=0;i<160&&(await get()).hands.mode==='working';i++)await page.waitForTimeout(80);}finally{await page.keyboard.up('Space');}check('work reaches confirmation',(await get()).hands.mode==='confirm');};
   await page.setViewportSize({width:1280,height:800});await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');await page.getByRole('complementary',{name:'今天的约定'}).waitFor();

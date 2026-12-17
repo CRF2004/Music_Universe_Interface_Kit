@@ -1,4 +1,4 @@
-async page => {
+export default async page => {
   const checks = [], errors = [];
   const check = (name, ok) => { checks.push({name, passed: Boolean(ok)}); if (!ok) throw new Error(name); };
   page.on('pageerror', e => errors.push(e.message));
@@ -88,7 +88,9 @@ async page => {
   await page.waitForTimeout(120);check('scene switch reduces old output before seeking',(await read()).gain<.9);
   await page.waitForTimeout(1400);s=await read();check('new source range resumes and fades up',s.audio.playing&&s.audio.time>=44&&s.audio.time<47&&s.gain>.85);
   await page.getByRole('button',{name:'重走这个下午',exact:true}).click();await page.waitForTimeout(500);
-  check('restart cancels output work and clears boat',!(await read()).audio.playing&&(await read()).creek.mode==='idle'&&(await read()).gain===1);
+  await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.audio.gain>.99);
+  s=await read();
+  check('restart returns to M0 and clears boat',s.audio.playing&&s.musicRequest.id==='M0'&&s.audio.time<10&&s.creek.mode==='idle'&&s.gain>.99);
   s=await read();check('restart restores wheel, raised bridge, weight and float',Math.abs(s.mechanism.wheelAngle)<.001&&s.mechanism.bridgeAngle>1&&s.mechanism.weightY===.55&&s.mechanism.floatY===.38);
   check('no page exceptions',errors.length===0);
   const report={checks,errors};const download=page.waitForEvent('download');

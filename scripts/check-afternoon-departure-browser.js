@@ -39,11 +39,11 @@ export default async page => {
   const dialog=page.getByRole('dialog',{name:'人物对话'});await dialog.waitFor();
   while(await dialog.getByRole('button',{name:/^继续\s+↵$/}).count())await dialog.getByRole('button',{name:/^继续\s+↵$/}).click();
   check('optional wheel cannot steal the introduction',(await read()).node==='greeting'&&(await read()).near===null);
-  await dialog.getByRole('button').filter({hasText:'说好今天一起的。'}).click();
+  await dialog.getByRole('button').filter({hasText:'小满还在溪边吧？我去找她。'}).click();
   check('map pickup is an explicit world action',(await read()).facts.mapOwner==='luggage');
   await page.keyboard.press('KeyE');await page.waitForTimeout(300);
   check('E transfers exactly one map to the actual player hand',(await read()).facts.mapOwner==='player'&&(await read()).visual.mapHolders.join()==='afternoon-map-held-by-player');
-  check('pickup does not start original music',(await read()).musicRequest===null);
+  check('pickup keeps the opening cue',(await read()).musicRequest?.id==='M0');
   await walkTo(2,-2.6);check('nearby optional wheel gets its own prompt',(await read()).near==='take-wheel');
   await page.keyboard.press('KeyE');await page.waitForTimeout(150);
   check('E removes wheel from home and mounts it in the hand',(await read()).visual.wheelHolders.join()==='afternoon-windwheel-held-by-player');
@@ -65,7 +65,7 @@ export default async page => {
   await at(75,2);await page.waitForTimeout(2800);
   check('natural short wind completes after returning without another click',(await read()).departure.wind==='read');
   await page.setViewportSize({width:800,height:720});
-  check('wind optional response leaves original cue untouched',(await read()).musicRequest===null&&(await read()).node==='departure');
+  check('wind optional response leaves original cue untouched',(await read()).musicRequest?.id==='M0'&&(await read()).node==='departure');
   await page.screenshot({path:'output/playwright/departure-read-wind-narrow.png'});
   await page.getByText('回看',{exact:true}).click();
   check('wind direction stays available in journal',await page.getByText('风车朝溪边转起来了。沿浅色小路往前，小满在两个桥洞旁等你。',{exact:true}).count()>=1);
@@ -73,6 +73,8 @@ export default async page => {
   await page.getByRole('button',{name:'重走这个下午',exact:true}).click();await page.waitForTimeout(350);
   s=await read();check('restart returns all props and clears response',s.facts.mapOwner==='luggage'&&s.departure.wind==='idle'&&s.visual.mapHolders.join()==='afternoon-map-at-luggage'&&s.visual.wheelHolders.join()==='afternoon-windwheel-at-home');
   // Natural wind path: fixture only prepares story/location, actual E performs each prop action.
+  await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
+  await page.getByRole('complementary',{name:'今天的约定'}).waitFor();
   await page.evaluate(async()=>{
     const url=performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/state/useAfternoonStoryStore.ts').name;
     const {useAfternoonStoryStore:s}=await import(url);

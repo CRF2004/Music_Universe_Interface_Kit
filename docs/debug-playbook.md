@@ -17,6 +17,9 @@
 
 ## 2. Input, UI & Browser Focus
 
+- **Afternoon fixture timing:** After moving the player to a new chapter, wait for the companion and the live `afternoonNarrative.inReach` before pressing E.
+  Restart opens the radio with M0 playing. Wait for the dial and press F to return to the summer controls.
+
 - **Focused button swallows `E` interaction key:** When a UI button retains focus, pressing `E` or movement keys can be intercepted by DOM focus instead of reaching world interaction. Release/manage focus explicitly and guard movement keys on `blur` / `visibilitychange` (see `KeyboardFocusGuard` in `src/ExperienceRoot.tsx`).
 - **World-space HTML labels intercepting clicks:** Floating 3D HTML labels can block pointer clicks intended for the canvas/camera lock. Set `pointer-events: none` on non-interactive world labels.
 - **Software-rendered WebGL in headless checks:** Headless Chromium without `--enable-unsafe-swiftshader --use-angle=swiftshader` (or hardware GPU) will hit the WebGL2 recovery page instead of entering the world.

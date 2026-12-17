@@ -3,6 +3,9 @@ import { createServer } from 'vite';
 import { browserLaunchEnvironment, findBrowserExecutable } from './browser-regression-harness.mjs';
 
 const suites = {
+  hands: () => import('./check-afternoon-hands-browser.js'),
+  ending: () => import('./check-afternoon-ending-browser.js'),
+  creek: () => import('./check-afternoon-creek-browser.js'),
   route: () => import('./check-afternoon-game-ui-browser.js'),
   transition: () => import('./check-afternoon-music-transition-browser.js'),
   lifecycle: () => import('./check-afternoon-game-ui-lifecycle-browser.js'),

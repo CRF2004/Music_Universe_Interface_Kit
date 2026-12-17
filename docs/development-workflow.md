@@ -194,6 +194,7 @@ release/milestone gates:
     `--query="sprint=1&kite-test=packed&promise-test=newTrail"` for route variants.
     Reports and screenshots land in `output/playwright/`. To run an individual
     module, pass `-- --suite=transition`, `-- --suite=lifecycle`, `-- --suite=departure`,
+    `-- --suite=creek`, `-- --suite=hands`, `-- --suite=ending`,
     `-- --suite=walk`, `-- --suite=story`, `-- --suite=profile-creek`, or
     `-- --suite=profile-home` to `npm run test:afternoon`.
 - **Milestone / gate closure:**

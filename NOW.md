@@ -13,7 +13,9 @@ Complete the authored flagship experience **《把下午带回家》 (*Bring the
 - Authoritative closure matrix: [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md)
 - Latest engineering baseline (2026-12-17, Windows / Node 22):
   - `218` unit tests pass, including checks for cast and prop GLB nodes, camera navigation, and WAV output. Type-check and the `41`-asset production build pass.
-  - Headless Edge with GPU rendering passed `142` full-route checks in `111.106 s` with zero page exceptions (`sprint=1`, `packed/newTrail`, fast skip). See [the development workflow](docs/development-workflow.md#6-validation-matrix) for the command.
+  - Headless Edge with GPU rendering passed `142` full-route checks in `116.705 s` with zero page exceptions (`sprint=1`, `packed/newTrail`, fast skip). Across 14,170 frame intervals the median was 7 ms, p95 14 ms and 16 exceeded 50 ms. See [the development workflow](docs/development-workflow.md#6-validation-matrix) for the command.
+  - First visual pass added instanced paper flowers around the cottage and route, replaced the legacy disc path with the meadow, and refined elbows, paddle and gate grips, ribbon threading and seating. Edge passed departure (19), creek (23), hands (44) and ending (8). Reviewed stills after moving flowers off the deck and reframing ribbon removal and the low bell. The full lap ends with all three facing the table.
+  - Owner review remains open for the pickup by the porch, paddle clearance in motion, paper obscuring Xiaoman during ribbon removal, the bell pull and turns into the seats. The cast uses a fixed thumb and palm with wrist rotation. Individual finger articulation and continuous clearance are unverified.
   - The Edge quick run passed `12` music-transition and `14` playback/UI lifecycle checks, including paused seek, replay, and keyboard use at 800 × 720.
   - The [October performance report](docs/validation/afternoon-home-performance-2026-10-24.md) records the earlier normal-reading run. First-player pacing and final listening remain open.
 
