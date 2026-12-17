@@ -56,6 +56,7 @@ export function loadRuntimeAssetManifest() {
   const baseUrl = import.meta.env.BASE_URL;
   manifestPromise ??= fetch(`${baseUrl}assets/generated/asset-manifest.json`, {
     cache: 'no-cache',
+    signal: AbortSignal.timeout(15000),
   }).then(async (response) => {
     if (!response.ok) {
       throw new Error(`Asset manifest request failed with ${response.status}.`);
@@ -73,8 +74,11 @@ type RuntimeAssetState =
   | { status: 'ready'; asset: RuntimeAssetEntry; error?: undefined }
   | { status: 'error'; asset?: undefined; error: Error };
 
-export function useRuntimeAsset(id: string, type?: RuntimeAssetType): RuntimeAssetState {
-  const [state, setState] = useState<RuntimeAssetState>({ status: 'loading' });
+const loadingAsset = { status: 'loading' } as const;
+
+export function useRuntimeAsset(id: string, type?: RuntimeAssetType, retry = 0): RuntimeAssetState {
+  const key = JSON.stringify([id, type, retry]);
+  const [result, setResult] = useState<{ key: string; state: RuntimeAssetState }>();
 
   useEffect(() => {
     let cancelled = false;
@@ -85,20 +89,20 @@ export function useRuntimeAsset(id: string, type?: RuntimeAssetType): RuntimeAss
         url: resolveRuntimeAssetUrl(asset.url, import.meta.env.BASE_URL),
       }))
       .then((asset) => {
-        if (!cancelled) setState({ status: 'ready', asset });
+        if (!cancelled) setResult({ key, state: { status: 'ready', asset } });
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setState({
+          setResult({ key, state: {
             status: 'error',
             error: error instanceof Error ? error : new Error(String(error)),
-          });
+          } });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [id, type]);
+  }, [id, type, key]);
 
-  return state;
+  return result?.key === key ? result.state : loadingAsset;
 }

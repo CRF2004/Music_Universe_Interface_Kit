@@ -16,6 +16,7 @@ import { useInteractionStore } from '../state/useInteractionStore';
 import { interactionEventBus } from '../interaction/interactionRuntime';
 import { windEchoLevel } from '../interaction/windGardenRuntime';
 import AfternoonActionAudio from './AfternoonActionAudio';
+import { InteractionAssetBoundary } from '../interaction/RuntimeInteractionVisual';
 
 interface AudioE2ETelemetry {
   spatialLoopsPlaying: number;
@@ -217,20 +218,28 @@ function AudioRuntime({ urls }: { urls: AudioUrls }) {
   return (
     <>
       <AfternoonActionAudio context={listener.context} />
-      <SpatialLoop
-        listener={listener}
-        url={urls.portalHum}
-        distance={3.2}
-        volume={0.24 * channelVolume}
-        position={[0, 1.6, -15]}
-      />
-      <SpatialLoop
-        listener={listener}
-        url={urls.windAmbience}
-        distance={22}
-        volume={0.12 * channelVolume}
-        position={[0, 5, -9]}
-      />
+      <InteractionAssetBoundary assetId="portal-hum" fallback={null}>
+        <Suspense fallback={null}>
+          <SpatialLoop
+            listener={listener}
+            url={urls.portalHum}
+            distance={3.2}
+            volume={0.24 * channelVolume}
+            position={[0, 1.6, -15]}
+          />
+        </Suspense>
+      </InteractionAssetBoundary>
+      <InteractionAssetBoundary assetId="wind-ambience" fallback={null}>
+        <Suspense fallback={null}>
+          <SpatialLoop
+            listener={listener}
+            url={urls.windAmbience}
+            distance={22}
+            volume={0.12 * channelVolume}
+            position={[0, 5, -9]}
+          />
+        </Suspense>
+      </InteractionAssetBoundary>
       <UiAndFootstepAudio
         context={listener.context}
         uiHover={urls.uiHover}

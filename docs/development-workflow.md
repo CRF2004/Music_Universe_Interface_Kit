@@ -205,9 +205,10 @@ release/milestone gates:
 ### GitHub Codespaces + Pages 在线验收
 
 1. 打开一键入口，点击 **Create codespace**，等容器完成 `npm ci`。[Codespaces 一键入口](https://codespaces.new/CRF2004/Music_Universe_Interface_Kit?ref=main)
-2. 在 Codespace 终端首次运行 `npm run assets:build`，然后运行 `npm run dev:afternoon`。在 **Ports** 面板打开 **Afternoon Dev Server (3000)**，把地址栏里的路径换成 `/?study=coastal&play=afternoon-whitebox&story=rehearsal`。
+2. 在 Codespace 终端首次运行 `npm run assets:build`，然后运行 `npm run dev:afternoon`。在 **Ports** 面板打开 **Afternoon Dev Server (3000)**，在地址末尾加上 `?play=afternoon`。本机入口为 [《把下午带回家》](http://localhost:3000/?play=afternoon)。旧排演链接仍供开发和回归使用。
 3. 在 Codespace 首次运行 `npx playwright install --with-deps chromium`，再运行 `npm run test:afternoon:quick` 检查音乐切换和播放流程。
-4. 验收已发布的 `main` 时，先确认 Pages 已成功部署要验收的提交，再点试玩链接。[Pages 部署记录](https://github.com/CRF2004/Music_Universe_Interface_Kit/actions/workflows/deploy-pages.yml) · [直达《把下午带回家》](https://crf2004.github.io/Music_Universe_Interface_Kit/?study=coastal&play=afternoon-whitebox&story=rehearsal)
+4. 发布交接前运行 `npm run test:afternoon -- --suite=release --browser=edge --hardware`。在桌面浏览器首次打开正式链接，确认可进入故事、用键盘打开及关闭说明，并检查署名链接。模拟场景和配乐载入失败，确认可以重试或继续。
+5. 记录候选提交 SHA。Pages 部署对应提交后，从线上正式入口复查一次。[Pages 部署记录](https://github.com/CRF2004/Music_Universe_Interface_Kit/actions/workflows/deploy-pages.yml) · [《把下午带回家》正式链接](https://crf2004.github.io/Music_Universe_Interface_Kit/?play=afternoon)
 
 ### Fast-path for approved micro-tasks
 

@@ -6,6 +6,7 @@ import { useExperienceSettingsStore } from './state/useExperienceSettingsStore';
 import OverlayRoot from './ui/OverlayRoot';
 import WorldCanvas from './world/WorldCanvas';
 import { useProjectStore } from './state/useProjectStore';
+import { afternoonRelease } from './project/afternoonEntry';
 
 const movementKeys = [
   ['ArrowUp', 'ArrowUp'],
@@ -52,7 +53,7 @@ export default function ExperienceRoot() {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const saved = window.localStorage.getItem('music-universe.reduced-effects');
     setReducedEffects(saved === null ? media.matches : saved === 'true');
-    if (window.localStorage.getItem('music-universe.onboarding-seen') !== 'true') {
+    if (!afternoonRelease && window.localStorage.getItem('music-universe.onboarding-seen') !== 'true') {
       setHelpOpen(true);
     }
   }, [setHelpOpen, setReducedEffects]);

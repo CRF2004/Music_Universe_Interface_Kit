@@ -196,7 +196,7 @@ function StoryWorldPrompt() {
 const receptionPoints=[afternoonFrame(0,-2,1),afternoonFrame(140,3.05,1),afternoonFrame(210,-2,1)].map(p=>p.position);
 
 export default function AfternoonWhitebox() {
-  const storyMode = new URLSearchParams(window.location.search).get('story') === 'rehearsal';
+  const storyMode = usesAfternoonStory(window.location.search);
   const now=useAfternoonStoryStore(s=>presentDay(s.story)) && storyMode;
 
   const node=useAfternoonStoryStore(state=>state.story.node);
@@ -273,3 +273,4 @@ export default function AfternoonWhitebox() {
     {!storyMode && routeProgress === 6 && <Anchor angle={0}><mesh position={[0, 3, 0]}><torusGeometry args={[1, .08, 5, 24]} /><meshStandardMaterial color="#efce7d" emissive="#8a6122" /></mesh></Anchor>}
   </group>;
 }
+import { usesAfternoonStory } from '../project/afternoonEntry';

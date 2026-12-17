@@ -195,6 +195,7 @@ function CoastalStudyHUD() {
 
 export default function CoastalStudyEntry() {
   const projectId = useProjectStore(state => state.project.id);
-  return projectId === AFTERNOON_ID && new URLSearchParams(window.location.search).get('story') === 'rehearsal'
+  return projectId === AFTERNOON_ID && usesAfternoonStory(window.location.search)
     ? <AfternoonStoryHUD /> : <CoastalStudyHUD />;
 }
+import { usesAfternoonStory } from '../project/afternoonEntry';

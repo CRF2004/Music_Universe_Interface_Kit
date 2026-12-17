@@ -17,6 +17,9 @@
 
 ## 2. Input, UI & Browser Focus
 
+- **Cold-load checks during asset builds:** The asset build rewrites the generated directory. Let it finish before browser checks so the initial manifest and model fetches see a complete set.
+  A failed manifest fetch drops the cached promise. Mounted consumers need an explicit retry to request it again.
+
 - **Afternoon fixture timing:** After moving the player to a new chapter, wait for the companion and the live `afternoonNarrative.inReach` before pressing E.
   Restart opens the radio with M0 playing. Wait for the dial and press F to return to the summer controls.
 

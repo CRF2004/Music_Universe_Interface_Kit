@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { createCoastalStudy } from './coastalStudy';
 import { applyChildhoodScore } from './childhoodScore';
 import { assertMusicWorldProject } from './validateMusicWorldProject';
+import { AFTERNOON_TITLE } from './afternoonEntry';
 
 // P1 authoring experiment: global anchors are independent of the local X/Z editor.
 // Promote this format into the project schema only after the route is validated.
@@ -51,5 +52,13 @@ export function createAfternoonWhitebox() {
   }));
   project.worldBible.premise = '沿着玩具小路绕过星球背面，再从另一侧回到有人等你的家。';
   assertMusicWorldProject(project);
+  return project;
+}
+
+export function createAfternoonReleaseProject() {
+  const project = createAfternoonWhitebox();
+  project.metadata.title = AFTERNOON_TITLE;
+  project.metadata.description = '交钥匙之前，沿着小路找到小满，把这个下午带回家。';
+  project.scene.name = AFTERNOON_TITLE;
   return project;
 }

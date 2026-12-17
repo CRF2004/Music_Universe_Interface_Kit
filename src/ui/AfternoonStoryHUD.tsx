@@ -11,6 +11,8 @@ import { useExperienceSettingsStore } from '../state/useExperienceSettingsStore'
 import './afternoonStory.css';
 import { creekHint, creekStage } from '../project/afternoonCreek';
 import { handInstructions } from '../project/afternoonHands';
+import { afternoonRelease, AFTERNOON_TITLE } from '../project/afternoonEntry';
+import { afternoonSceneStatus, useAfternoonSceneLoading } from '../world/afternoonSceneLoading';
 
 const places = { home: '家门', stream: '溪边', kite: '背坡风筝旁', ridge: '山脊', roof: '屋顶重现的路口' };
 import { useAfternoonPlaybackController } from '../music/runtime/useAfternoonPlaybackController';
@@ -27,6 +29,9 @@ export default function AfternoonStoryHUD() {
   const reduced = useWorldStore(state => state.reducedEffects);
   const setReduced = useWorldStore(state => state.setReducedEffects);
   const worldReady = useWorldStore(state => state.activeWorld?.id === project.scene.id);
+  const sceneModels = useAfternoonSceneLoading(state => state.models);
+  const [sceneTimedOut, setSceneTimedOut] = useState(false);
+  const sceneStatus = afternoonSceneStatus(worldReady, sceneModels, sceneTimedOut);
   const [lineIndex, setLineIndex] = useState(0);
   const [showEnding, setShowEnding] = useState(true);
   const card = afternoonStoryCard(story);
@@ -41,6 +46,11 @@ export default function AfternoonStoryHUD() {
   const canAct = storyCanAct(story);
   const content = useRef<HTMLDivElement>(null);
   const today = presentDay(story);
+  useEffect(() => {
+    if (!afternoonRelease) return;
+    const timer = window.setTimeout(() => setSceneTimedOut(true), 20000);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(()=>{
     document.body.classList.toggle('afternoon-today',today);
     return ()=>document.body.classList.remove('afternoon-today');
@@ -94,18 +104,22 @@ export default function AfternoonStoryHUD() {
     start();
   };
   return <>
-    <header className="coastal-brand"><span className="coastal-mark">✦</span><span>把下午带回家<small>THE LAST SUMMER AFTERNOON</small></span></header>
+    <header className="coastal-brand"><span className="coastal-mark">✦</span><span>{AFTERNOON_TITLE}<small>{afternoonRelease ? 'BRING THE AFTERNOON HOME' : 'THE LAST SUMMER AFTERNOON'}</small></span></header>
     <nav className="coastal-tools" aria-label="Story controls">
       {story.active && <button onClick={restart}>重走这个下午</button>}
       <button aria-pressed={reduced} onClick={() => setReduced(!reduced)}>轻量模式</button>
-      <button onClick={() => useWorldStore.getState().setHelpOpen(true)}>操作</button>
+      <button aria-label={afternoonRelease ? '打开试玩说明与署名' : undefined} onClick={() => useWorldStore.getState().setHelpOpen(true)}>{afternoonRelease ? '说明与署名' : '操作'}</button>
       {story.active && <details className="afternoon-journal"><summary>回看</summary><div>{story.history.length ? story.history.map((item, index) => <p key={index}>{item}</p>) : <p>这个下午才刚开始。</p>}</div></details>}
     </nav>
-    {!story.active ? <section className="afternoon-start" aria-label="故事排演入口">
+    {!story.active ? <section className={afternoonRelease ? 'afternoon-start afternoon-release-start' : 'afternoon-start'} aria-label={afternoonRelease ? AFTERNOON_TITLE : '故事排演入口'}>
       <p>交钥匙前一天 · 初秋</p><h1>把下午<br />带回家</h1>
       <p>清理外公的老屋时，我翻到小满的来信。信上只有一句，明年暑假，你还回来吗？<br />交钥匙之前，我想找到小满，亲口跟她说声对不起。</p>
-      <button disabled={!worldReady || preparingMusic} onClick={startStory}>开始这个下午</button>
-      {!worldReady && <p role="status">正在准备星球与小路…</p>}
+      <button disabled={!worldReady || preparingMusic || afternoonRelease && sceneStatus === 'loading'} onClick={startStory}>{afternoonRelease && musicError ? '先进入故事' : '开始这个下午'}</button>
+      {(afternoonRelease ? sceneStatus === 'loading' : !worldReady) && <p role="status">正在准备星球与小路…</p>}
+      {afternoonRelease && (sceneStatus === 'degraded' || sceneStatus === 'blocked') && <div role="alert">
+        <p>{sceneStatus === 'degraded' ? '部分场景暂未载入。你可以先用简化画面继续。' : '场景启动超时，请重新载入。'}</p>
+        <button onClick={() => window.location.reload()}>重新载入场景</button>
+      </div>}
       {preparingMusic && <p role="status">正在准备这个下午的声音…</p>}
       <small>WASD 散步 · E 互动 · F 切换时空</small>
     </section> : <>
@@ -162,6 +176,11 @@ export default function AfternoonStoryHUD() {
       {musicError && <p>{musicError}<button onClick={retry}>重试当前配乐</button></p>}
       <details><summary>音乐署名</summary><p>{project.track.rights.attribution} · 原曲节选、循环与滤波，随时空切换</p></details>
     </details>
+    {afternoonRelease && story.active && sceneStatus === 'degraded' && <details className="afternoon-sound-menu afternoon-scene-recovery" aria-label="场景载入提示">
+      <summary>部分画面暂不可用</summary>
+      <p>重新载入会从故事开头开始。</p>
+      <button onClick={() => window.location.reload()}>重新载入场景</button>
+    </details>}
     {musicError && <p role="alert" className="afternoon-audio-error">{musicError}<button onClick={retry}>重试配乐</button></p>}
     <p className="coastal-hint">{flying ? 'WASD 跑动 · X 放线 · Z 收线 · F 切换时空' : story.echoes.inspecting && story.node==='homeward' ? 'E 翻看信件 · F 回到那年' : story.echoes.inspecting ? '← → 调整 · E 操作 · F 回到那年' : story.echoes.open ? 'WASD 散步 · E 查看 · F 回到那年' : story.node==='end' ? 'F 切换两个下午' : dialogueOpen ? 'Enter 继续 · 1 / 2 回应 · Esc 离开对话' : 'WASD 散步 · E 互动 · Esc 松开鼠标'}</p>
   </>;

@@ -3,6 +3,8 @@ import type { MusicAnalysis } from '../music/analysis/musicAnalysis';
 import type { MusicTempo } from '../music/analysis/musicTempo';
 import { buildWorldProject, type WorldBuildOptions } from '../project/worldBuilder';
 import { defaultMusicWorldProject } from '../content/defaultMusicWorldProject';
+import { afternoonRelease } from '../project/afternoonEntry';
+import { createAfternoonReleaseProject } from '../project/afternoonWhitebox';
 import { editableEnvironmentKeys, environmentPayloadIssues, type EditableEnvironment } from '../project/environmentEditing';
 import {
   exportMusicWorldProject,
@@ -123,7 +125,7 @@ function librarySnapshot(state: Pick<ProjectState, 'activeProjectId' | 'drafts'>
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => {
-  const initial = cloneDefaultProject();
+  const initial = afternoonRelease ? createAfternoonReleaseProject() : cloneDefaultProject();
   const applyEdit = (edit: ProjectEdit, direction: 'before' | 'after', history: boolean) => {
     const state = get();
     const project = cloneProject(state.project);
@@ -172,8 +174,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     project: initial,
     drafts: [{ project: initial, deletedAt: null }],
     activeProjectId: initial.id,
-    status: 'loading',
-    hydrated: false,
+    status: afternoonRelease ? 'ready' : 'loading',
+    hydrated: afternoonRelease,
     revision: 0,
     lastSavedAt: null,
     error: null,

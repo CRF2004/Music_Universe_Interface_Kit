@@ -15,3 +15,16 @@
 .afternoon-asset-recovery{display:grid;gap:5px;width:180px;padding:8px;background:#fff5dfed;border-radius:9px;color:#36584b;font-size:11px;text-align:center}.afternoon-asset-recovery button{font-size:11px;text-decoration:underline;cursor:pointer}
 .afternoon-trail-controls{left:auto;right:24px;bottom:90px;transform:none;width:270px;padding:14px 18px}.afternoon-trail-controls p{font-size:14px}.afternoon-trail-controls span{display:block;line-height:1.7}@media(max-width:850px){.afternoon-trail-controls{right:16px;bottom:65px;width:210px;padding:12px}.afternoon-trail-controls p{font-size:12px}}
 .afternoon-sound-menu>label{display:block;margin-top:8px;line-height:1.7}.afternoon-sound-menu>label input{display:block;margin-top:5px}
+.afternoon-release-start {
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 145px);
+  overflow-y: auto;
+}
+.afternoon-release-start button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.afternoon-scene-recovery {
+  top: 85px;
+  bottom: auto;
+}

@@ -4,6 +4,7 @@ import { useInteractionStore } from '../state/useInteractionStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { useExplorationMode } from './useExplorationMode';
 import { useProjectStore } from '../state/useProjectStore';
+import { afternoonRelease, AFTERNOON_TITLE } from '../project/afternoonEntry';
 
 function blockedMessage(interactionId: string, flags: Readonly<Record<string, unknown>>) {
   if (interactionId === 'memory-archive' && flags['journey.started'] !== true) {
@@ -69,7 +70,7 @@ export default function JourneyRuntimeHUD() {
   useEffect(() => {
     if (!helpOpen) return;
     const helpTrigger = document.querySelector<HTMLElement>(
-      '[aria-label="Open journey guide"]',
+      afternoonRelease ? '[aria-label="打开试玩说明与署名"]' : '[aria-label="Open journey guide"]',
     );
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -158,13 +159,28 @@ export default function JourneyRuntimeHUD() {
             ref={helpDialogRef}
             aria-labelledby="journey-welcome-title"
             aria-modal="true"
-            className="comic-panel w-full max-w-xl"
+            className="comic-panel max-h-[90dvh] w-full max-w-xl overflow-y-auto"
             role="dialog"
           >
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-comic-blue">Memory Journey</p>
+            {!afternoonRelease && <p className="text-xs font-bold uppercase tracking-[0.2em] text-comic-blue">Memory Journey</p>}
             <h1 id="journey-welcome-title" className="mt-2 font-display text-4xl font-black">
-              {wind ? '把风带回来。' : coastal ? '带一段回声回家。' : 'Carry one memory home.'}
+              {afternoonRelease ? AFTERNOON_TITLE : wind ? '把风带回来。' : coastal ? '带一段回声回家。' : 'Carry one memory home.'}
             </h1>
+            {afternoonRelease ? <>
+              <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+                <li><strong>WASD / 方向键</strong> 散步</li>
+                <li><strong>点击画面后移动鼠标</strong> 转动视角</li>
+                <li><strong>E</strong> 走近后互动</li>
+                <li><strong>Enter / 1 / 2</strong> 继续对话或回应</li>
+                <li><strong>F</strong> 按提示切换两个下午</li>
+                <li><strong>Esc</strong> 松开鼠标或退出当前操作</li>
+              </ul>
+              <h2 className="mt-5 font-bold">游玩建议</h2>
+              <p className="text-sm leading-6">使用带键盘和鼠标的电脑，开启浏览器硬件加速。画面卡顿时可打开「轻量模式」。触屏操作尚未支持。若在其他入口选用本地音频，刷新后需要重新选择文件。</p>
+              <h2 className="mt-5 font-bold">署名与使用许可</h2>
+              <p className="text-sm leading-6"><a className="underline" href="https://www.scottbuckley.com.au/library/childhood/" target="_blank" rel="noreferrer">《Childhood》— Scott Buckley</a>，以 <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> 授权。本作调整了音量，并按故事使用节选、循环与滤波。</p>
+              <p className="text-sm leading-6">故事、原创场景与角色 © 2026 Music Universe contributors（MIT）。部分音效来自 Kenney（CC0）。</p>
+            </> : <>
             <p className="mt-4 text-lg leading-relaxed">
               {wind ? '找到长椅旁的纸风车，带到圆形花圃。按 E 插上、转好方向，听一阵风来，再沿花瓣走进花亭。音乐结束后仍可继续。' : coastal ? '先与守园人交谈，再去左侧的记忆工坊。带上记忆，等音乐为归途开门。' : 'Meet the Guide, recover the Archive’s memory, and follow the music to the Departure Gate.'}
             </p>
@@ -176,15 +192,16 @@ export default function JourneyRuntimeHUD() {
               <li><strong>Run:</strong> Shift</li>
               <li><strong>Release mouse:</strong> Esc</li>
             </ul>
+            </>}
             <button
               autoFocus
               className="comic-button mt-6 w-full bg-comic-blue py-3 text-lg text-white"
               onClick={() => {
-                window.localStorage.setItem('music-universe.onboarding-seen', 'true');
+                if (!afternoonRelease) window.localStorage.setItem('music-universe.onboarding-seen', 'true');
                 setHelpOpen(false);
               }}
             >
-              {coastal ? '回到花园' : 'Enter the world'}
+              {afternoonRelease ? '关闭说明' : coastal ? '回到花园' : 'Enter the world'}
             </button>
           </section>
         </div>

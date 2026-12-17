@@ -31,7 +31,7 @@ export interface RuntimeInteractionVisualProps {
 }
 
 export class InteractionAssetBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode; assetId: string },
+  { children: ReactNode; fallback: ReactNode; assetId: string; onError?: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -41,8 +41,9 @@ export class InteractionAssetBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    this.props.onError?.();
     console.warn(
-      `[Asset Pipeline]: Interaction model "${this.props.assetId}" failed to load.`,
+      `[Asset Pipeline]: "${this.props.assetId}" failed to load.`,
       error,
       info,
     );

@@ -30,11 +30,34 @@ const content = {
   },
 } as const;
 
+const releaseContent = {
+  'touch-only': {
+    eyebrow: AFTERNOON_TITLE,
+    title: '请换到电脑上继续',
+    body: '请使用键盘和鼠标游玩。目前暂不支持触屏操作。',
+  },
+  'webgl2-unavailable': {
+    eyebrow: AFTERNOON_TITLE,
+    title: '需要开启 3D 图形支持',
+    body: '请打开浏览器的硬件加速，或换用支持 WebGL 2 的桌面浏览器，然后重新载入。',
+  },
+  'runtime-error': {
+    eyebrow: AFTERNOON_TITLE,
+    title: '场景未能载入',
+    body: '请检查网络连接，再重新载入这个下午。',
+  },
+  'context-lost': {
+    eyebrow: AFTERNOON_TITLE,
+    title: '3D 画面中断了',
+    body: '重新载入会从故事开头开始。如果画面卡顿，可以打开轻量模式。',
+  },
+} satisfies Record<WorldStartupFallbackProps['kind'], { eyebrow: string; title: string; body: string }>;
+
 export default function WorldStartupFallback({
   kind,
   onRetry,
 }: WorldStartupFallbackProps) {
-  const message = content[kind];
+  const message = (afternoonRelease ? releaseContent : content)[kind];
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-[#26375d] p-6 text-ink">
@@ -61,10 +84,11 @@ export default function WorldStartupFallback({
             onClick={onRetry}
             type="button"
           >
-            Reload world
+            {afternoonRelease ? '重新载入场景' : 'Reload world'}
           </button>
         )}
       </section>
     </main>
   );
 }
+import { afternoonRelease, AFTERNOON_TITLE } from '../project/afternoonEntry';

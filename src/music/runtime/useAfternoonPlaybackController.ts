@@ -10,15 +10,15 @@ import { interactionEventBus } from '../../interaction/interactionRuntime';
 import { useInteractionStore } from '../../state/useInteractionStore';
 import { continuedMusicEnvelope, planStoryMusicTransition, recordStoryMusicTransition, releaseStorySource, storyMusicEnvelope, type ContinuedMusic } from './afternoonMusicTransition';
 import { breeze } from '../../project/afternoonBreeze';
+import { fetchAfternoonMusic } from './afternoonMusicLoad';
 
 export function useAfternoonPlaybackController() {
   const { story, reset, begin, choose } = useAfternoonStoryStore();
   const project = useProjectStore(state => state.project);
   const audio = useAudioPlayerStore();
-  const asset = useRuntimeAsset(CHILDHOOD_ASSET_ID, 'audio');
-  const [preparingMusic, setPreparingMusic] = useState(false);
-  const [musicError, setMusicError] = useState('');
   const [retry, setRetry] = useState(0);
+  const asset = useRuntimeAsset(CHILDHOOD_ASSET_ID, 'audio', retry);
+  const [loadError, setMusicError] = useState('');
   const [activeMusic, setActiveMusic] = useState<string | null>(null);
   const activeMusicRef = useRef<string | null>(null);
   const handled = useRef(0);
@@ -27,6 +27,10 @@ export function useAfternoonPlaybackController() {
   const userMusicPaused=useRef(false);
   const sourceMatches = project.track.source === 'asset' && project.track.assetId === CHILDHOOD_ASSET_ID;
   const sourceKey = projectTrackKey(project.track);
+  const musicError = sourceMatches
+    ? loadError || (asset.status === 'error' && !audio.track ? '配乐资源暂时无法读取。你可以先继续故事，稍后重试。' : '')
+    : '';
+  const preparingMusic = sourceMatches && !story.active && !audio.track && !musicError;
   const music = afternoonPlaybackScenes.find(item => item.id === activeMusic);
   useEffect(() => {
     if(new URLSearchParams(location.search).has('e2e'))window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__=[];
@@ -50,20 +54,25 @@ export function useAfternoonPlaybackController() {
   useEffect(() => {
     if (story.active || !sourceMatches || asset.status !== 'ready' || useAudioPlayerStore.getState().track) return;
     const abort = new AbortController();
-    const timer = window.setTimeout(() => abort.abort(), 15000);
+    const timer = window.setTimeout(() => {
+      setMusicError('配乐载入超时。你可以先继续故事，稍后重试。');
+      abort.abort();
+    }, 15000);
     const unsubscribe = useProjectStore.subscribe((state, previous) => {
       if (state.activeProjectId !== previous.activeProjectId || projectTrackKey(state.project.track) !== projectTrackKey(previous.project.track)) abort.abort();
     });
-    setPreparingMusic(true);
     void (async () => {
       try {
-        const response = await fetch(asset.asset.url, { signal: abort.signal });
-        if (!response.ok) throw new Error('音乐暂时载入失败，可以继续游玩，稍后重试。');
-        const blob = await response.blob();
+        const file = await fetchAfternoonMusic(asset.asset.url, abort.signal);
+        await useAudioPlayerStore.getState().load(file, { assetTrack: project.track, reattach: true, signal: abort.signal });
         if (abort.signal.aborted) return;
-        await useAudioPlayerStore.getState().load(new File([blob], 'Childhood.ogg', { type: blob.type || 'audio/ogg' }), { assetTrack: project.track, reattach: true, signal: abort.signal });
-      } catch (error) { if (!abort.signal.aborted) setMusicError(error instanceof Error ? error.message : '音乐暂不可用。'); }
-      finally { window.clearTimeout(timer); setPreparingMusic(false); }
+        const player = useAudioPlayerStore.getState();
+        if (!player.track) throw new Error('浏览器无法读取配乐。你可以先继续故事，稍后重试。');
+      } catch (error) {
+        if (!abort.signal.aborted) setMusicError(error instanceof Error ? error.message : '配乐暂时无法播放。');
+      } finally {
+        window.clearTimeout(timer);
+      }
     })();
     return () => { abort.abort(); unsubscribe(); window.clearTimeout(timer); };
   }, [asset, sourceMatches, sourceKey, story.active, project.track, retry]);
@@ -79,6 +88,7 @@ export function useAfternoonPlaybackController() {
   // Latest scene wins. A canceled request cannot rebind the project or start an old cue.
   useEffect(() => {
     if (!sourceMatches || !story.active || !story.musicRequest || handled.current === story.musicRequest.revision) return;
+    if (!useAudioPlayerStore.getState().track && asset.status !== 'ready') return;
     const request = story.musicRequest;
     const segment = afternoonPlaybackScenes.find(item => item.id === request.id);
     if (!segment) return;
@@ -94,11 +104,9 @@ export function useAfternoonPlaybackController() {
       try {
         if (!useAudioPlayerStore.getState().track) {
           if (asset.status !== 'ready') throw new Error('配乐还未准备好，可继续故事，稍后重试。');
-          const response = await fetch(asset.asset.url, { signal: abort.signal });
-          if (!response.ok) throw new Error('配乐载入失败，可继续故事，稍后重试。');
-          const blob = await response.blob();
+          const file = await fetchAfternoonMusic(asset.asset.url, abort.signal);
           if (!isCurrent()) return;
-          await useAudioPlayerStore.getState().load(new File([blob], 'Childhood.ogg', { type: blob.type || 'audio/ogg' }), { assetTrack: project.track, reattach: true, signal: abort.signal });
+          await useAudioPlayerStore.getState().load(file, { assetTrack: project.track, reattach: true, signal: abort.signal });
         }
         if (!isCurrent()) return;
         const player = useAudioPlayerStore.getState();
@@ -208,7 +216,10 @@ export function useAfternoonPlaybackController() {
     restart,
     choose: chooseAtSourceTime,
     seek: audio.seek,
-    retry: () => setRetry(value => value + 1),
+    retry: () => {
+      setMusicError('');
+      setRetry(value => value + 1);
+    },
     togglePlayback: () => {
       userMusicPaused.current = audio.playing;
       if (audio.playing) audio.pause();

@@ -13,6 +13,7 @@ import ProjectDraftController from '../project/ProjectDraftController';
 import CoastalStudyController from '../project/CoastalStudyController';
 import CoastalStudyHUD from './CoastalStudyHUD';
 import { useProjectStore } from '../state/useProjectStore';
+import { afternoonRelease } from '../project/afternoonEntry';
 
 export default function OverlayRoot() {
   const coastal = useProjectStore(state => state.project.scene.environment.look === 'coastal-garden-v1');
@@ -63,11 +64,10 @@ export default function OverlayRoot() {
   return (
     <div className="fixed inset-0 pointer-events-none z-50">
       <Prompt />
-      <ProjectDraftController />
-      <CoastalStudyController />
+      {!afternoonRelease && <><ProjectDraftController /><CoastalStudyController /></>}
       {coastal ? <CoastalStudyHUD /> : <ActionDock />}
       <MusicRuntimeController />
-      {coastal ? <details className="coastal-audio"><summary>音乐设置</summary><MusicPlayerHUD /></details> : <MusicPlayerHUD />}
+      {!afternoonRelease && (coastal ? <details className="coastal-audio"><summary>音乐设置</summary><MusicPlayerHUD /></details> : <MusicPlayerHUD />)}
       <MusicNarrationHUD />
       <JourneyRuntimeHUD />
       <AnimatePresence>

@@ -9,6 +9,7 @@ const suites = {
   route: () => import('./check-afternoon-game-ui-browser.js'),
   transition: () => import('./check-afternoon-music-transition-browser.js'),
   lifecycle: () => import('./check-afternoon-game-ui-lifecycle-browser.js'),
+  release: () => import('./check-afternoon-release-browser.js'),
   departure: () => import('./check-afternoon-departure-browser.js'),
   walk: () => import('./check-afternoon-route-browser.js'),
   story: () => import('./check-afternoon-story-browser.js'),
@@ -27,7 +28,9 @@ if ((!dev && !selected.every(name => Object.hasOwn(suites, name))) ||
   throw new Error(`Use --suite=quick or one of ${Object.keys(suites).join(', ')}. Use --browser=chrome or --browser=edge for an installed browser.`);
 }
 
-const route = new URLSearchParams('study=coastal&play=afternoon-whitebox&story=rehearsal&e2e=1');
+const route = new URLSearchParams(suite === 'release'
+  ? 'play=afternoon'
+  : 'study=coastal&play=afternoon-whitebox&story=rehearsal&e2e=1');
 for (const [name, value] of new URLSearchParams(option('query'))) route.set(name, value);
 if (suite === 'walk') route.delete('story');
 if (suite === 'transition' || suite === 'quick') route.set('e2e', '1');
@@ -83,7 +86,8 @@ try {
           await page.screenshot({ path: `output/playwright/afternoon-${name}-failure.png`, timeout: 5_000 }).catch(() => {});
           throw error;
         });
-        if (errors.length) throw new Error(`Browser errors: ${errors.join('\n')}`);
+        const unexpectedErrors = errors.filter(message => !result?.expectedErrors?.some(pattern => pattern.test(message)));
+        if (unexpectedErrors.length) throw new Error(`Browser errors: ${unexpectedErrors.join('\n')}`);
         const count = Array.isArray(result?.checks) ? result.checks.length : result?.checks;
         console.log(`${name}: ${typeof count === 'number' ? `${count} checks passed` : 'completed'}${result?.storySeconds ? ` (${result.storySeconds}s)` : ''}`);
       } finally {

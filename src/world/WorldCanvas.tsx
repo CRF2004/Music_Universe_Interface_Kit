@@ -9,6 +9,7 @@ import { useInteractionStore } from '../state/useInteractionStore';
 import WorldStartupFallback from '../ui/WorldStartupFallback';
 import { useProjectStore } from '../state/useProjectStore';
 import { getWorldLook } from './worldLooks';
+import { usesAfternoonStory } from '../project/afternoonEntry';
 
 const PhysicsWorld = lazy(() => import('./PhysicsWorld'));
 
@@ -44,7 +45,7 @@ export default function WorldCanvas() {
   const reducedEffects = useWorldStore((state) => state.reducedEffects);
   const activePanelId = useInteractionStore((state) => state.activePanelId);
   const illustrated = useProjectStore(state => state.project.id === AFTERNOON_ID)
-    && new URLSearchParams(window.location.search).get('story') === 'rehearsal';
+    && usesAfternoonStory(window.location.search);
   const spherical = useProjectStore((state) => state.project.scene.environment.terrain.type === 'sphere');
   const lookId = useProjectStore(state => state.project.scene.environment.look);
   const look = getWorldLook(lookId);

@@ -11,6 +11,7 @@ Complete the authored flagship experience **《把下午带回家》 (*Bring the
 
 - Active playtest: [回声 · 交钥匙前的下午](docs/design/afternoon-autumn.md). Walk both seasons, tune the radio and follow Childhood through the letters and the call.
 - Authoritative closure matrix: [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md)
+- Formal entry: [local](http://localhost:3000/?play=afternoon) and [Pages once the candidate is deployed](https://crf2004.github.io/Music_Universe_Interface_Kit/?play=afternoon). The entry includes controls, credits and desktop recommendations. Keep using the legacy rehearsal link for existing browser scripts.
 - Latest engineering baseline (2026-12-17, Windows / Node 22):
   - `218` unit tests pass, including checks for cast and prop GLB nodes, camera navigation, and WAV output. Type-check and the `41`-asset production build pass.
   - Headless Edge with GPU rendering passed `142` full-route checks in `116.705 s` with zero page exceptions (`sprint=1`, `packed/newTrail`, fast skip). Across 14,170 frame intervals the median was 7 ms, p95 14 ms and 16 exceeded 50 ms. See [the development workflow](docs/development-workflow.md#6-validation-matrix) for the command.
@@ -27,9 +28,9 @@ Complete the authored flagship experience **《把下午带回家》 (*Bring the
    - Observe a first-time player from entry through the ending. The latest timed regression uses sprint and fast skip.
    - Final polish review on character acting/turning/seating/handovers noted in [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md).
 3. **Cold load, recovery & supported-browser release gates:**
-   - Verify cold load/failure recovery and supported desktop browser/device coverage beyond the local RTX 4050 Edge baseline.
+   - The release browser suite checks cold entry, the keyboard guide, missing music/effects, manifest retry, and cottage fallback/reload in desktop Edge. Extend coverage to more desktop browsers and devices before closing the gate.
 4. **Sharing & handoff entry:**
-   - Prepare final playable entry, credits/attribution, user controls guide, known limitations, and traceable release state.
+   - Record the release commit and verify the deployed Pages entry using the [release checklist](docs/development-workflow.md#github-codespaces--pages-在线验收).
 
 ## Known Constraints & "Not Now"
 
@@ -40,5 +41,5 @@ Complete the authored flagship experience **《把下午带回家》 (*Bring the
 
 - Preserve all pre-existing user-owned modified/untracked files unless explicitly asked to clean or commit them.
 - For daily iteration, use `npm run dev:afternoon` and `npm run test:afternoon:quick` with already generated assets. Reserve the production build and full-route regressions for milestone closure. See [development-workflow.md](docs/development-workflow.md).
-- `.playwright-cli/` is a local browser artifact and should not be committed.
-- `Music_Universe_PR7_Local_Agent_Handoff_2026-07-17.md` is historical handoff material; archive or remove in a dedicated housekeeping change.
+- `.playwright-cli/` and `output/` contain ignored browser artifacts.
+- Historical PR 7 handoff: [archive](docs/archive/Music_Universe_PR7_Local_Agent_Handoff_2026-07-17.md).
