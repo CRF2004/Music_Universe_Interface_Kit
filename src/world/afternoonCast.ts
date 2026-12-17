@@ -64,7 +64,10 @@ export function bindCast(kind: AfternoonPerson, parts: Parts, clips: AnimationCl
     parts.torso.rotation.set((kind === 'grandfather' ? .075 : 0)+.07*shy+.018*breath,0,0);
     if (!crouching && !reduced) walk(cycle, movement);
     if (greeting < 1) greet(greeting, MathUtils.smoothstep(1-greeting,0,.16));
-    if (seat > 0) sit(seat, 1);
+    if (seat > 0) {
+      sit(MathUtils.smoothstep(seat,0,1), 1);
+      if(!reduced)parts.torso.rotation.x+=.14*Math.sin(Math.PI*seat);
+    }
 
     const idle=isChild && story.active && story.facts.boatShared && !story.location &&
       !story.echoes.open && !busy && !seated && !reduced && !dialogue && speed<.28;

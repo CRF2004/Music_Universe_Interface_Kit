@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
-import { Group, Object3D, Vector3 } from 'three';
+import { Group, Object3D, Quaternion, Vector3 } from 'three';
 import AfternoonAsset from './AfternoonAsset';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { useWorldStore } from '../state/useWorldStore';
 import { afternoonSeat } from '../project/afternoonStaging';
+import { afternoonFrame } from '../project/afternoonWhitebox';
+import { creekGrip } from '../project/afternoonChoreography';
 import AfternoonHeldMap from './AfternoonHeldMap';
 import { AfternoonChalk, AfternoonWindWheel } from './AfternoonDepartureWorld';
 import { afternoonCooperationStage, afternoonPackedCarry, type AfternoonHand } from '../project/afternoonChoreography';
@@ -16,6 +18,8 @@ import { bindCast } from './afternoonCast';
 import { afternoonCarriedKiteName, afternoonCastModel, afternoonCastNodes, afternoonCharacterName, afternoonFlyingGripName } from './afternoonModelContract';
 
 const carry=afternoonPackedCarry();
+const pointRotation=new Quaternion(),palmAxis=afternoonPalm.clone().normalize();
+const creekFrame=afternoonFrame(140,3);
 
 export default function AfternoonCharacter({ kind, adult=false }: { adult?:boolean; kind: 'player' | 'xiaoman' | 'grandfather' }) {
   const flying=useAfternoonStoryStore(s=>s.flying);
@@ -57,7 +61,7 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
     const actor=adult ? undefined : afternoonCooperationStage(s)?.actors[kind];
     const parentScale=root.current.parent?.getWorldScale(new Vector3()).y??1;
     const seat = s.active && s.node === 'end' ? afternoonSeat(kind) : null;
-    const seated = !!seat && point.current.distanceTo(seat.position)<.55;
+    const seated = !!seat && point.current.distanceTo(seat.position)<(kind==='player'?.55:.22);
     const height = seated && seat && kind==='player' && root.current.parent
       ? root.current.parent.worldToLocal(seat.position).y - (adult ? .205 : 0) : -(actor?.crouch??0)/parentScale;
     root.current.position.y += (height-root.current.position.y)*(1-Math.exp(-12*Math.min(.05,dt)));
@@ -101,8 +105,8 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
       if (p['left-forearm']) p['left-forearm'].quaternion.copy(mapCarry.lower);
     }
     if (hasWheel&&!stowed || holdsChalk) {
-      if (p['right-arm']) p['right-arm'].rotation.set(-.25,0,0);
-      if (p['right-forearm']) p['right-forearm'].rotation.set(-.8,0,0);
+      if (p['right-arm']) p['right-arm'].rotation.set(-.37,0,.16);
+      if (p['right-forearm']) p['right-forearm'].rotation.set(-.97,0,0);
     }
 
     if(flying && kind!=='grandfather'){
@@ -115,7 +119,10 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
     const errors:Partial<Record<AfternoonHand,number>>={};
     for(const side of ['left','right'] as const){
       const upper=p[`${side}-arm`],lower=p[`${side}-forearm`];
-      const contact=actor?.hands[side]??(carrying&&side==='left'?{target:root.current.localToWorld(carry.palm.clone())}:undefined);
+      const steering=kind==='xiaoman'&&side==='right'&&s.creek.mode==='playing';
+      const contact=actor?.hands[side]??(steering
+        ? {target:creekGrip(s).applyQuaternion(creekFrame.quaternion).add(creekFrame.position)}
+        : carrying&&side==='left'?{target:root.current.localToWorld(carry.palm.clone())}:undefined);
       if(!upper||!lower||!upper.parent)continue;
       if(!contact){
         const oldUpper=side==='left'?saved.leftUpper:saved.rightUpper,oldLower=side==='left'?saved.leftLower:saved.rightLower;
@@ -127,6 +134,10 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
       upper.parent.updateWorldMatrix(true,false);
       const target=upper.parent.worldToLocal(contact.target.clone());
       const aim=aimAfternoonArm(upper.position,target),amount=1-Math.exp(-22*Math.min(.05,dt));
+      if(s.hands.kind==='bell'&&kind!=='grandfather'){
+        const twist=side==='left'?.6*Math.sin(Math.PI*2*Math.min(1,s.hands.progress/.68)):.28;
+        aim.lower.multiply(pointRotation.setFromAxisAngle(palmAxis,twist));
+      }
       const oldUpper=side==='left'?saved.leftUpper:saved.rightUpper,oldLower=side==='left'?saved.leftLower:saved.rightLower;
       if(oldUpper)upper.quaternion.copy(oldUpper).slerp(aim.upper,amount);
       if(oldLower)lower.quaternion.copy(oldLower).slerp(aim.lower,amount);

@@ -204,8 +204,11 @@ export default function CameraRig() {
       const bell=handStory.hands.kind==='bell';
       const drawing=handStory.hands.kind==='map';
       const trail=drawing&&handStory.facts.promiseChoice==='newTrail';
-      const position = new THREE.Vector3(trail ?.5:drawing ? 2.4 : bell ? 2 : ribbon ? .2 : flying ? 5.5 : atHome ? 4.5 : untangling ? 1.35 : 2.8,trail ?4:drawing ? 2.8 : bell ? 2.7 : ribbon ? 2.3 : flying ? 6.5 : atHome ? 4.2 : untangling ? 3.45 : 2.5,trail ?5.2:drawing ? 5.6 : bell ? 4 : ribbon ? -4 : flying ? 12 : atHome ? 7 : 4.5).applyQuaternion(frame.quaternion).add(frame.position);
-      const target = new THREE.Vector3(0,trail?.35:flying ? 3.2 : ribbon ? 1.05 : 1.2,trail?1.85:handStory.hands.kind==='map'?1.4:0).applyQuaternion(frame.quaternion).add(frame.position);
+      const position = new THREE.Vector3(trail ?.5:drawing ? 2.4 : flying ? 5.5 : atHome ? 4.5 : untangling ? 1.35 : 2.8,trail ?4:drawing ? 2.8 : flying ? 6.5 : atHome ? 4.2 : untangling ? 3.45 : 2.5,trail ?5.2:drawing ? 5.6 : flying ? 12 : atHome ? 7 : 4.5);
+      if(bell)position.set(.15,2.32,2.8);
+      if(ribbon)position.set(.18,2.14,3.1);
+      position.applyQuaternion(frame.quaternion).add(frame.position);
+      const target = new THREE.Vector3(0,trail?.35:flying ? 3.2 : ribbon ? .86 : bell ? 1.02 : 1.2,trail?1.85:handStory.hands.kind==='map'?1.4:0).applyQuaternion(frame.quaternion).add(frame.position);
       camera.up.copy(surfaceUp(frame.position.toArray(),radius));
       if(reducedEffects){camera.position.copy(position);lookAtTarget.current.copy(target);}else{easing.damp3(camera.position,position,.4,dt);easing.damp3(lookAtTarget.current,target,.4,dt);}
       camera.lookAt(lookAtTarget.current);return;

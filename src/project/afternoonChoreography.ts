@@ -1,12 +1,18 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import type { AfternoonStoryState } from './afternoonStory';
 import { afternoonFrame } from './afternoonWhitebox';
+import { creekStage } from './afternoonCreek';
 import { kiteFoldAngles, type AfternoonPerson } from './afternoonStaging';
 import { afternoonWindowDrawing } from './afternoonDrawing';
 import { afternoonTrailPose } from './afternoonTrail';
 import { afternoonMapReturnPose,mapDrawingProgress } from './afternoonMapReturn';
 
 export const AFTERNOON_CHILD_SCALE=.8*.88;
+export function creekGrip(s:AfternoonStoryState) {
+  const gate=s.facts.boatRole==='playerHelm';
+  const z=gate?(creekStage(s.creek)===0?-3:1):-4.15+s.creek.distance;
+  return new Vector3(gate?1.44:1.39+.07*s.creek.lateral,.72,z+.21);
+}
 export const AFTERNOON_KITE_SCALE=.65;
 // Keep the low fork behind the cast. The taut line runs from the fork
 // to the raised palm, then down to the other child's spool.
@@ -82,13 +88,24 @@ export function afternoonKiteStage(s: AfternoonStoryState): AfternoonKiteStage |
   if(!controlled)delete actors.player;
   return {frame,actors};
 }
+export function bellThread(progress:number) {
+  const wrap=ease(progress/.68)*Math.PI*2;
+  const pull=ease((progress-.68)/.32);
+  const loop=new Vector3(.06+.048*Math.cos(wrap),1.02+.062*Math.sin(wrap),-.10-.04*Math.sin(wrap));
+  const feed=new Vector3(.07+.105*pull,1.01+.05*Math.sin(wrap)-.055*pull,.21);
+  const receive=new Vector3(-.04-.08*pull,.94-.06*pull,.19);
+  const knot=new Vector3(0,.97,-.14);
+  const points=[feed,loop,new Vector3(.04,.96,-.22),new Vector3(-.04,.96,-.22),knot,receive];
+  return {loop,feed,receive,strokes:points.slice(1).map((end,i)=>({start:points[i],end,visible:true}))};
+}
 export function afternoonBellStage(s:AfternoonStoryState):AfternoonKiteStage|null {
   if(!s.active||s.node!=='bell'||s.hands.mode==='idle')return null;
+  const thread=bellThread(s.hands.progress);
   const frame=afternoonFrame(0,-2.4),world=(p:Vector3)=>p.clone().applyQuaternion(frame.quaternion).add(frame.position);
   const actor=(position:Vector3,yaw:number,hands:Partial<Record<AfternoonHand,Vector3>>):AfternoonActorStage=>({position:world(position),quaternion:frame.quaternion,yaw,crouch:0,hands:Object.fromEntries(Object.entries(hands).map(([side,p])=>[side,{target:world(p)}]))});
   return {frame,actors:{
-    player:actor(new Vector3(.42,0,0),-Math.PI/2,{left:new Vector3(0,1.02,-.23),right:new Vector3(.05,1.02,.23)}),
-    xiaoman:actor(new Vector3(-.25,0,-.02),Math.PI/2,{left:new Vector3(-.04,.94,.19)}),
+    player:actor(new Vector3(.4,0,0),-Math.PI/2,{left:thread.loop,right:thread.feed}),
+    xiaoman:actor(new Vector3(-.25,0,-.02),Math.PI/2,{left:thread.receive}),
     grandfather:actor(new Vector3(0,0,-.58),0,{right:new Vector3(.32,1.1,-.2)}),
   }};
 }

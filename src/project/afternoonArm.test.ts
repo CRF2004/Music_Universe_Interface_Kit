@@ -19,6 +19,8 @@ it('two existing arm segments reach valid palms and clamp impossible or coincide
 });
 it('all four palms in the three-person bell scene reach without arm stretching',()=>{
   const s=initialAfternoonStory();s.active=true;s.node='bell';s.hands={kind:'bell',mode:'working',progress:0,windWait:0,latched:false};
+  for(let i=0;i<=40;i++){
+  s.hands.progress=i/40;
   const stage=afternoonBellStage(s);assert.ok(stage);
   for(const [person,actor] of Object.entries(stage.actors)){
     const scale=person==='xiaoman'?AFTERNOON_CHILD_SCALE:person==='grandfather'?1.12:1;
@@ -27,6 +29,7 @@ it('all four palms in the three-person bell scene reach without arm stretching',
       const local=contact.target.clone().sub(actor.position).applyQuaternion(q.clone().invert()).divideScalar(scale);
       assert.ok(aimAfternoonArm(new Vector3(side==='left'?-.3:.3,1.02,0),local).error<.01,person+side);
     }
+  }
   }
 });
 it('both cooperation roles and all kite phases have reachable authored hand contacts',()=>{

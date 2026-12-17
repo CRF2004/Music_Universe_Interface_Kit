@@ -8,8 +8,10 @@ export function aimAfternoonArm(shoulder: Vector3, target: Vector3) {
   const delta=target.clone().sub(shoulder), distance=delta.length();
   const reach=Math.max(Math.abs(upperLength-lowerLength)+.0001,Math.min(upperLength+lowerLength-.0001,distance));
   const forward=distance>.00001?delta.multiplyScalar(1/distance):new Vector3(0,-1,0);
-  const bend=new Vector3(0,0,1).addScaledVector(forward,-forward.z);
-  if(bend.lengthSq()<.0001)bend.set(0,1,0).addScaledVector(forward,-forward.y);
+  // Keep elbows down and outside the torso even on a straight forward reach.
+  const bend=new Vector3(shoulder.x<0?-.52:.52,-1,-.18);
+  bend.addScaledVector(forward,-bend.dot(forward));
+  if(bend.lengthSq()<.0001)bend.set(0,0,1).addScaledVector(forward,-forward.z);
   bend.normalize();
   const along=(upperLength*upperLength-lowerLength*lowerLength+reach*reach)/(2*reach);
   const elbow=forward.clone().multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,upperLength*upperLength-along*along)));

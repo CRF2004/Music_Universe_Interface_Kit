@@ -19,6 +19,7 @@ import AfternoonCharacter from './AfternoonCharacter';
 import AfternoonHandController from './AfternoonHandController';
 import AfternoonKite from './AfternoonKite';
 import AfternoonHomeKite from './AfternoonHomeKite';
+import AfternoonGarden from './AfternoonGarden';
 import AfternoonDepartureWorld from './AfternoonDepartureWorld';
 import AfternoonBell from './AfternoonBell';
 import AfternoonPromiseDrawing from './AfternoonPromiseDrawing';
@@ -62,7 +63,8 @@ function Companion({ child = false, storyMode = false }: { child?: boolean; stor
       parent.getWorldPosition(previous.current);
       if (travel.length()>.7*delta && travel.length()<1.5) facing.copy(travel);
     }
-    if (close || child && storyMode) {
+    const ending=storyMode && useAfternoonStoryStore.getState().story.node==='end';
+    if (!ending && (close || child && storyMode)) {
       const yaw=Math.atan2(facing.x,facing.z), turn=yaw-root.current.rotation.y;
       root.current.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-10*Math.min(delta,.05)));
     }
@@ -71,11 +73,13 @@ function Companion({ child = false, storyMode = false }: { child?: boolean; stor
     if (storyMode && s.active && s.node === 'end') {
       const seat=afternoonSeat(child?'xiaoman':'grandfather');
       if(!child){const local=seat.position.clone();root.current.parent?.worldToLocal(local);root.current.position.lerp(local,1-Math.exp(-4*Math.min(delta,.05)));}
-      root.current.rotation.y=seat.yaw;return;
+      const turn=seat.yaw-root.current.rotation.y;
+      root.current.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(reduced?1:1-Math.exp(-6*Math.min(delta,.05)));
+      return;
     }
     if(!child && !afternoonCooperationStage(s)?.actors.grandfather && root.current.position.lengthSq()>.0001)root.current.position.lerp(new Vector3(),1-Math.exp(-5*Math.min(delta,.05)));
     const cooperating = child && storyMode && s.node === 'boat-second';
-    if (cooperating) root.current.rotation.y = s.facts.boatRole === 'playerHelm' ? -Math.PI / 2 : Math.PI;
+    if (cooperating) root.current.rotation.y = -Math.PI / 2;
     if (child && s.hands.mode !== 'idle') root.current.rotation.y = Math.PI/2;
     const actor=afternoonCooperationStage(s)?.actors[child?'xiaoman':'grandfather'];
     if(actor){
@@ -235,10 +239,8 @@ export default function AfternoonWhitebox() {
     {storyMode && <group visible={!now}><AfternoonDepartureWorld /></group>}
     {storyMode && <group visible={!now}><AfternoonPromiseDrawing /></group>}
     {storyMode && <group visible={!now}><AfternoonTrailDrawing /></group>}
-    {storyMode && <AfternoonAsset id="afternoon-meadow" fallback={null} />}
-    {!storyMode && Array.from({ length: 144 }, (_, i) => <Anchor key={i} angle={i * 2.5}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .025, 0]}><circleGeometry args={[1.55, 6]} /><meshStandardMaterial color={i % 3 ? '#e0d0ae' : '#f2dfb8'} /></mesh>
-    </Anchor>)}
+    <AfternoonAsset id="afternoon-meadow" fallback={null} />
+    {!now && <AfternoonGarden />}
     {!storyMode && afternoonStops.map((stop, i) => <Anchor key={stop.id} angle={stop.angle}>
       <mesh position={[3, .15, 0]}><cylinderGeometry args={[2.2, 2.2, .3, 12]} /><meshStandardMaterial color={stop.color} /></mesh>
       <mesh position={[3, 1.5, 0]}><boxGeometry args={[.12, 2.7, .12]} /><meshStandardMaterial color="#9c8267" /></mesh>

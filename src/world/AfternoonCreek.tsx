@@ -9,11 +9,14 @@ import { creekBridges, creekFlowing, creekStage } from '../project/afternoonCree
 import { blocksWorldInteractionKey } from '../interaction/interactionInput';
 import AfternoonAsset from './AfternoonAsset';
 import AfternoonCreekMechanism from './AfternoonCreekMechanism';
+import { creekGrip } from '../project/afternoonChoreography';
 
 export default function AfternoonCreek() {
   const keys = useRef(new Set<string>()), boat = useRef<Group>(null), left = useRef<Group>(null), right = useRef<Group>(null);
   const wake=useRef<Group>(null);
   const mode=useAfternoonStoryStore(state=>state.story.creek.mode);
+  const playerHelm=useAfternoonStoryStore(state=>state.story.facts.boatRole==='playerHelm');
+  const paddle=useRef<Group>(null);
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (useAfternoonStoryStore.getState().story.creek.mode !== 'playing' || blocksWorldInteractionKey(event.target instanceof HTMLElement ? event.target : null)) return;
@@ -38,6 +41,7 @@ export default function AfternoonCreek() {
       state.creekInput(Number(k.has('KeyD') || k.has('ArrowRight')) - Number(k.has('KeyA') || k.has('ArrowLeft')), k.has('Space'), delta,strength);
     }
     const s = useAfternoonStoryStore.getState().story, c = s.creek;
+    if(paddle.current)paddle.current.position.copy(creekGrip(s));
     if (boat.current) {
       boat.current.rotation.z=0;
       boat.current.visible = c.mode !== 'idle';
@@ -61,6 +65,14 @@ export default function AfternoonCreek() {
   });
   return <group name="afternoon-creek-play">
     <AfternoonCreekMechanism />
+    {mode==='playing' && (playerHelm ? [-3,1].map(z=>
+      <group key={z} position={[1.44,0,z+.21]}>
+        <mesh position={[0,.34,0]}><cylinderGeometry args={[.035,.055,.68,8]}/><meshStandardMaterial color="#966442"/></mesh>
+        <mesh position={[0,.72,0]}><boxGeometry args={[.09,.08,.29]}/><meshStandardMaterial color="#cc8456"/></mesh>
+      </group>) :
+      <group ref={paddle} rotation={[0,0,-1.16]}>
+        <group position={[0,-1.08,0]}><AfternoonAsset id="afternoon-paddle" fallback={null}/></group>
+      </group>)}
     <group ref={wake}>{[0,1,2].map(i=><mesh key={i} rotation={[-Math.PI/2,0,0]}>
       <ringGeometry args={[.95,1,28]}/><meshBasicMaterial transparent opacity={.56} color="#fffce2" depthWrite={false}/>
     </mesh>)}</group>
