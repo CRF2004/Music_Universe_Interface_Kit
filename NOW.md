@@ -1,6 +1,6 @@
 # NOW — Music Universe Active Board
 
-> Last updated: 2026-12-13
+> Last updated: 2026-12-17
 > Phase 0/1 acceptance baseline: `b7f08b6 feat: refine player proportions and gait`
 > Phase 2 creator slice closed: 2026-10-05
 > Full historical log (2026-08 to 2026-10-24): [now-history-2026-08-to-2026-10.md](docs/validation/now-history-2026-08-to-2026-10.md)
@@ -11,17 +11,18 @@ Complete the authored flagship experience **《把下午带回家》 (*Bring the
 
 - Active playtest: [回声 · 交钥匙前的下午](docs/design/afternoon-autumn.md). Walk both seasons, tune the radio and follow Childhood through the letters and the call.
 - Authoritative closure matrix: [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md)
-- Latest engineering baseline (2026-10-24, [home performance evidence](docs/validation/afternoon-home-performance-2026-10-24.md)):
-  - `190` unit tests, `npm run lint`, and full `40`-asset production build pass.
-  - Unprofiled normal-reading Edge route (`packed/newTrail`): `131` checks pass in `198.890 s`; bell/new-trail 1% lows `131.58 / 113.64 FPS`, peak draw calls `148`.
-  - Regression coverage: `44` shared-action checks, `8` ending checks, `12` music transition checks, `13` music/UI lifecycle checks.
+- Latest engineering baseline (2026-12-17, Windows / Node 22):
+  - `218` unit tests pass, including checks for cast and prop GLB nodes, camera navigation, and WAV output. Type-check and the `41`-asset production build pass.
+  - Headless Edge with GPU rendering passed `142` full-route checks in `111.106 s` with zero page exceptions (`sprint=1`, `packed/newTrail`, fast skip). See [the development workflow](docs/development-workflow.md#6-validation-matrix) for the command.
+  - The Edge quick run passed `12` music-transition and `14` playback/UI lifecycle checks, including paused seek, replay, and keyboard use at 800 × 720.
+  - The [October performance report](docs/validation/afternoon-home-performance-2026-10-24.md) records the earlier normal-reading run. First-player pacing and final listening remain open.
 
 ## Open Delivery Gates (Next Priorities)
 
 1. **Audio phrase & final mix listening (owner/perceptual gate):**
    - Listen to fast sampled source exits (`28.24 / 53.77 / 116.83 s`) against incoming `44 / 88.2 / 124.5 s` positions and approve final in-world mix.
 2. **First-player & final acting/visual review:**
-   - Run first-time player observation (current `198–206 s` normal-reading evidence is rehearsed headless/Edge, not first-player acceptance).
+   - Observe a first-time player from entry through the ending. The latest timed regression uses sprint and fast skip.
    - Final polish review on character acting/turning/seating/handovers noted in [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md).
 3. **Cold load, recovery & supported-browser release gates:**
    - Verify cold load/failure recovery and supported desktop browser/device coverage beyond the local RTX 4050 Edge baseline.
@@ -36,6 +37,6 @@ Complete the authored flagship experience **《把下午带回家》 (*Bring the
 ## Working-Tree & Dev-Loop Care
 
 - Preserve all pre-existing user-owned modified/untracked files unless explicitly asked to clean or commit them.
-- Use the **Fast Inner Dev Loop** (`npx tsc --noEmit` + targeted `node --import tsx --test <file>` + `npm run dev`) for daily iteration; reserve full `assets:build` + 131-check route regressions for milestone/gate closure (see [development-workflow.md](docs/development-workflow.md)).
+- For daily iteration, use `npm run dev:afternoon` and `npm run test:afternoon:quick` with already generated assets. Reserve the production build and full-route regressions for milestone closure. See [development-workflow.md](docs/development-workflow.md).
 - `.playwright-cli/` is a local browser artifact and should not be committed.
 - `Music_Universe_PR7_Local_Agent_Handoff_2026-07-17.md` is historical handoff material; archive or remove in a dedicated housekeeping change.
