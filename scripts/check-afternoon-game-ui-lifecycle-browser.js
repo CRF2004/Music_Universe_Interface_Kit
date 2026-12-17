@@ -62,7 +62,10 @@ export default async page => {
     const { useAfternoonStoryStore } = await import(performance.getEntriesByType('resource').find(e => new URL(e.name).pathname === '/src/state/useAfternoonStoryStore.ts').name);
     const story = useAfternoonStoryStore.getState().story;
     useAfternoonStoryStore.setState({ story: { ...story, node: 'snack', facts: { ...story.facts, kiteFate: 'packed', ribbonOwner: 'bell', promise: 'newTrail', promiseChoice: 'newTrail' }, musicRequest: { id: 'M4', revision: 4 } } });
-    window.__MUSIC_UNIVERSE_E2E__.setPlayerTransform([0,1,0],0);
+    const { afternoonFrame } = await import('/src/project/afternoonWhitebox.ts');
+    const { afternoonStoryTarget } = await import('/src/project/afternoonStory.ts');
+    const { angle, lateral } = afternoonStoryTarget(useAfternoonStoryStore.getState().story);
+    window.__MUSIC_UNIVERSE_E2E__.setPlayerTransform(afternoonFrame(angle, lateral, 1).position.toArray(), 0);
   });
   await page.getByRole('button', { name: '暂停配乐', exact: true }).waitFor();
   await page.waitForFunction(()=>document.querySelector('input[aria-label=当前乐段进度]')?.min==='108');
@@ -74,6 +77,7 @@ export default async page => {
   await page.waitForTimeout(250);
   await page.keyboard.press('Escape');
   check('Escape releases the music slider',await soundMenu.getAttribute('open')===null);
+  await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.inReach);
   await page.keyboard.press('KeyE');
   check('keyboard confirms final action in narrow layout', (await get()).node === 'end');
   await page.screenshot({ path: 'output/playwright/game-ui-narrow-ending.png' });
