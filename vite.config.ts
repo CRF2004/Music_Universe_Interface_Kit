@@ -4,6 +4,11 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const { CODESPACES, CODESPACE_NAME, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN } = process.env;
+  const forwardedHost = CODESPACES === 'true' && CODESPACE_NAME && GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
+    ? `${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`
+    : undefined;
+
   return {
     base: process.env.VITE_BASE_PATH ?? '/',
     plugins: [react(), tailwindcss()],
@@ -15,10 +20,10 @@ export default defineConfig(() => {
     server: {
       port: 3000,
       strictPort: true,
+      allowedHosts: forwardedHost ? [forwardedHost] : [],
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Keep the browser client pinned to the same port instead of silently
-      // reconnecting to an older Vite instance on 3001.
-      hmr: process.env.DISABLE_HMR !== 'true' ? { clientPort: 3000 } : false,
+      // Use the forwarded HTTPS origin in Codespaces and pin the local client to 3000.
+      hmr: process.env.DISABLE_HMR === 'true' ? false : forwardedHost ? {} : { clientPort: 3000 },
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },

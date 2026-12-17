@@ -15,6 +15,7 @@ const suites = {
 const args = process.argv.slice(2);
 const option = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const dev = args.includes('--dev');
+const codespaceDev = dev && process.env.CODESPACES === 'true';
 const suite = option('suite') ?? 'route';
 const selected = suite === 'quick' ? ['transition', 'lifecycle'] : [suite];
 const browserName = option('browser');
@@ -32,7 +33,7 @@ await access('public/assets/generated/asset-manifest.json').catch(() => {
   throw new Error('Run npm run assets:build once before starting the Afternoon dev server.');
 });
 const vite = await createServer({
-  server: { host: '127.0.0.1', port: dev ? 3000 : 5173, strictPort: dev, hmr: dev ? undefined : false },
+  server: { host: codespaceDev ? '0.0.0.0' : '127.0.0.1', port: dev ? 3000 : 5173, strictPort: dev, hmr: dev ? undefined : false },
 });
 let browser;
 try {

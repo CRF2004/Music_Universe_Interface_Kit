@@ -1,7 +1,7 @@
 # Music Universe Development Workflow
 
 > Status: active engineering process
-> Last updated: 2026-10-19
+> Last updated: 2026-12-17
 
 This workflow keeps implementation aligned with the product direction while
 allowing small, reversible experiments.
@@ -200,6 +200,13 @@ release/milestone gates:
   - Run the full repository checks (`npm test`, `npm run lint`, `npm run build`)
     and the matching browser/performance regression from the matrix below when
     closing a delivery gate, merging, or changing shared runtime/asset pipelines.
+
+### GitHub Codespaces + Pages 在线验收
+
+1. 打开一键入口，点击 **Create codespace**，等容器完成 `npm ci`。[Codespaces 一键入口](https://codespaces.new/CRF2004/Music_Universe_Interface_Kit?ref=main)
+2. 在 Codespace 终端首次运行 `npm run assets:build`，然后运行 `npm run dev:afternoon`。在 **Ports** 面板打开 **Afternoon Dev Server (3000)**，把地址栏里的路径换成 `/?study=coastal&play=afternoon-whitebox&story=rehearsal`。
+3. 在 Codespace 首次运行 `npx playwright install --with-deps chromium`，再运行 `npm run test:afternoon:quick` 检查音乐切换和播放流程。
+4. 验收已发布的 `main` 时，先确认 Pages 已成功部署要验收的提交，再点试玩链接。[Pages 部署记录](https://github.com/CRF2004/Music_Universe_Interface_Kit/actions/workflows/deploy-pages.yml) · [直达《把下午带回家》](https://crf2004.github.io/Music_Universe_Interface_Kit/?study=coastal&play=afternoon-whitebox&story=rehearsal)
 
 ### Fast-path for approved micro-tasks
 

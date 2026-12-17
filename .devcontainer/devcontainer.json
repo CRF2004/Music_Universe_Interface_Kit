@@ -1,0 +1,12 @@
+{
+  "name": "Music Universe",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Afternoon Dev Server",
+      "onAutoForward": "notify"
+    }
+  }
+}

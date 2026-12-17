@@ -20,6 +20,8 @@
 - **Focused button swallows `E` interaction key:** When a UI button retains focus, pressing `E` or movement keys can be intercepted by DOM focus instead of reaching world interaction. Release/manage focus explicitly and guard movement keys on `blur` / `visibilitychange` (see `KeyboardFocusGuard` in `src/ExperienceRoot.tsx`).
 - **World-space HTML labels intercepting clicks:** Floating 3D HTML labels can block pointer clicks intended for the canvas/camera lock. Set `pointer-events: none` on non-interactive world labels.
 - **Software-rendered WebGL in headless checks:** Headless Chromium without `--enable-unsafe-swiftshader --use-angle=swiftshader` (or hardware GPU) will hit the WebGL2 recovery page instead of entering the world.
+- **Vite behind Codespaces port forwarding:** Bind the interactive dev server to `0.0.0.0` and allow the assigned forwarded hostname.
+  Let HMR use the browser's forwarded HTTPS origin so it can connect over WSS.
 - **Story fixtures and keyboard input:** Wait for runtime `inReach` after a teleport before pressing E. Companion movement can take several frames, and a focused audio slider consumes world keys until Escape closes the sound menu.
 
 ## 3. Physics, Coordinates & Regression Checks
