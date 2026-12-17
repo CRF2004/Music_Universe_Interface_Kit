@@ -1,4 +1,4 @@
-async page=>{
+export default async page=>{
   const checks=[],errors=[],check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};page.on('pageerror',e=>errors.push(e.message));
   await page.getByRole('button',{name:'开始这个下午',exact:true}).click();await page.locator('.echo-dial').waitFor();await page.keyboard.press('KeyF');
   await page.getByRole('complementary',{name:'今天的约定',exact:true}).waitFor();
@@ -9,8 +9,10 @@ async page=>{
   };
   const seek=async time=>{await page.evaluate(async time=>{const {useAudioPlayerStore}=await import(performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/music/player/useAudioPlayerStore.ts').name);useAudioPlayerStore.getState().seek(time);},time);await page.waitForTimeout(60);};
   const request=async(id,revision)=>page.evaluate(async({id,revision})=>{const {useAfternoonStoryStore:s}=await import(performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/state/useAfternoonStoryStore.ts').name);s.setState(v=>({story:{...v.story,musicRequest:{id,revision}}}));},{id,revision});
-  await fixture('M2',10);await seek(53.2);
+  await fixture('M2',10);
   await page.getByRole('group',{name:'故事配乐',exact:true}).locator('summary').first().click();
+  await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.inReach);
+  await seek(53.2);
   await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});await page.keyboard.press('KeyE');
   await page.waitForFunction(()=>window.__AFTERNOON_MUSIC_TRANSITIONS_E2E__?.some(t=>t.to==='M3'&&t.event==='release'));
   let state=await get();const plan=state.trace.findLast(t=>t.to==='M3'&&t.event==='release');

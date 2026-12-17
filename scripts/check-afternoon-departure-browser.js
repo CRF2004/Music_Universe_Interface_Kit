@@ -1,4 +1,6 @@
-async page => {
+import { driveTowardAfternoonWaypoint } from './lib/camera-navigation.mjs';
+
+export default async page => {
   const checks=[],errors=[];
   const check=(name,ok)=>{checks.push({name,passed:Boolean(ok)});if(!ok)throw new Error(name);};
   page.on('pageerror',e=>errors.push(e.message));
@@ -19,15 +21,7 @@ async page => {
     const held=new Set();let arrived=false;
     try {
       for(let i=0;i<100;i++){
-        const result=await page.evaluate(({angle,lateral})=>{
-          const e=window.__MUSIC_UNIVERSE_E2E__,p=e.getPlayerPosition(),up=e.groundUp;
-          const a=angle*Math.PI/180,lat=lateral/60,r=60.8,target=[r*Math.sin(lat),r*Math.cos(lat)*Math.cos(a)-60,-r*Math.cos(lat)*Math.sin(a)];
-          const dot=(a,b)=>a.reduce((sum,n,i)=>sum+n*b[i],0),norm=a=>{const l=Math.hypot(...a);return a.map(n=>n/(l||1));};
-          const [x,y,z,w]=e.cameraQuaternion;let f=[-2*(x*z+y*w),-2*(y*z-x*w),-1+2*(x*x+y*y)];f=norm(f.map((n,i)=>n-up[i]*dot(f,up)));
-          const right=[f[1]*up[2]-f[2]*up[1],f[2]*up[0]-f[0]*up[2],f[0]*up[1]-f[1]*up[0]];
-          let v=target.map((n,i)=>n-p[i]),distance=Math.hypot(...v);v=norm(v.map((n,i)=>n-up[i]*dot(v,up)));const forward=dot(v,f),side=dot(v,right),keys=[];
-          if(Math.abs(forward)>.38)keys.push(forward>0?'w':'s');if(Math.abs(side)>.38)keys.push(side>0?'d':'a');return{keys,distance};
-        },{angle,lateral});
+        const result = await driveTowardAfternoonWaypoint(page, angle, lateral, 60.8);
         if(result.distance<1.5){arrived=true;break;}
         for(const k of held)if(!result.keys.includes(k)){await page.keyboard.up(k);held.delete(k);}
         for(const k of result.keys)if(!held.has(k)){await page.keyboard.down(k);held.add(k);}

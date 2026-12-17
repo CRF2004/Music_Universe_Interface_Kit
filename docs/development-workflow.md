@@ -182,10 +182,20 @@ release/milestone gates:
 - **Inner dev loop (default during coding/tuning):**
   - Run `npm run lint` (`tsc --noEmit`) and only the targeted unit test file(s),
     e.g. `node --import tsx --test src/project/afternoonStory.test.ts`.
-  - For 3D positioning, camera, lighting, or UI tuning, iterate with `npm run dev`
-    and targeted scene/URL states (or `leva` dev controls) instead of running
-    `npm run assets:build` and full-route 127/131-check browser regressions on
-    every edit.
+  - Run `npm run assets:build` once in a fresh worktree. Then run
+    `npm run dev:afternoon` and open the printed rehearsal URL for 3D,
+    camera, lighting, and UI edits.
+  - Run `npm run test:afternoon:quick` for music transitions and playback
+    lifecycle. Run `npm run test:afternoon` for the full WASD route. Both
+    start Vite locally and reuse the generated assets.
+  - For the browser checks, install Chromium with `npx playwright install chromium`
+    or use `-- --browser=edge` / `-- --browser=chrome` with an installed browser.
+    Add `--hardware` for headless GPU rendering and
+    `--query="sprint=1&kite-test=packed&promise-test=newTrail"` for route variants.
+    Reports and screenshots land in `output/playwright/`. To run an individual
+    module, pass `-- --suite=transition`, `-- --suite=lifecycle`, `-- --suite=departure`,
+    `-- --suite=walk`, `-- --suite=story`, `-- --suite=profile-creek`, or
+    `-- --suite=profile-home` to `npm run test:afternoon`.
 - **Milestone / gate closure:**
   - Run the full repository checks (`npm test`, `npm run lint`, `npm run build`)
     and the matching browser/performance regression from the matrix below when

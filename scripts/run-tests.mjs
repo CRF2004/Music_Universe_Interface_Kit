@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sourceRoot = path.join(repositoryRoot, 'src');
+const testRoots = ['src', 'scripts'].map(directory => path.join(repositoryRoot, directory));
 
 async function findTests(directory) {
   const tests = [];
@@ -14,16 +14,16 @@ async function findTests(directory) {
     const absolutePath = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       tests.push(...(await findTests(absolutePath)));
-    } else if (entry.name.endsWith('.test.ts')) {
+    } else if (/\.test\.(ts|mjs)$/.test(entry.name)) {
       tests.push(absolutePath);
     }
   }
   return tests;
 }
 
-const tests = (await findTests(sourceRoot)).sort();
+const tests = (await Promise.all(testRoots.map(findTests))).flat().sort();
 if (tests.length === 0) {
-  console.error('No test files found under src/.');
+  console.error('No test files found under src/ or scripts/.');
   process.exit(1);
 }
 

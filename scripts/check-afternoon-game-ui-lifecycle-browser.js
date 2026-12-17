@@ -1,4 +1,4 @@
-async page => {
+export default async page => {
   const checks = [];
   const check = (name, ok) => { checks.push({ name, passed: Boolean(ok) }); if (!ok) throw new Error(name); };
   const get = () => page.evaluate(async () => {
@@ -9,6 +9,10 @@ async page => {
     return { ...s, playing: a.playing, time: a.currentTime, gain:getStoryMusicOutputGain(), muted:useExperienceSettingsStore.getState().musicMuted };
   });
   await page.waitForFunction(()=>!!window.__MUSIC_UNIVERSE_E2E__?.setPlayerTransform);
+  await page.getByRole('button', { name: '开始这个下午', exact: true }).click();
+  await page.locator('.echo-dial').waitFor();
+  await page.keyboard.press('KeyF');
+  await page.getByRole('complementary', { name: '今天的约定', exact: true }).waitFor();
   // Explicit lifecycle fixture; the separate full-route script proves physical walking.
   await page.evaluate(async () => {
     const { useAfternoonStoryStore } = await import(performance.getEntriesByType('resource').find(e => new URL(e.name).pathname === '/src/state/useAfternoonStoryStore.ts').name);
@@ -24,7 +28,9 @@ async page => {
   if(await soundMenu.getAttribute('open')===null)await soundMenu.locator('summary').first().click();
   await page.getByRole('button', { name: '暂停配乐', exact: true }).waitFor();
   await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.audio.gain>.99);
-  await page.locator('canvas').focus();await page.keyboard.press('KeyE');
+  await page.waitForFunction(()=>window.__MUSIC_UNIVERSE_WORLD_E2E__.getSnapshot().afternoonNarrative.inReach);
+  await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+  await page.keyboard.press('KeyE');
   await page.getByRole('dialog',{name:'人物对话',exact:true}).waitFor();
   await page.waitForTimeout(100);
   check('unvoiced dialogue preserves full segment gain', (await get()).gain>.99);
