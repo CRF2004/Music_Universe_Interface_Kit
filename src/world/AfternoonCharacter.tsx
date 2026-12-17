@@ -13,6 +13,7 @@ import AfternoonFoldableKite from './AfternoonFoldableKite';
 import AfternoonCharacterFallback from './AfternoonCharacterFallback';
 import { afternoonMapCarry } from '../project/afternoonMapReturn';
 import { bindCast } from './afternoonCast';
+import { afternoonCarriedKiteName, afternoonCastModel, afternoonCastNodes, afternoonCharacterName, afternoonFlyingGripName } from './afternoonModelContract';
 
 const carry=afternoonPackedCarry();
 
@@ -36,7 +37,10 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
   const mapCarry=useMemo(()=>afternoonMapCarry(kind==='xiaoman'?.704:1),[kind]);
   const ready = useCallback((instance: Group) => {
     const result: Record<string, Object3D> = {};
-    for (const name of ['head','eyes','smile','torso','left-arm','right-arm','left-forearm','right-forearm','left-leg','right-leg','left-shin','right-shin']) { const object = instance.getObjectByName(name); if (object) result[name] = object; }
+    for (const name of afternoonCastNodes) {
+      const object = instance.getObjectByName(name);
+      if (object) result[name] = object;
+    }
     parts.current = result;
     perform.current = bindCast(kind, result, instance.animations);
     if (result['left-forearm'] && result['right-forearm']) setHands({left: result['left-forearm'], right: result['right-forearm']});
@@ -132,11 +136,11 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
     root.current.userData.afternoonContactErrors=errors;
   });
   if (adult) return <group ref={root} name="adult-walker" scale={1.12}>
-    <AfternoonAsset id="afternoon-adult" onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind="player" onReady={ready} retry={retry} />} />
+    <AfternoonAsset id={afternoonCastModel('adult')} onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind="player" onReady={ready} retry={retry} />} />
   </group>;
-  return <group ref={root} name={`afternoon-${kind}-character`} scale={kind === 'xiaoman' ? .88 : kind === 'grandfather' ? 1.12 : 1}>
-    <AfternoonAsset id={`afternoon-${kind}`} onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind={kind} onReady={ready} retry={retry} />} />
-    {hands && flying && kind==='player' && createPortal(<group name="flying-grip" position={[0,-.235,.01]}>
+  return <group ref={root} name={afternoonCharacterName(kind)} scale={kind === 'xiaoman' ? .88 : kind === 'grandfather' ? 1.12 : 1}>
+    <AfternoonAsset id={afternoonCastModel(kind)} onReady={ready} fallback={null} fallbackFactory={retry=><AfternoonCharacterFallback kind={kind} onReady={ready} retry={retry} />} />
+    {hands && flying && kind==='player' && createPortal(<group name={afternoonFlyingGripName} position={[0,-.235,.01]}>
       <group scale={.5} position={[0,-.26,0]}><AfternoonAsset id="afternoon-spool" fallback={null}/></group>
     </group>,hands.right)}
     {hands && hasMap&&!stowed&&!drawingMap && createPortal(<group name={`afternoon-map-held-by-${kind}`} position={mapCarry.offset} scale={mapCarry.scale}><AfternoonHeldMap /></group>,hands.left)}
@@ -145,7 +149,7 @@ export default function AfternoonCharacter({ kind, adult=false }: { adult?:boole
     {hasWheel&&stowed&&<group name="afternoon-windwheel-stowed-by-player" position={[.22,.32,-.38]} scale={.55}><AfternoonWindWheel /></group>}
     {hands && holdsChalk&&!drawingMap&&!drawingTrail && createPortal(<group name={`afternoon-chalk-held-by-${kind}`} position={[0,-.235,.04]}><AfternoonChalk /></group>,hands.right)}
     {kind === 'player' && facts.chalkOwner === 'player' && !holdsChalk&&!drawingMap&&!drawingTrail && <group name="afternoon-chalk-in-pocket" position={[.18,.76,-.29]}><AfternoonChalk /></group>}
-    {carrying&&<group name="afternoon-carried-kite" position={carry.position} scale={carry.scale}><AfternoonFoldableKite fold={1} tailAngle={carry.tailAngle} /></group>}
+    {carrying&&<group name={afternoonCarriedKiteName} position={carry.position} scale={carry.scale}><AfternoonFoldableKite fold={1} tailAngle={carry.tailAngle} /></group>}
     {kind==='player'&&facts.ribbonOwner==='player'&&handKind!=='bell'&&<group name="afternoon-ribbon-in-pocket" position={[-.2,.78,-.29]} scale={.28}><AfternoonAsset id="afternoon-ribbon" fallback={null} /></group>}
   </group>;
 }

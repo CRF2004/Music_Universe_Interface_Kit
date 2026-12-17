@@ -8,6 +8,7 @@ import { useWorldStore } from '../state/useWorldStore';
 import { useAudioPlayerStore } from '../music/player/useAudioPlayerStore';
 import { blocksWorldInteractionKey } from '../interaction/interactionInput';
 import AfternoonFoldableKite from './AfternoonFoldableKite';
+import { afternoonFlyingGripName } from './afternoonModelContract';
 
 const up=new Vector3(0,1,0);
 export default function AfternoonFlight(){
@@ -53,7 +54,7 @@ export default function AfternoonFlight(){
     wing.rotation.x+=(draft.pitch-wing.rotation.x)*(1-Math.exp(-6*step));
     wing.rotation.z+=(draft.roll-wing.rotation.z)*(1-Math.exp(-6*step));
     shadow.current.position.set(wing.position.x,.065-(wing.position.x**2+wing.position.z**2)/120,wing.position.z);
-    const grip=scene.getObjectByName('flying-grip');
+    const grip=scene.getObjectByName(afternoonFlyingGripName);
     const start=grip?group.worldToLocal(grip.getWorldPosition(new Vector3())):new Vector3(0,1,0);
     const end=wing.position;
     cords.current.forEach((cord,i)=>{

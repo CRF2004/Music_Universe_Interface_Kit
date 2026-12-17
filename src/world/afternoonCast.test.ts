@@ -5,10 +5,39 @@ import { Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { initialAfternoonStory } from '../project/afternoonStory';
 import { bindCast } from './afternoonCast';
+import { afternoonCastModel, afternoonCastNodes, afternoonKiteModel, afternoonWindWheelModel } from './afternoonModelContract';
+import manifest from '../../assets/asset-manifest.json';
+
+const modelContracts = [
+  ...(['player', 'adult', 'xiaoman', 'grandfather'] as const).map(
+    kind => [afternoonCastModel(kind), afternoonCastNodes] as const,
+  ),
+  [afternoonKiteModel.id, [afternoonKiteModel.left, afternoonKiteModel.right, afternoonKiteModel.tail]],
+  [afternoonWindWheelModel.id, [afternoonWindWheelModel.rotor]],
+] as const;
+
+for (const [id, requiredNodes] of modelContracts) {
+  it(`${id} preserves the scene's named GLB nodes and optimization settings`, async () => {
+    const asset = manifest.assets.find(entry => entry.id === id);
+    assert.ok(asset, `No manifest entry for ${id}`);
+    assert.equal(asset.type, 'model');
+    assert.equal(asset.build.preserveHierarchy, true);
+    const bytes = readFileSync(new URL(`../../assets/source/${asset.source}`, import.meta.url));
+    const { scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '');
+    for (const name of requiredNodes) {
+      assert.equal(scene.getObjectsByProperty('name', name).length, 1, `${id} needs one reachable node named "${name}"`);
+    }
+    if (requiredNodes === afternoonCastNodes) {
+      for (const name of ['Walk', 'Greet', 'Sit']) {
+        assert.ok(animations.some(clip => clip.name === name), `${id} needs animation "${name}"`);
+      }
+    }
+  });
+}
 
 for (const kind of ['player','xiaoman','grandfather'] as const) {
   it(kind+' keeps the hand rig, expressive poses and seated knee bend', async () => {
-    const bytes = readFileSync(new URL('../../assets/source/models/afternoon-'+kind+'.glb',import.meta.url));
+    const bytes = readFileSync(new URL('../../assets/source/models/'+afternoonCastModel(kind)+'.glb',import.meta.url));
     const { scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
     const parts: Record<string,Object3D> = {};
     scene.traverse(part => { parts[part.name] = part; });

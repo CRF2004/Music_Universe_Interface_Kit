@@ -8,10 +8,11 @@ import { storyCanAct } from '../project/afternoonStory';
 import { useAfternoonStoryStore } from '../state/useAfternoonStoryStore';
 import { useWorldStore } from '../state/useWorldStore';
 import AfternoonAsset from './AfternoonAsset';
+import { afternoonWindWheelModel } from './afternoonModelContract';
 
 export function AfternoonWindWheel() {
   const rotor = useRef<Object3D | null>(null), base = useRef<Group>(null), streamer = useRef<Group>(null);
-  const ready = useCallback((instance: Group) => { rotor.current = instance.getObjectByName('wind-rotor') ?? null; }, []);
+  const ready = useCallback((instance: Group) => { rotor.current = instance.getObjectByName(afternoonWindWheelModel.rotor) ?? null; }, []);
   useFrame(() => {
     const pose = departureWheelPose(useAfternoonStoryStore.getState().story.departure);
     if (base.current) base.current.rotation.y = pose.bearing;
@@ -19,7 +20,7 @@ export function AfternoonWindWheel() {
     if (streamer.current) streamer.current.rotation.z = pose.streamer;
   });
   return <group ref={base} name="afternoon-paper-windwheel">
-    <AfternoonAsset id="afternoon-wind-wheel" fallback={null} onReady={ready} />
+    <AfternoonAsset id={afternoonWindWheelModel.id} fallback={null} onReady={ready} />
     <group ref={streamer} position={[0, 1.18, -.03]}><mesh position={[0, -.17, 0]}><planeGeometry args={[.055, .35]} /><meshStandardMaterial color="#d8b972" side={2} /></mesh></group>
   </group>;
 }
