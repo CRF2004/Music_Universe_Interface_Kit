@@ -15,6 +15,7 @@
     "lint": "tsc --noEmit",
     "assets:validate": "node scripts/assets-pipeline.mjs validate",
     "assets:build": "node scripts/assets-pipeline.mjs build",
+    "assets:preview": "node scripts/assets-pipeline.mjs preview",
     "assets:report": "node scripts/generate-asset-report.mjs",
     "assets:tripo": "node scripts/tripo-generate.mjs",
     "performance:collect": "node scripts/collect-browser-performance.mjs",

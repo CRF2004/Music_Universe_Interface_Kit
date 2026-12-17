@@ -100,6 +100,19 @@ npm run assets:report
 `npm run build` runs the asset build before Vite so production output always
 contains the latest generated assets.
 
+During single-asset iteration, use:
+
+```bash
+npm run assets:preview -- --asset afternoon-wind-wheel
+npm run assets:build -- --asset afternoon-wind-wheel
+```
+
+Preview runs the normal processing for one asset and writes its hashed file to
+`output/asset-preview/`. The runtime manifest stays untouched. The incremental
+build requires an existing full runtime manifest, processes one asset and
+publishes the updated entry after size checks. Full builds refresh every
+asset and clear prior generated files. Run one asset build at a time per worktree.
+
 The repository also includes a reproducible Departure Portal model and an
 offline preview command:
 

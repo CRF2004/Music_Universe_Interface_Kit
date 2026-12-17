@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { access, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -227,12 +227,12 @@ async function assertValid(manifest) {
   return result;
 }
 
-async function buildTexture(asset, sourcePath) {
+async function buildTexture(asset, sourcePath, destination) {
   const settings = asset.build ?? {};
   const format = settings.format ?? 'webp';
   if (format !== 'webp') throw new Error(`Texture "${asset.id}" currently supports format "webp".`);
 
-  const outputPath = path.join(outputRoot, `${asset.id}.webp`);
+  const outputPath = path.join(destination, `${asset.id}.webp`);
   await sharp(sourcePath)
     .rotate()
     .resize({
@@ -246,10 +246,10 @@ async function buildTexture(asset, sourcePath) {
   return outputPath;
 }
 
-async function buildModel(asset, sourcePath) {
+async function buildModel(asset, sourcePath, destination) {
   await access(gltfTransformCli);
   const settings = asset.build ?? {};
-  const outputPath = path.join(outputRoot, `${asset.id}.glb`);
+  const outputPath = path.join(destination, `${asset.id}.glb`);
   await execFileAsync(
     process.execPath,
     [
@@ -277,13 +277,13 @@ async function buildModel(asset, sourcePath) {
   return outputPath;
 }
 
-async function buildAudio(asset, sourcePath) {
+async function buildAudio(asset, sourcePath, destination) {
   if (!ffmpegPath) {
     throw new Error(`Audio "${asset.id}" requires a supported ffmpeg binary.`);
   }
   await access(ffmpegPath);
   const settings = asset.build ?? {};
-  const outputPath = path.join(outputRoot, `${asset.id}.ogg`);
+  const outputPath = path.join(destination, `${asset.id}.ogg`);
   await execFileAsync(
     ffmpegPath,
     [
@@ -311,48 +311,45 @@ async function fileDigest(filePath) {
   return createHash('sha256').update(await readFile(filePath)).digest('hex');
 }
 
-async function buildAssets(manifest, sourceSizes) {
-  await rm(outputRoot, { recursive: true, force: true });
-  await mkdir(outputRoot, { recursive: true });
-  const generatedAssets = [];
+async function buildAsset(asset, manifest, sourceSizes, destination) {
+  const sourcePath = sourcePathFor(asset);
+  let outputPath;
+  if (asset.type === 'texture') outputPath = await buildTexture(asset, sourcePath, destination);
+  if (asset.type === 'model') outputPath = await buildModel(asset, sourcePath, destination);
+  if (asset.type === 'audio') outputPath = await buildAudio(asset, sourcePath, destination);
 
-  for (const asset of manifest.assets) {
-    const sourcePath = sourcePathFor(asset);
-    let outputPath;
-    if (asset.type === 'texture') outputPath = await buildTexture(asset, sourcePath);
-    if (asset.type === 'model') outputPath = await buildModel(asset, sourcePath);
-    if (asset.type === 'audio') outputPath = await buildAudio(asset, sourcePath);
-
-    const outputBytes = (await stat(outputPath)).size;
-    const maximum = manifest.budgets?.[asset.type]?.maxOutputBytes;
-    if (Number.isFinite(maximum) && outputBytes > maximum) {
-      throw new Error(
-        `Asset "${asset.id}" output is ${formatBytes(outputBytes)}, over the ${formatBytes(maximum)} budget.`,
-      );
-    }
-
-    const sha256 = await fileDigest(outputPath);
-    const extension = path.extname(outputPath);
-    const hashedOutputPath = path.join(
-      outputRoot,
-      `${asset.id}.${sha256.slice(0, 12)}${extension}`,
-    );
-    await rename(outputPath, hashedOutputPath);
-
-    generatedAssets.push({
-      id: asset.id,
-      type: asset.type,
-      url: `assets/generated/${path.basename(hashedOutputPath)}`,
-      sourceBytes: sourceSizes.get(asset.id),
-      outputBytes,
-      sha256,
-      license: asset.license,
-    });
-    console.log(
-      `${asset.id}: ${formatBytes(sourceSizes.get(asset.id))} → ${formatBytes(outputBytes)}`,
+  const outputBytes = (await stat(outputPath)).size;
+  const maximum = manifest.budgets?.[asset.type]?.maxOutputBytes;
+  if (Number.isFinite(maximum) && outputBytes > maximum) {
+    throw new Error(
+      `Asset "${asset.id}" output is ${formatBytes(outputBytes)}, over the ${formatBytes(maximum)} budget.`,
     );
   }
 
+  const sha256 = await fileDigest(outputPath);
+  const extension = path.extname(outputPath);
+  const hashedOutputPath = path.join(
+    destination,
+    `${asset.id}.${sha256.slice(0, 12)}${extension}`,
+  );
+  await rename(outputPath, hashedOutputPath);
+
+  const entry = {
+    id: asset.id,
+    type: asset.type,
+    url: `assets/generated/${path.basename(hashedOutputPath)}`,
+    sourceBytes: sourceSizes.get(asset.id),
+    outputBytes,
+    sha256,
+    license: asset.license,
+  };
+  console.log(
+    `${asset.id}: ${formatBytes(sourceSizes.get(asset.id))} → ${formatBytes(outputBytes)}`,
+  );
+  return { entry, hashedOutputPath };
+}
+
+async function writeRuntimeManifest(manifest, generatedAssets, destination) {
   const totalOutputBytes = generatedAssets.reduce((sum, asset) => sum + asset.outputBytes, 0);
   if (totalOutputBytes > manifest.budgets.totalOutputBytes) {
     throw new Error(
@@ -366,16 +363,71 @@ async function buildAssets(manifest, sourceSizes) {
     assets: generatedAssets,
   };
   await writeFile(
-    path.join(outputRoot, 'asset-manifest.json'),
+    path.join(destination, 'asset-manifest.json'),
     `${JSON.stringify(generatedManifest, null, 2)}\n`,
   );
   console.log(`Total generated assets: ${formatBytes(totalOutputBytes)}`);
 }
 
+async function buildAssets(manifest, sourceSizes) {
+  // Only clear the repository's fixed generated-assets directory.
+  const target = path.join(repositoryRoot, 'public', 'assets', 'generated');
+  await rm(target, { recursive: true, force: true });
+  await mkdir(target, { recursive: true });
+  const entries = [];
+  for (const asset of manifest.assets) {
+    entries.push((await buildAsset(asset, manifest, sourceSizes, target)).entry);
+  }
+  await writeRuntimeManifest(manifest, entries, target);
+}
+
+async function buildSingleAsset(manifest, sourceSizes, asset, preview) {
+  const destination = preview ? path.join(repositoryRoot, 'output', 'asset-preview') : outputRoot;
+  const runtimeManifestPath = path.join(outputRoot, 'asset-manifest.json');
+  const cached = new Map();
+  if (!preview) {
+    try {
+      const previous = JSON.parse(await readFile(runtimeManifestPath, 'utf8'));
+      if (previous.schemaVersion !== 1 || !Array.isArray(previous.assets)) throw new Error('Invalid runtime manifest.');
+      for (const entry of previous.assets) cached.set(entry.id, entry);
+      for (const other of manifest.assets.filter(item => item.id !== asset.id)) {
+        const entry = cached.get(other.id);
+        const maximum = manifest.budgets?.[other.type]?.maxOutputBytes;
+        if (!entry || entry.type !== other.type || !Number.isSafeInteger(entry.outputBytes) ||
+            entry.outputBytes < 0 || (Number.isFinite(maximum) && entry.outputBytes > maximum) ||
+            !/^assets\/generated\/[a-z0-9][a-z0-9._-]*$/i.test(entry.url) ||
+            (await stat(path.join(outputRoot, path.basename(entry.url)))).size !== entry.outputBytes) {
+          throw new Error(`Missing or invalid cached asset "${other.id}".`);
+        }
+      }
+    } catch (error) {
+      throw new Error(`${error.message} Run npm run assets:build once before an incremental runtime build.`);
+    }
+  }
+
+  await mkdir(destination, { recursive: true });
+  const staging = await mkdtemp(path.join(destination, '.asset-build-'));
+  try {
+    const { entry, hashedOutputPath } = await buildAsset(asset, manifest, sourceSizes, staging);
+    const file = path.join(destination, path.basename(hashedOutputPath));
+    if (!preview) {
+      cached.set(asset.id, entry);
+      await writeRuntimeManifest(manifest, manifest.assets.map(item => cached.get(item.id)), staging);
+    }
+    await rename(hashedOutputPath, file);
+    if (!preview) await rename(path.join(staging, 'asset-manifest.json'), runtimeManifestPath);
+    console.log(`${preview ? 'Preview' : 'Updated asset'}: ${path.relative(repositoryRoot, file)}`);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
+
 async function main() {
-  const command = process.argv[2] ?? 'validate';
-  if (!['validate', 'build'].includes(command)) {
-    throw new Error('Usage: node scripts/assets-pipeline.mjs <validate|build>');
+  const [command = 'validate', flag, assetId, ...extra] = process.argv.slice(2);
+  if (extra.length || !(command === 'validate' && !flag ||
+      command === 'build' && (!flag || flag === '--asset' && assetId) ||
+      command === 'preview' && flag === '--asset' && assetId)) {
+    throw new Error('Usage: node scripts/assets-pipeline.mjs validate | build [--asset ID] | preview --asset ID');
   }
 
   const manifest = await loadManifest();
@@ -384,7 +436,13 @@ async function main() {
     `Validated ${manifest.assets.length} asset${manifest.assets.length === 1 ? '' : 's'}.`,
   );
 
-  if (command === 'build') await buildAssets(manifest, validation.sourceSizes);
+  if (assetId) {
+    const asset = manifest.assets.find(item => item.id === assetId);
+    if (!asset) throw new Error(`Unknown asset "${assetId}".`);
+    await buildSingleAsset(manifest, validation.sourceSizes, asset, command === 'preview');
+  } else if (command === 'build') {
+    await buildAssets(manifest, validation.sourceSizes);
+  }
 }
 
 main().catch((error) => {
