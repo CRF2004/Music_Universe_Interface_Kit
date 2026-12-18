@@ -3,7 +3,50 @@ import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { paint } from './Paint'
 import { Grove } from './Grove'
-import type { Flow } from './flow'
+import { currentAt, flowBasis, flowStrength, outlet, riverDirection, riverEnd, riverStart, type Flow } from './flow'
+
+const fieldSize = 96
+const fieldMin = new T.Vector2(-3.5,-4.5)
+const fieldSpan = new T.Vector2(5.5,7)
+const sprayCount = 180
+
+function velocityTexture() {
+  const data = new Uint16Array(fieldSize * fieldSize * 4)
+  for (let j=0;j<fieldSize;j++) {
+    for (let i=0;i<fieldSize;i++) {
+      const x=fieldMin.x+(i+.5)*fieldSpan.x/fieldSize
+      const z=fieldMin.y+(j+.5)*fieldSpan.y/fieldSize
+      const {jetX,jetZ,overflowX,overflowZ}=flowBasis(x,z)
+      data.set([jetX,jetZ,overflowX,overflowZ].map(T.DataUtils.toHalfFloat),4*(j*fieldSize+i))
+    }
+  }
+  const map=new T.DataTexture(data,fieldSize,fieldSize,T.RGBAFormat,T.HalfFloatType)
+  map.minFilter=map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  return map
+}
+
+// GL and JS both consume the same world-space velocity coefficients and gate strengths.
+const waterField = `
+  uniform sampler2D velocityMap;
+  uniform vec2 fieldMin,fieldSpan,riverDirection,riverStart,riverEnd;
+  uniform vec3 strength;
+  uniform float waterTime;
+  vec2 flowBasisUv(vec2 p){return (p-fieldMin)/fieldSpan;}
+  vec2 jetAt(vec2 p){
+    vec4 basis=texture2D(velocityMap,flowBasisUv(p));
+    return basis.xy*strength.y+basis.zw*strength.z;
+  }
+  vec2 currentAt(vec2 p){
+    float river=smoothstep(0.,1.,(p.x-riverStart.x)/riverStart.y)
+      *(1.-smoothstep(0.,1.,(riverEnd.x-p.y)/riverEnd.y));
+    return riverDirection*strength.x*river+jetAt(p);
+  }
+  vec2 upstream(vec2 p,float phase){
+    vec2 v=currentAt(p);
+    return p-currentAt(p-v*phase*.5)*phase;
+  }
+`
 
 function drop(x:number,z:number) {
   return .115*Math.max(0,Math.abs(x)-.85)**2+.065*Math.max(0,-z-3.8)**2
@@ -109,7 +152,21 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
   const {stones,colors,blades,dust,petals,rings,heights} = useMemo(bank,[])
   const rocks = useRef<T.InstancedMesh>(null!)
   const motes = useRef<T.Points>(null!)
-  const params = useMemo(()=>({uniforms:{t:{value:0},gate:{value:0},travel:{value:0}}}),[])
+  const velocityMap=useMemo(velocityTexture,[])
+  useLayoutEffect(()=>()=>velocityMap.dispose(),[velocityMap])
+  const params = useMemo(()=>({uniforms:{
+    t:{value:0},gate:{value:0},waterTime:{value:0},
+    velocityMap:{value:velocityMap},fieldMin:{value:fieldMin},fieldSpan:{value:fieldSpan},
+    riverDirection:{value:new T.Vector2(riverDirection.x,riverDirection.z)},
+    riverStart:{value:new T.Vector2(riverStart.x,riverStart.length)},
+    riverEnd:{value:new T.Vector2(riverEnd.start,riverEnd.length)},
+    strength:{value:new T.Vector3()},
+  }}),[velocityMap])
+  const spray=useMemo(()=>({
+    position:new T.BufferAttribute(new Float32Array(sprayCount*3),3).setUsage(T.DynamicDrawUsage),
+    life:new T.BufferAttribute(new Float32Array(sprayCount),1).setUsage(T.DynamicDrawUsage),
+    time:0,
+  }),[])
   const {uniforms}=params
   useLayoutEffect(()=>{
     stones.forEach((m,i)=>{
@@ -119,9 +176,31 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
   },[stones,colors])
   useFrame(()=>{
     const f=clock.current
+    const strength=flowStrength(f.gate)
     uniforms.gate.value=f.gate
     uniforms.t.value=reduced?0:f.time
-    uniforms.travel.value=(f.travel+f.after*1.4)*(reduced?.14:1)
+    const time=f.time*(reduced?.14:1)
+    const dt=Math.max(0,Math.min(.05,time-spray.time))
+    uniforms.waterTime.value=time
+    uniforms.strength.value.set(strength.river,strength.jet,strength.overflow)
+    for(let i=0;i<sprayCount;i++){
+      const span=.65+1.5*(i%19)/18
+      const age=(time+i*.431)%span
+      let x=spray.position.getX(i), z=spray.position.getZ(i)
+      if(age<dt || time<spray.time || x===0){
+        const side=.19*(2*((i*37)%sprayCount)/sprayCount-1)
+        x=outlet.x+.08*Math.sin(outlet.yaw)+side*Math.cos(outlet.yaw)
+        z=outlet.z+.08*Math.cos(outlet.yaw)-side*Math.sin(outlet.yaw)
+      }
+      const v=currentAt(x,z,strength)
+      const life=age/span
+      const px=x+v.x*dt,pz=z+v.z*dt
+      spray.position.setXYZ(i,px,.018+f.gate*.21*Math.sin(Math.PI*life),pz)
+      spray.life.setX(i,Math.sin(Math.PI*life))
+    }
+    spray.time=time
+    spray.position.needsUpdate=true
+    spray.life.needsUpdate=true
     motes.current.position.set(.14*Math.sin(uniforms.t.value),.2*Math.sin(uniforms.t.value*.47),0)
   })
   return <>
@@ -200,47 +279,57 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
       <pointsMaterial color="#ffde94" size={.013} transparent opacity={.65} blending={T.AdditiveBlending} depthWrite={false}/>
     </points>
     <points frustumCulled={false}>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[dust,3]}/></bufferGeometry>
+      <bufferGeometry>
+        <primitive attach="attributes-position" object={spray.position}/>
+        <primitive attach="attributes-life" object={spray.life}/>
+      </bufferGeometry>
       <shaderMaterial args={[params]} transparent depthWrite={false}
-        vertexShader={`uniform float travel,gate;
+        vertexShader={`uniform float gate; attribute float life; varying float opacity;
         void main(){
-          float u=fract(position.x+travel*1.2);
-          vec3 p=vec3(-1.78+u*.64+position.y*.1,gate*u*(1.-u)*1.48,.47+position.z*.115);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-          gl_PointSize=1.+gate*4.;
+          opacity=life;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          gl_PointSize=1.+gate*3.*life;
         }`}
-        fragmentShader={`uniform float gate;
-        void main(){gl_FragColor=vec4(1.,.96,.78,gate*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`}/>
+        fragmentShader={`uniform float gate; varying float opacity;
+        void main(){gl_FragColor=vec4(1.,.96,.78,gate*opacity*(1.-smoothstep(.1,.5,length(gl_PointCoord-.5))));}`}/>
     </points>
-    <mesh rotation-x={-Math.PI/2} receiveShadow>
+    <mesh receiveShadow>
       <planeGeometry args={[22,22,160,160]}/>
       <shaderMaterial args={[params]}
-        vertexShader={`uniform float travel; varying vec2 p;
+        vertexShader={`${waterField}
+        varying vec2 p;
         void main(){
-          p=position.xy;
-          vec3 q=position;
-          q.z-=.115*pow(max(0.,abs(p.x)-.85),2.)*smoothstep(.55,2.5,abs(p.y))+.065*pow(max(0.,p.y-3.8),2.);
-          q.z+=.009*sin(p.y*12.-travel*3.+sin(p.x*7.));
+          p=vec2(position.x,-position.y);
+          float phase=fract(waterTime), phase2=fract(phase+.5);
+          vec2 a=upstream(p,phase), b=upstream(p,phase2);
+          float wave=mix(sin(-a.y*12.+sin(a.x*7.)),sin(-b.y*12.+sin(b.x*7.)+2.1),abs(phase*2.-1.));
+          float y=.009*wave-.115*pow(max(0.,abs(p.x)-.85),2.)*smoothstep(.55,2.5,abs(p.y))
+            -.065*pow(max(0.,-p.y-3.8),2.);
+          vec3 q=vec3(p.x,y,p.y);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
         }`}
-        fragmentShader={`varying vec2 p; uniform float travel,gate;
+        fragmentShader={`${waterField}
+        varying vec2 p;
+        vec3 markings(vec2 q){
+          float wave=sin(-4.*q.y+sin(q.x*3.))+.53*sin(-8.*q.y+q.x*2.);
+          float streak=.44+.3*sin(dot(q,vec2(24.,-14.)));
+          float stripe=sin(-q.y*39.+sin(q.x*3.-q.y*6.));
+          float glint=smoothstep(.87,.98,stripe)*smoothstep(.28,.65,sin(q.x*7.-q.y*13.));
+          return vec3(wave,streak,glint);
+        }
         void main(){
-          float w=sin(4.*p.y-travel+sin(p.x*3.))+.53*sin(8.*p.y+p.x*2.+travel*.5);
-          float shore=min(p.x+2.18,.8-p.x-.29*sin(p.y*3.))+.043*w;
+          float phase=fract(waterTime), phase2=fract(phase+.5);
+          vec3 marks=mix(markings(upstream(p,phase)),markings(upstream(p,phase2)+vec2(.39,.61)),abs(phase*2.-1.));
+          float w=marks.x;
+          float shore=min(p.x+2.18,.8-p.x+.29*sin(p.y*3.))+.043*w;
           float depth=shore+.11*w;
           vec3 c=mix(vec3(.23,.54,.39),vec3(.081,.34,.31),smoothstep(.13,.22,depth));
           c=mix(c,vec3(.036,.17,.21),smoothstep(.63,.73,depth));
-          vec2 r=p-vec2(-2.12,-.04);
-          float jet=exp(-12.*pow(abs(r.y+.77*r.x-.34*r.x*r.x),2.))*smoothstep(0.,.23,r.x)*(1.-smoothstep(.9,2.5,r.x));
-          float dist=length((r-vec2(.63,-.4))*vec2(.7,1.));
-          float ripple=smoothstep(.86,.96,sin(dist*27.-travel*4.+w*.5))*exp(-dist*2.1);
-          ripple*=smoothstep(-.6,.16,sin(r.x*13.+r.y*8.+w));
           float foam=(1.-smoothstep(.014,.034,abs(shore)))*smoothstep(-.48,.2,w);
-          foam+=gate*(jet*(.41+.23*w+.28*sin(r.x*26.-travel*6.))+ripple*2.3);
+          foam+=min(.9,length(jetAt(p)))*marks.y;
           c=mix(c,vec3(.96,.97,.77),clamp(foam,0.,1.));
           float glow=exp(-2.5*pow(abs(p.x+.78+.16*w),2.));
-          float stripe=sin(p.y*39.-travel*2.+sin(p.x*3.+p.y*6.));
-          float glint=smoothstep(.87,.98,stripe)*smoothstep(.28,.65,sin(p.x*7.+p.y*13.+travel));
+          float glint=marks.z;
           c+=vec3(1.,.56,.17)*glow*(.17+glint*1.48);
           gl_FragColor=vec4(c,1.);
         }`}/>

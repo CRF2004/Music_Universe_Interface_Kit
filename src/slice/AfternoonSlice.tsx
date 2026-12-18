@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Stage } from './Stage'
 import { loadPhrase, sound } from './sound'
-import { creekAt, newFlow, step, releaseAt } from './flow'
+import { creekAt, gateMin, gateMax, newFlow, step } from './flow'
 
 export default function AfternoonSlice() {
   const canvas = useRef<HTMLDivElement>(null)
@@ -43,7 +43,9 @@ export default function AfternoonSlice() {
           }
           mix(f, held)
           clock.current = f
-          const hint = f.time < creekAt || f.steady >= releaseAt ? '' : f.gate < .36 ? '按住空格或画面开闸 · 松开回落' : f.gate > .72 ? '水急了，松一松' : f.steady > 3 ? '' : '轻按轻放，让闸底留在红线间'
+          const hint = f.time < creekAt || f.released ? '' : f.gate > gateMax ? '水急了，松一松' :
+            f.swept ? '小满把纸船拨回来' : f.gate < gateMin ? '按住空格或画面开闸 · 松开回落' :
+            f.steady > 3 ? '' : '轻按轻放，让闸底留在红线间'
           setCaption(f.after >= 7 && f.after < 11 ? '……明天真要走啊？' : hint)
           if (f.after >= 23) { setMode('end'); void audio.close(); return }
           frame = requestAnimationFrame(tick)

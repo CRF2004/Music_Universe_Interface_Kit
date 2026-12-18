@@ -41,6 +41,9 @@
 
 ## 3. Physics, Coordinates & Regression Checks
 
+- **Slice water drifting away from the paper boat:** Keep the gate transform, spray, surface advection and hull drag in world X/Z. The rotated plane's old UV Y was world −Z, and the boat GLB's +X bow requires `atan2(-vz, vx)` for Three.js yaw.
+  Test both gate extremes and trigger Childhood when the hull clears the arch, using the hull position for camera progress.
+
 - **Stale local-coordinate proximity:** Always compute interaction proximity in consistent world/spherical surface coordinates rather than stale local offsets.
 - **Fixed-time gait & velocity telemetry:** Report the velocity applied in the *current* frame (not one frame stale) and allow a bounded animation window in browser regressions.
 

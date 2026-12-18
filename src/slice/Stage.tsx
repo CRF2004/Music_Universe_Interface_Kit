@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import * as T from 'three'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
-import { crossing, ease, releaseAt, type Flow } from './flow'
+import { arch as crossingArch, clamp, ease, launch, outlet, type Flow } from './flow'
 import { Boat, Desk } from './Props'
 import { usePaintedModel } from './Paint'
 import { Creek } from './Creek'
@@ -74,11 +74,11 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       mark.current.scale.setScalar(.24*ease((f.after-16)/1.6))
       return
     }
-    const progress=ease((f.steady-releaseAt)/(crossing-releaseAt))
-    const drift=f.drift*(1-progress)
+    const {boat: hull}=f
+    const progress=f.released?clamp((launch.z-hull.z)/(launch.z-crossingArch.exitZ)):0
     lift.position.y=closed.current+f.gate
-    ship.current.position.set(.33-1.13*ease(progress*1.5)+.12*drift,.015+.012*Math.sin(t*3),.33-3.61*progress-.68*ease(f.after/2))
-    ship.current.rotation.set(.04*Math.sin(t*2),.35+1.16*ease(progress*1.6)+drift*.32,.06*drift+.035*Math.cos(t*2))
+    ship.current.position.set(hull.x,.015+.012*Math.sin(t*3),hull.z)
+    ship.current.rotation.set(.04*Math.sin(t*2),hull.yaw,.035*Math.cos(t*2),'YXZ')
     girl.current.scale.y=1+.005*Math.sin(t*2)
     const pose=ease((f.after-.5)/.85)
     low.current.opacity=1-pose
@@ -104,8 +104,8 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     <group ref={creek}>
       <directionalLight position={[4,3,2]} intensity={2.1} color="#ffebd1"/>
       <Creek leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
-      <primitive object={bridge} position-z={-2.6}/>
-      <primitive object={channel} position={[-2.12,0,.04]} rotation-y={.81}/>
+      <primitive object={bridge} position-z={crossingArch.z}/>
+      <primitive object={channel} position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}/>
       <group ref={ship} scale={.78}><Boat model={boat}/></group>
       <group ref={girl} position={[.99,.048,.11]}>
         <mesh castShadow position-y={.92}>

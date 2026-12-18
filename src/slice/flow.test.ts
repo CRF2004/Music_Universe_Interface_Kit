@@ -1,27 +1,100 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newFlow, step, creekAt, releaseAt } from './flow'
-test('water stays locked at the map, low eddies and high flow cannot finish', () => {
+import { arch, balancedGate, creekAt, currentAt, flowStrength, gateMax, gateMin, launch, newFlow, outlet, step } from './flow'
+
+const dt = 1 / 60
+
+function assertDirection(f: ReturnType<typeof newFlow>, xSign: number, zSign: number) {
+  const { x, z, vx, vz, yaw } = f.boat
+  const water = currentAt(x, z, flowStrength(f.gate))
+  assert.equal(Math.sign(water.x), xSign)
+  assert.equal(Math.sign(water.z), zSign)
+  assert.equal(Math.sign(vx), xSign)
+  assert.equal(Math.sign(vz), zSign)
+  const bow = { x: Math.cos(yaw), z: -Math.sin(yaw) }
+  assert.ok(bow.x * vx + bow.z * vz > .98 * Math.hypot(vx, vz))
+  assert.ok(bow.x * water.x + bow.z * water.z > .98 * Math.hypot(water.x, water.z))
+}
+
+test('the outlet follows the gate axis and turns into the downstream current', () => {
+  const strength = flowStrength(balancedGate)
+  const jet = currentAt(outlet.x, outlet.z, strength)
+  assert.ok(jet.x > 0 && jet.z > 0)
+  assert.ok(Math.abs(jet.x / jet.z - Math.tan(outlet.yaw)) < .001)
+  const river = currentAt(arch.x, arch.z, strength)
+  assert.ok(river.x < 0 && river.z < 0)
+})
+
+test('closed and low openings give the hull a weak downstream nudge beside Xiaoman', () => {
+  for (const gate of [0, .12]) {
+    const f = newFlow()
+    for (let i = 0; i < 600; i++) step(f, true, dt)
+    assert.equal(f.gate, 0)
+    assert.deepEqual([f.boat.x, f.boat.z], [launch.x, launch.z])
+    f.time = creekAt
+    f.gate = gate
+    for (let i = 0; i < 12; i++) step(f, f.gate < gate, dt)
+    assertDirection(f, -1, -1)
+    assert.ok(Math.hypot(f.boat.vx, f.boat.vz) < .09)
+    for (let i = 0; i < 600; i++) step(f, f.gate < gate, dt)
+    assert.ok(Math.hypot(f.boat.x - launch.x, f.boat.z - launch.z) < .06)
+    assert.equal(f.released, false)
+    assert.equal(f.passed, false)
+  }
+})
+
+test('an overflowing jet carries the hull to the right and Xiaoman can draw it back for a retry', () => {
   const f = newFlow()
-  for (let i = 0; i < 600; i++) step(f, true, 1 / 60)
-  assert.equal(f.gate, 0)
-  for (let i = 0; i < 1200; i++) step(f, false, 1 / 60)
-  assert.ok(f.drift < -.99)
-  for (let i = 0; i < 1200; i++) step(f, true, 1 / 60)
-  assert.ok(f.drift > .99)
+  f.time = creekAt
+  f.gate = .95
+  for (let i = 0; i < 25; i++) step(f, f.gate < .95, dt)
+  assertDirection(f, 1, -1)
+  assert.ok(f.boat.x > launch.x + .3)
+  for (let i = 0; i < 180; i++) step(f, true, dt)
+  assert.ok(f.boat.x > launch.x + .5 && f.boat.x < 1.08)
   assert.equal(f.steady, 0)
   assert.equal(f.passed, false)
+  for (let i = 0; i < 480; i++) {
+    const before = f.boat.x
+    step(f, false, dt)
+    assert.ok(Math.abs(f.boat.x - before) < .03)
+  }
+  assert.equal(f.swept, false)
+  assert.ok(Math.hypot(f.boat.x - launch.x, f.boat.z - launch.z) < .02)
+  let events = 0
+  for (let i = 0; i < 1800; i++) if (step(f, f.gate < balancedGate, dt)) events++
+  assert.equal(events, 1)
 })
-test('balancing releases the boat irreversibly and emits one crossing per play', () => {
-  for (const fps of [30, 60, 120]) {
+
+test('a gate just above the upper mark already pushes the hull right', () => {
+  const f = newFlow()
+  f.time = creekAt
+  f.gate = gateMax + .01
+  for (let i = 0; i < 25; i++) step(f, f.gate < gateMax + .01, dt)
+  assertDirection(f, 1, -1)
+  assert.ok(f.boat.x > launch.x)
+})
+
+test('balanced flow carries the bow and hull through the middle arch and cues once per lap', () => {
+  for (const [fps, target] of [[30, balancedGate], [60, gateMin + .01], [60, gateMax - .008], [120, balancedGate]]) {
     const f = newFlow()
     let events = 0
+    let centered = false
     for (let i = 0; i < 65 * fps; i++) {
-      if (step(f, f.gate < .52 && f.steady < releaseAt, 1 / fps)) {
+      const previousZ = f.boat.z
+      if (step(f, f.gate < target, 1 / fps)) {
         events++
+        assert.ok(previousZ > arch.exitZ && f.boat.z <= arch.exitZ)
         assert.ok(f.time > creekAt + 23 && f.time < 38)
       }
+      if (previousZ > arch.z && f.boat.z <= arch.z) {
+        assertDirection(f, -1, -1)
+        assert.ok(Math.abs(f.boat.x - arch.x) < .05)
+        centered = true
+      }
     }
+    assert.ok(centered)
     assert.equal(events, 1)
+    assert.equal(f.gate, balancedGate)
   }
 })
