@@ -9,6 +9,7 @@ import { arch as crossingArch, clamp, ease, launch, outlet, type Flow } from './
 import { Boat, Desk } from './Props'
 import { usePaintedModel } from './Paint'
 import { Creek } from './Creek'
+import { cue, sunlight } from './score'
 
 async function sources(){
   const manifest=await loadRuntimeAssetManifest()
@@ -53,31 +54,33 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   },[map,crouch,portrait,release,olive,amber,rust,stone,wood,ready,bloom,output])
   useFrame(({camera,scene})=>{
     const f=clock.current
-    const home=f.time<10 || f.after>=15
+    const score=f.scoreTime
+    const home=score<cue.dream || score>=cue.home
     room.current.visible=home
     creek.current.visible=!home
     const t=reduced?0:f.time
-    const close=ease((f.after-.3)/5.8)
+    const close=ease((score-cue.crossing)/(cue.look-cue.crossing))
+    const gold=sunlight(score)
     if(fade.current)fade.current.style.opacity=String(Math.max(
-      1-ease(Math.abs(f.time-10)/1.25),1-ease(Math.abs(f.after-15)/1.4)))
+      1-ease(Math.abs(score-cue.dream)/1.15),1-ease(Math.abs(score-cue.home)/1.42)))
     fill.current.color.set(home?'#c9ddff':'#fff2e5')
     fill.current.intensity=home?1.75:1.23
     key.current.color.set(home?'#c2d6ef':'#ffbf64')
-    key.current.intensity=home?1.54:5.4
-    bloom.strength=home?.08:.28
+    key.current.intensity=home?1.54:4.75+gold*1.85
+    bloom.strength=home?.08:.24+gold*.13
     if(scene.fog instanceof T.FogExp2)scene.fog.density=home?.016:.039
     if(home){
       const push=f.passed?1:ease(t/11)
       camera.position.set(-.3+push*1.32,4.14-push*2.06,3.96-push*2.59)
       camera.lookAt(.86*push,0,-.18+.21*push)
       mark.current.visible=f.passed
-      mark.current.scale.setScalar(.24*ease((f.after-16)/1.6))
+      mark.current.scale.setScalar(.24*ease((score-cue.ink)/(cue.crest-cue.ink)))
       return
     }
     const {boat: hull}=f
     const progress=f.released?clamp((launch.z-hull.z)/(launch.z-crossingArch.exitZ)):0
     lift.position.y=closed.current+f.gate
-    const placing=reduced?0:1-ease((t-11.15)/.8)
+    const placing=reduced?0:1-ease((t-cue.dream-.55)/.8)
     const liftHands=f.released?ease((f.time-f.releaseTime)/.38):0
     ship.current.position.set(hull.x,.015+.11*placing+.012*Math.sin(t*3),hull.z)
     ship.current.rotation.set(.04*Math.sin(t*2),hull.yaw,.035*Math.cos(t*2),'YXZ')
@@ -86,14 +89,14 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     girl.current.position.y=.048+(reduced?0:.025*Math.sin(liftHands*Math.PI))
     girl.current.rotation.z=(1-liftHands)*(.19-.21*placing)
     girl.current.position.x=.99-.02*(1-liftHands)
-    const pose=ease((f.after-2.8)/.44)
+    const pose=ease((score-cue.look)/.62)
     low.current.opacity=1-liftHands
     smile.current.opacity=liftHands*(1-pose)
     high.current.opacity=pose
     const follow=progress*(1-close)*(reduced?.12:1)
-    const descent=reduced?0:1-ease((t-10)/4)
+    const descent=reduced?0:1-ease((t-cue.dream)/3.4)
     const wide=1-follow-close
-    camera.position.set(-.53*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent,
+    camera.position.set(-.53*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent+(reduced?0:.22*gold),
       7.6*wide+2.67*follow+4*close+3*descent)
     camera.lookAt(-.69*follow+.44*close,1.16*wide+.4*follow+1.12*close,-1.78*follow)
   })

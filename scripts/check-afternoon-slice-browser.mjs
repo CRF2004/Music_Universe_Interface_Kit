@@ -17,6 +17,10 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
+  const tracks = [];
+  page.on('response', response => {
+    if (response.url().endsWith('.ogg') && response.ok()) tracks.push(response.url());
+  });
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
@@ -26,10 +30,16 @@ try {
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       original.apply(this, args);
-      if (args[1] > 0) window.sliceCues.push(args[1]);
+      if (this.buffer?.duration < 100) return;
+      const [start, offset, length] = args;
+      const cue = { offset, length, loop: this.loop, duration: this.buffer.duration };
+      window.sliceCues.push(cue);
+      window.scoreTime = () => this.context.currentTime - start + offset;
+      this.addEventListener('ended', () => { cue.ended = this.context.currentTime - start + offset; });
     };
   });
   const cues = () => page.evaluate(() => window.sliceCues);
+  const at = time => page.waitForFunction(t => window.scoreTime() >= t, time);
   const screenshot = name => page.screenshot({ path: `${output}/slice-${name}.png` });
   const open = page.getByText('按住空格或画面开闸 · 松开回落', { exact: true });
   const replay = page.getByRole('button', { name: '再翻一次', exact: true });
@@ -38,13 +48,19 @@ try {
 
   for (let lap = 1; lap <= 2; lap++) {
     await (lap === 1 ? page.getByRole('button', { name: /翻开地图/ }) : replay).click();
+    await page.locator('section').waitFor({ state: 'hidden' });
+    await at(2);
+    await screenshot(`window-${lap}`);
     if (lap === 1) {
-      await page.locator('section').waitFor({ state: 'hidden' });
-      await page.waitForTimeout(11_250);
+      await at(11.92);
       await screenshot('wide_planet');
     }
     await open.waitFor({ timeout: 24_000 });
-    assert.equal((await cues()).length, lap - 1);
+    assert.equal((await cues()).length, 2 * lap - 1);
+    const opening = (await cues()).at(-1);
+    assert.equal(opening.offset, 0);
+    assert.equal(opening.length, 40.35);
+    assert.ok(!opening.loop && Math.abs(opening.duration - 203.802) < .1);
     if (lap === 1) {
       await screenshot('closed');
       await page.keyboard.down('Space');
@@ -55,7 +71,7 @@ try {
       await page.getByText('小满把纸船拨回来', { exact: true }).waitFor();
       await open.waitFor({ timeout: 10_000 });
       await screenshot('recovered');
-      assert.deepEqual(await cues(), []);
+      assert.equal((await cues()).length, 1);
     }
     // The gate rises at .24 units/sec and drops at .16 units/sec.
     await page.keyboard.down('Space');
@@ -69,22 +85,43 @@ try {
       await page.waitForTimeout(480);
       await page.keyboard.up('Space');
     }
+    await page.waitForFunction(expected => window.sliceCues.length === expected, lap * 2, { timeout: 20_000 });
     if (lap === 1) {
       await screenshot('xiaoman_release');
-      await page.waitForTimeout(6400);
+      await at(165.17);
       await screenshot('arch-approach');
     }
-    await page.waitForFunction(expected => window.sliceCues.length === expected, lap, { timeout: 20_000 });
+    await page.waitForFunction(n => performance.getEntriesByName('slice:arch-exit').length === n, lap);
+    const crossing = await page.evaluate(() => performance.getEntriesByName('slice:arch-exit').at(-1).detail);
+    assert.ok(Math.abs(crossing - 169.13) < .15, String(crossing));
     await screenshot(`crossing-${lap}`);
+    const question = page.getByText('……明天真要走啊？', { exact: true });
     if (lap === 1) {
-      await page.getByText('……明天真要走啊？', { exact: true }).waitFor();
-      await screenshot('shot3_framing');
+      await at(172.49);
+      await screenshot('gold');
+      await at(179.37);
+      assert.equal(await question.isVisible(), false);
+      await screenshot('look');
     }
+    await question.waitFor();
+    const line = await page.evaluate(() => window.scoreTime());
+    assert.ok(line >= 180.6 && line < 181.3, String(line));
+    await screenshot('shot3_framing');
+    await at(189.4);
+    await screenshot('before-ink');
+    await at(193);
+    await screenshot('ink');
     await replay.waitFor({ timeout: 30_000 });
-    assert.deepEqual(await cues(), Array(lap).fill(124.5));
+    const events = await cues();
+    assert.equal(events.length, lap * 2);
+    const ending = events.at(-1);
+    assert.ok(!ending.loop && ending.offset >= 158 && ending.offset < 158.6);
+    assert.ok(Math.abs(ending.ended - ending.duration) < .25);
     await screenshot(`return-${lap}`);
-    console.log(`Edge ${browser.version()}, lap ${lap}: gate balanced, bridge cleared, one Childhood cue, return complete.`);
+    console.log(`Edge ${browser.version()}, lap ${lap}`, { crossing, line, ending });
   }
+  assert.equal(tracks.length, 1);
+  assert.match(tracks[0], /slice-one-summers-day\.[a-f0-9]{12}\.ogg$/);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

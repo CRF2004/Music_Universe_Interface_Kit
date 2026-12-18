@@ -4,6 +4,7 @@ import * as T from 'three'
 import { paint } from './Paint'
 import { Sluice } from './Sluice'
 import { Grove } from './Grove'
+import { sunlight } from './score'
 import { currentAt, flowBasis, flowStrength, outlet, riverDirection, riverEnd, riverStart, type Flow } from './flow'
 
 const fieldSize = 96
@@ -163,6 +164,7 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
   const {stones,colors,blades,dust,petals,rings,heights} = useMemo(bank,[])
   const rocks = useRef<T.InstancedMesh>(null!)
   const motes = useRef<T.Points>(null!)
+  const dustLight = useRef<T.PointsMaterial>(null!)
   const velocityMap=useMemo(velocityTexture,[])
   useLayoutEffect(()=>()=>velocityMap.dispose(),[velocityMap])
   const params = useMemo(()=>({uniforms:{
@@ -187,6 +189,9 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
   },[stones,colors])
   useFrame(()=>{
     const f=clock.current
+    const gold = reduced ? 0 : sunlight(f.scoreTime)
+    dustLight.current.size = .012 + .008 * gold
+    dustLight.current.opacity = .51 + .38 * gold
     const strength=flowStrength(f.gate)
     uniforms.gate.value=f.gate
     uniforms.travel.value=f.travel*(reduced?.14:1)
@@ -290,7 +295,7 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
     </mesh>
     <points ref={motes}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[dust,3]}/></bufferGeometry>
-      <pointsMaterial color="#ffde94" size={.013} transparent opacity={.65} blending={T.AdditiveBlending} depthWrite={false}/>
+      <pointsMaterial ref={dustLight} color="#ffde94" transparent blending={T.AdditiveBlending} depthWrite={false}/>
     </points>
     <points frustumCulled={false}>
       <bufferGeometry>

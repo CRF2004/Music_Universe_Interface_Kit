@@ -182,7 +182,8 @@ Example:
 - Models: glTF Transform optimization, Meshopt by default, embedded textures
   recompressed to WebP.
 - Textures: resize without enlargement and encode WebP with Sharp.
-- Audio: normalize to -16 LUFS and encode Ogg Vorbis with `ffmpeg`.
+- Audio: target -16 LUFS and encode Ogg Vorbis with `ffmpeg`. Set
+  `build.sampleRate` to 44100 or 48000 to resample after loudnorm.
 
 `ffmpeg` is required only when audio entries exist. Model and texture tools are
 local development dependencies installed by npm.

@@ -190,6 +190,10 @@ async function validateManifest(manifest) {
     ) {
       errors.push(`${label} build.quality must be an integer from 0 to 10.`);
     }
+    if (asset.type === 'audio' && settings.sampleRate !== undefined &&
+        ![44100, 48000].includes(settings.sampleRate)) {
+      errors.push(`${label} build.sampleRate must be 44100 or 48000.`);
+    }
 
     let sourcePath;
     try {
@@ -297,6 +301,7 @@ async function buildAudio(asset, sourcePath, destination) {
       '-vn',
       '-af',
       `loudnorm=I=${settings.loudnessLufs ?? -16}:LRA=11:TP=-1.5`,
+      ...(settings.sampleRate ? ['-ar', String(settings.sampleRate)] : []),
       '-c:a',
       'libvorbis',
       '-q:a',

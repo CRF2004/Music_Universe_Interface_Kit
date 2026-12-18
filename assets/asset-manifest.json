@@ -18,6 +18,26 @@
   },
   "assets": [
     {
+      "id": "slice-one-summers-day",
+      "type": "audio",
+      "source": "audio/one-summers-day.mp3",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Demo-Recording",
+        "author": "Joe Hisaishi (composition), Guillaume Masson (recording)",
+        "provenance": "Owner-supplied One Summer's Day (Ano Natsu E) MP3 for the afternoon-slice demo.",
+        "sourceUrl": "repo:assets/licenses/one-summers-day.md",
+        "accessedAt": "2026-12-18",
+        "licenseVersion": "Owner demo instruction, 2026-12-18",
+        "licenseFile": "assets/licenses/one-summers-day.md"
+      },
+      "build": {
+        "sampleRate": 48000,
+        "loudnessLufs": -16,
+        "format": "ogg",
+        "quality": 5
+      }
+    },
+    {
       "id": "slice-olive",
       "type": "texture",
       "source": "textures/slice-olive.png",

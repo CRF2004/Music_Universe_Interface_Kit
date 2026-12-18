@@ -6,7 +6,6 @@ export function ease(v: number) {
 
 export const creekAt = 12
 export const releaseAt = 12
-export const phraseStart = 124.5
 export const gateMin = .36
 export const gateMax = .72
 export const balancedGate = .54
@@ -65,7 +64,7 @@ export const yawForVelocity = ({ x, z }: Vector) => Math.atan2(-z, x)
 
 export function newFlow() {
   return {
-    time: 0, travel: 0, gate: 0, steady: 0, releaseTime: 0, released: false, swept: false, passed: false, after: 0,
+    time: 0, travel: 0, gate: 0, steady: 0, releaseTime: 0, released: false, swept: false, passed: false, scoreTime: 0,
     boat: { ...launch, vx: 0, vz: 0, yaw: yawForVelocity(riverDirection) },
   }
 }

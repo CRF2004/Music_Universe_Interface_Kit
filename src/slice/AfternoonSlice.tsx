@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Stage } from './Stage'
 import { loadPhrase, sound } from './sound'
-import { creekAt, gateMin, gateMax, newFlow, step } from './flow'
+import { creekAt, gateMin, gateMax, newFlow } from './flow'
+import { cue } from './score'
 
 export default function AfternoonSlice() {
   const canvas = useRef<HTMLDivElement>(null)
@@ -14,7 +15,7 @@ export default function AfternoonSlice() {
   const [caption, setCaption] = useState('')
   useEffect(() => {
     const screen = canvas.current!
-    let held = false, live = true, frame = 0, ctx: AudioContext | undefined
+    let held = false, live = true, frame = 0, ctx: AudioContext | undefined, score: AudioBuffer | undefined
     function release() { held = false }
     function key(e: KeyboardEvent) {
       if (e.code === 'Space' && document.activeElement === screen) { held = e.type === 'keydown'; e.preventDefault() }
@@ -25,29 +26,25 @@ export default function AfternoonSlice() {
       if (ctx && ctx.state !== 'closed') void (document.hidden ? ctx.suspend() : ctx.resume())
     }
     play.current = async () => {
+      if (ctx && ctx.state !== 'closed') return
       setMode('loading'); release()
       const audio = ctx = new AudioContext()
       try {
         await audio.resume()
-        const buffer = await loadPhrase(audio)
+        const buffer = score ??= await loadPhrase(audio)
         if (!live) return
-        const mix = sound(audio, buffer), f = newFlow()
+        const f = newFlow(), mix = sound(audio, buffer, f)
         setMode('playing'); screen.focus()
-        let previous = audio.currentTime
         function tick() {
-          const now = audio.currentTime
-          let remaining = now - previous; previous = now
-          while (remaining > 0) {
-            const dt = Math.min(remaining, 1 / 60)
-            step(f, held, dt); remaining -= dt
-          }
-          mix(f, held)
+          const passed = f.passed
+          mix(held)
+          if (!passed && f.passed) performance.mark('slice:arch-exit', { detail: f.scoreTime })
           clock.current = f
           const hint = f.time < creekAt || f.released ? '' : f.gate > gateMax ? '水急了，松一松' :
             f.swept ? '小满把纸船拨回来' : f.gate < gateMin ? '按住空格或画面开闸 · 松开回落' :
             f.steady > 3 ? '' : '轻按轻放，让闸底留在红线间'
-          setCaption(f.after >= 7 && f.after < 11 ? '……明天真要走啊？' : hint)
-          if (f.after >= 23) { setMode('end'); void audio.close(); return }
+          setCaption(f.scoreTime >= cue.question && f.scoreTime < cue.silence ? '……明天真要走啊？' : hint)
+          if (f.scoreTime >= buffer.duration + .25) { setMode('end'); void audio.close(); return }
           frame = requestAnimationFrame(tick)
         }
         tick()
@@ -82,7 +79,7 @@ export default function AfternoonSlice() {
     <p aria-live="polite" className="pointer-events-none absolute bottom-[5%] rounded-full bg-black/55 px-5 py-2 text-lg tracking-widest empty:hidden">{caption}</p>
     {mode !== 'playing' && <section className="absolute inset-0 flex flex-col items-center justify-end gap-5 bg-gradient-to-t from-black/90 via-transparent pb-[6vh]">
       <button autoFocus className="cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? '把下午带回家 · 翻开地图' : mode === 'end' ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>
-      <small className="px-5 text-center">‘Childhood’ by Scott Buckley – released under <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a> · <a href="https://www.scottbuckley.com.au/library/childhood/">www.scottbuckley.com.au</a> · 片尾选段，已做响度归一化</small>
+      <small className="px-5 text-center">One Summer’s Day（あの夏へ） · 久石让 作曲 · Guillaume Masson 演奏</small>
     </section>}
   </main>
 }
