@@ -61,3 +61,7 @@
 ### Radio pointer input
 - Canvas pointer-lock acquisition can swallow drag deltas during close inspection. Keep it disabled while viewing a prop, and release the drag on blur or when leaving the shot.
 - Check mouse drag and keyboard tuning independently, including a return to regular camera controls.
+
+### Slice prop materials
+- glTF Transform can merge named paints into a palette even with hierarchy preservation. Set `build.preserveMaterials` on props whose runtime shading uses those names.
+- Check the generated GLB for the original wood, stone and red marker materials. Meshopt also scales positions, so account for node scale when projecting tiles.

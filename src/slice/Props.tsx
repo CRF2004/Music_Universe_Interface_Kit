@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { paint, usePaintedModel } from './Paint'
 import * as T from 'three'
 
 export type XYZ = [number, number, number]
@@ -9,26 +10,12 @@ export function Timber({ at, size, color = '#77432a' }: { at: XYZ; size: XYZ; co
 }
 
 export function Boat({ model, ink=false }: {model:T.Group; ink?: boolean}) {
-  const boat = useMemo(() => {
-    const instance = model.clone()
-    instance.traverse(o=>{
-      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return
-      o.castShadow=o.receiveShadow=true
-      o.material=o.material.clone()
-      if(ink)o.material.color.multiply(new T.Color('#94512c'))
-      o.material.onBeforeCompile=(shader:T.WebGLProgramParametersWithUniforms)=>{
-        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-          vec2 fibre=floor(vViewPosition.xy*vec2(180.,620.));
-          diffuseColor.rgb*=.88+.16*fract(sin(dot(fibre,vec2(13.7,32.9)))*8472.);
-        `)
-      }
-    })
-    return instance
-  }, [model,ink])
+  const boat = usePaintedModel({model,ink})
   return <primitive object={boat}/>
 }
 
-export function Desk({ map }: { map: T.Texture }) {
+export function Desk({ map, wood }: { map: T.Texture; wood:T.Texture }) {
+  const surface=useMemo(()=>paint('wood','#d5ada0',wood),[wood])
   const paper = useMemo(() => {
     const g = new T.PlaneGeometry(4,2.25,80,32)
     g.rotateX(-Math.PI/2)
@@ -42,8 +29,7 @@ export function Desk({ map }: { map: T.Texture }) {
     return g
   }, [])
   return <>
-    {Array.from({length:10},(_,i)=><Timber key={i} at={[0,-.11,(i-4.5)*.51]}
-      size={[9,.22,.505]} color={['#694d41','#705447','#745244'][i%3]}/>)}
+    <mesh position-y={-.11} material={surface}><boxGeometry args={[9,.22,5.1]}/></mesh>
     <Timber at={[0,.12,-1.94]} size={[9,.24,.34]} color="#273242"/>
     {[-2.3,-.86,.58,2.02].map(x=><Timber key={x} at={[x,1.7,-2]} size={[.08,3.4,.1]} color="#293446"/>)}
     <mesh position={[0,1.7,-2.12]}><planeGeometry args={[10,4]}/><meshBasicMaterial color="#ddecff" /></mesh>

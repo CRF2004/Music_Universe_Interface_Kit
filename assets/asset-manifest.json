@@ -18,6 +18,91 @@
   },
   "assets": [
     {
+      "id": "slice-olive",
+      "type": "texture",
+      "source": "textures/slice-olive.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_foliage_clusters_distinct_sheet_1797574254744.jpg via scripts/key-environment.py (olive).",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-17",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-17",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-amber",
+      "type": "texture",
+      "source": "textures/slice-amber.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_foliage_clusters_distinct_sheet_1797574254744.jpg via scripts/key-environment.py (amber).",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-17",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-17",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-rust",
+      "type": "texture",
+      "source": "textures/slice-rust.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_foliage_clusters_distinct_sheet_1797574254744.jpg via scripts/key-environment.py (rust).",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-17",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-17",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-masonry",
+      "type": "texture",
+      "source": "textures/slice-masonry.jpg",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_stone_masonry_texture_1797574310349.jpg via scripts/key-environment.py (masonry).",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-17",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-17",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-planks",
+      "type": "texture",
+      "source": "textures/slice-planks.jpg",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_warm_wooden_planks_texture_1797574230787.jpg via scripts/key-environment.py (planks).",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-17",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-17",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
       "id": "slice-crouch",
       "type": "texture",
       "source": "textures/slice-crouch.png",
@@ -81,7 +166,7 @@
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "simplify": false, "preserveHierarchy": true }
+      "build": { "compress": "meshopt", "simplify": false, "preserveHierarchy": true, "preserveMaterials": true }
     },
     {
       "id": "slice-boat",
@@ -96,7 +181,7 @@
         "licenseVersion": "MIT",
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
-      "build": { "compress": "meshopt", "simplify": false, "preserveHierarchy": true }
+      "build": { "compress": "meshopt", "simplify": false, "preserveHierarchy": true, "preserveMaterials": true }
     },
     {
       "id": "slice-bridge",

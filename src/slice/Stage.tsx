@@ -7,12 +7,13 @@ import * as T from 'three'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import { crossing, ease, releaseAt, type Flow } from './flow'
 import { Boat, Desk } from './Props'
+import { usePaintedModel } from './Paint'
 import { Creek } from './Creek'
 
 async function sources(){
   const manifest=await loadRuntimeAssetManifest()
-  return ['map','crouch','portrait','bridge','gate','boat'].map((name,i)=>resolveRuntimeAssetUrl(
-    findRuntimeAsset(manifest,'slice-'+name,i>=3?'model':'texture').url,import.meta.env.BASE_URL))
+  return ['map','crouch','portrait','olive','amber','rust','masonry','planks','bridge','gate','boat'].map((name,i)=>resolveRuntimeAssetUrl(
+    findRuntimeAsset(manifest,'slice-'+name,i>=8?'model':'texture').url,import.meta.env.BASE_URL))
 }
 type SceneProps = {
   clock:{current:Flow}
@@ -27,9 +28,11 @@ function spriteWidth(texture:T.Texture,height:number){
 }
 
 function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
-  const [map,crouch,portrait]=useTexture(urls.slice(0,3))
-  const [{scene:bridge},{scene:channel,nodes},{scene:boat}]=useGLTF(urls.slice(3))
-  const lift=nodes.Lift
+  const [map,crouch,portrait,olive,amber,rust,stone,wood]=useTexture(urls.slice(0,8))
+  const [arch,gate,{scene:boat}]=useGLTF(urls.slice(8))
+  const bridge=usePaintedModel({model:arch.scene,stone})
+  const channel=usePaintedModel({model:gate.scene,stone,wood})
+  const lift=channel.getObjectByName('Lift')!
   const closed=useRef(lift.position.y)
   const room=useRef<T.Group>(null!), creek=useRef<T.Group>(null!)
   const ship=useRef<T.Group>(null!), mark=useRef<T.Group>(null!)
@@ -39,30 +42,15 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   const bloom=useMemo(()=>new UnrealBloomPass(new T.Vector2(512,300),.32,.7,.87),[])
   const output=useMemo(()=>new OutputPass(),[])
   useLayoutEffect(()=>{
-    for(const tex of [map,crouch,portrait]){
+    for(const tex of [map,crouch,portrait,olive,amber,rust,stone,wood]){
       tex.colorSpace=T.SRGBColorSpace
       tex.anisotropy=8
       tex.needsUpdate=true
     }
-    channel.traverse(o=>{o.castShadow=o.receiveShadow=true})
-    bridge.traverse(o=>{
-      if(!(o instanceof T.Mesh))return
-      o.castShadow=o.receiveShadow=true
-      o.material.onBeforeCompile=(shader:T.WebGLProgramParametersWithUniforms)=>{
-        shader.vertexShader='varying vec3 localStone;\n'+shader.vertexShader.replace(
-          '#include <begin_vertex>', '#include <begin_vertex>\nlocalStone=(modelMatrix*vec4(position,1.)).xyz; transformed.y-=.097*localStone.x*localStone.x/length(modelMatrix[1].xyz);')
-        shader.fragmentShader='varying vec3 localStone;\n'+shader.fragmentShader.replace(
-          '#include <color_fragment>', `#include <color_fragment>
-            vec3 p=localStone*vec3(9.,14.,10.);
-            float grain=fract(sin(dot(floor(p*7.),vec3(8.1,13.2,3.4)))*4127.);
-            float veins=sin(p.y+sin(p.x*.4)+.6*sin(p.z))*sin(p.x+p.y);
-            diffuseColor.rgb*=.49+.25*grain+.12*veins;
-          `)
-      }
-    })
+    for(const tex of [stone,wood])tex.wrapS=tex.wrapT=T.RepeatWrapping
     ready()
     return ()=>{bloom.dispose();output.dispose()}
-  },[map,crouch,portrait,bridge,channel,ready,bloom,output])
+  },[map,crouch,portrait,olive,amber,rust,stone,wood,ready,bloom,output])
   useFrame(({camera,scene})=>{
     const f=clock.current
     const home=f.time<10 || f.after>=15
@@ -110,12 +98,12 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4}
       shadow-normalBias={.012} />
     <group ref={room}>
-      <Desk map={map}/>
+      <Desk map={map} wood={wood}/>
       <group ref={mark} position={[1.19,.067,-.08]} rotation-x={-.92}><Boat model={boat} ink/></group>
     </group>
     <group ref={creek}>
       <directionalLight position={[4,3,2]} intensity={2.1} color="#ffebd1"/>
-      <Creek clock={clock} reduced={reduced}/>
+      <Creek leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
       <primitive object={bridge} position-z={-2.6}/>
       <primitive object={channel} position={[-2.12,0,.04]} rotation-y={.81}/>
       <group ref={ship} scale={.78}><Boat model={boat}/></group>

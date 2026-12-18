@@ -265,6 +265,7 @@ async function buildModel(asset, sourcePath, destination) {
       String(settings.textureSize ?? 2048),
       '--simplify',
       String(settings.simplify ?? false),
+      ...(settings.preserveMaterials === true ? ['--palette', 'false'] : []),
       ...(settings.preserveHierarchy === true ? ['--flatten', 'false', '--join', 'false', '--instance', 'false'] : []),
     ],
     { cwd: repositoryRoot, maxBuffer: 10 * 1024 * 1024 },
