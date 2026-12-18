@@ -11,6 +11,7 @@ if (afternoonRelease) {
 }
 
 const ExperienceRoot = lazy(() => import('./ExperienceRoot'));
+const AfternoonSlice = lazy(() => import('./slice/AfternoonSlice'));
 
 function E2ERuntimeFailure(): ReactNode {
   throw new Error('Intentional E2E runtime failure.');
@@ -73,7 +74,7 @@ export default function App() {
         <E2ERuntimeFailure />
       ) : (
         <Suspense fallback={<AppLoadingScreen />}>
-          <ExperienceRoot />
+          {searchParams.get('play') === 'afternoon-slice' ? <AfternoonSlice /> : <ExperienceRoot />}
         </Suspense>
       )}
     </WorldRuntimeErrorBoundary>
