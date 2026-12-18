@@ -8,11 +8,19 @@ source = Path(sys.argv[1])
 dest = Path("assets/source/textures")
 dest.mkdir(exist_ok=True)
 
-for name, original in [
+poses = [
     ("crouch", "xiaoman_crouching_sprite_1797571660026.jpg"),
     ("portrait", "xiaoman_closeup_sprite_final_1797571707439.jpg"),
-]:
-    rgb = np.asarray(Image.open(source / original).convert("RGB"), dtype=float)
+    ("release", "xiaoman_releasing_paper_boat_sprite_1797588854300.jpg"),
+]
+if source.is_file():
+    poses = [(name, original) for name, original in poses if source.name == original]
+    if not poses:
+        sys.exit("Unknown Xiaoman sprite filename")
+
+for name, original in poses:
+    path = source if source.is_file() else source / original
+    rgb = np.asarray(Image.open(path).convert("RGB"), dtype=float)
     r, g, b = rgb.transpose(2, 0, 1)
     spill = g - np.maximum(r, b)
     # JPEG chroma smearing extends beyond the matte. Neutralize it on both sides.
@@ -25,5 +33,6 @@ for name, original in [
     print(name, cutout.size)
     cutout.save(dest / f"slice-{name}.png", optimize=True)
 
-Image.open(source / "childhood_paper_map_texture_1797566377730.jpg").save(
-    dest / "slice-map.png")
+if source.is_dir():
+    Image.open(source / "childhood_paper_map_texture_1797566377730.jpg").save(
+        dest / "slice-map.png")

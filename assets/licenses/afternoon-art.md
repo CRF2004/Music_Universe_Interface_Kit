@@ -1,10 +1,12 @@
 # Afternoon slice project art · 2026-12-17
 
-The project owner supplied three local artwork files for this branch and
+The project owner supplied the map and three Xiaoman poses for this branch and
 requested keying, conversion, inclusion in the playable slice and push to origin.
 Source batch c72e4c89-12d6-442a-a8c4-d93a858f4ce9. Original filenames are in
 the asset manifest. Run python scripts/key-afternoon.py ORIGINAL_DIRECTORY
 to reproduce the PNGs. The runtime pipeline encodes them at WebP quality 96.
+The release pose was supplied on 2026-12-18 in the same batch. To process
+only that pose pass its JPEG path in place of ORIGINAL_DIRECTORY.
 
 The same batch includes the owner-supplied autumn foliage sheet, masonry and
 planks for this slice and its feature branch on origin. Run

@@ -120,6 +120,23 @@
       }
     },
     {
+      "id": "slice-release",
+      "type": "texture",
+      "source": "textures/slice-release.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_releasing_paper_boat_sprite_1797588854300.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-18",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-18",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
       "id": "slice-portrait",
       "type": "texture",
       "source": "textures/slice-portrait.png",
