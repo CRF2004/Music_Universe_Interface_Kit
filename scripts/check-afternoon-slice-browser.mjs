@@ -38,6 +38,11 @@ try {
 
   for (let lap = 1; lap <= 2; lap++) {
     await (lap === 1 ? page.getByRole('button', { name: /翻开地图/ }) : replay).click();
+    if (lap === 1) {
+      await page.locator('section').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(11_250);
+      await screenshot('wide_planet');
+    }
     await open.waitFor({ timeout: 24_000 });
     assert.equal((await cues()).length, lap - 1);
     if (lap === 1) {
@@ -57,6 +62,7 @@ try {
     await page.waitForTimeout(2250);
     await page.keyboard.up('Space');
     await page.getByText('轻按轻放，让闸底留在红线间', { exact: true }).waitFor({ timeout: 2500 });
+    if (lap === 1) await screenshot('sluice_open');
     for (let cycle = 0; cycle < 10; cycle++) {
       await page.waitForTimeout(720);
       await page.keyboard.down('Space');
@@ -64,11 +70,16 @@ try {
       await page.keyboard.up('Space');
     }
     if (lap === 1) {
-      await page.waitForTimeout(7000);
+      await screenshot('xiaoman_release');
+      await page.waitForTimeout(6400);
       await screenshot('arch-approach');
     }
     await page.waitForFunction(expected => window.sliceCues.length === expected, lap, { timeout: 20_000 });
     await screenshot(`crossing-${lap}`);
+    if (lap === 1) {
+      await page.getByText('……明天真要走啊？', { exact: true }).waitFor();
+      await screenshot('shot3_framing');
+    }
     await replay.waitFor({ timeout: 30_000 });
     assert.deepEqual(await cues(), Array(lap).fill(124.5));
     await screenshot(`return-${lap}`);

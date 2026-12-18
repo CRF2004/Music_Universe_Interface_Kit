@@ -12,8 +12,8 @@ import { Creek } from './Creek'
 
 async function sources(){
   const manifest=await loadRuntimeAssetManifest()
-  return ['map','crouch','portrait','olive','amber','rust','masonry','planks','bridge','gate','boat'].map((name,i)=>resolveRuntimeAssetUrl(
-    findRuntimeAsset(manifest,'slice-'+name,i>=8?'model':'texture').url,import.meta.env.BASE_URL))
+  return ['map','crouch','portrait','release','olive','amber','rust','masonry','planks','bridge','gate','boat'].map((name,i)=>resolveRuntimeAssetUrl(
+    findRuntimeAsset(manifest,'slice-'+name,i>=9?'model':'texture').url,import.meta.env.BASE_URL))
 }
 type SceneProps = {
   clock:{current:Flow}
@@ -28,21 +28,21 @@ function spriteWidth(texture:T.Texture,height:number){
 }
 
 function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
-  const [map,crouch,portrait,olive,amber,rust,stone,wood]=useTexture(urls.slice(0,8))
-  const [arch,gate,{scene:boat}]=useGLTF(urls.slice(8))
+  const [map,crouch,portrait,release,olive,amber,rust,stone,wood]=useTexture(urls.slice(0,9))
+  const [arch,gate,{scene:boat}]=useGLTF(urls.slice(9))
   const bridge=usePaintedModel({model:arch.scene,stone})
   const channel=usePaintedModel({model:gate.scene,stone,wood})
   const lift=channel.getObjectByName('Lift')!
   const closed=useRef(lift.position.y)
   const room=useRef<T.Group>(null!), creek=useRef<T.Group>(null!)
   const ship=useRef<T.Group>(null!), mark=useRef<T.Group>(null!)
-  const girl=useRef<T.Group>(null!), low=useRef<T.MeshStandardMaterial>(null!), high=useRef<T.MeshStandardMaterial>(null!)
+  const girl=useRef<T.Group>(null!), smile=useRef<T.MeshStandardMaterial>(null!), low=useRef<T.MeshStandardMaterial>(null!), high=useRef<T.MeshStandardMaterial>(null!)
   const key=useRef<T.DirectionalLight>(null!), fill=useRef<T.HemisphereLight>(null!)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const bloom=useMemo(()=>new UnrealBloomPass(new T.Vector2(512,300),.32,.7,.87),[])
   const output=useMemo(()=>new OutputPass(),[])
   useLayoutEffect(()=>{
-    for(const tex of [map,crouch,portrait,olive,amber,rust,stone,wood]){
+    for(const tex of [map,crouch,portrait,release,olive,amber,rust,stone,wood]){
       tex.colorSpace=T.SRGBColorSpace
       tex.anisotropy=8
       tex.needsUpdate=true
@@ -50,7 +50,7 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     for(const tex of [stone,wood])tex.wrapS=tex.wrapT=T.RepeatWrapping
     ready()
     return ()=>{bloom.dispose();output.dispose()}
-  },[map,crouch,portrait,olive,amber,rust,stone,wood,ready,bloom,output])
+  },[map,crouch,portrait,release,olive,amber,rust,stone,wood,ready,bloom,output])
   useFrame(({camera,scene})=>{
     const f=clock.current
     const home=f.time<10 || f.after>=15
@@ -77,18 +77,25 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     const {boat: hull}=f
     const progress=f.released?clamp((launch.z-hull.z)/(launch.z-crossingArch.exitZ)):0
     lift.position.y=closed.current+f.gate
-    ship.current.position.set(hull.x,.015+.012*Math.sin(t*3),hull.z)
+    const placing=reduced?0:1-ease((t-11.15)/.8)
+    const liftHands=f.released?ease((f.time-f.releaseTime)/.38):0
+    ship.current.position.set(hull.x,.015+.11*placing+.012*Math.sin(t*3),hull.z)
     ship.current.rotation.set(.04*Math.sin(t*2),hull.yaw,.035*Math.cos(t*2),'YXZ')
     girl.current.scale.y=1+.005*Math.sin(t*2)
-    const pose=ease((f.after-.5)/.85)
-    low.current.opacity=1-pose
+    // Keep the feet planted as Xiaoman leans down to the gunwale.
+    girl.current.position.y=.048+(reduced?0:.025*Math.sin(liftHands*Math.PI))
+    girl.current.rotation.z=(1-liftHands)*(.19-.21*placing)
+    girl.current.position.x=.99-.02*(1-liftHands)
+    const pose=ease((f.after-2.8)/.44)
+    low.current.opacity=1-liftHands
+    smile.current.opacity=liftHands*(1-pose)
     high.current.opacity=pose
     const follow=progress*(1-close)*(reduced?.12:1)
     const descent=reduced?0:1-ease((t-10)/4)
     const wide=1-follow-close
-    camera.position.set(-.53*follow+.44*close,2.65*wide+.55*follow+1.55*close+3*descent,
-      7.6*wide+2.67*follow+2*close+3*descent)
-    camera.lookAt(-.69*follow+.79*close,1.16*wide+.4*follow+1.48*close,-1.78*follow)
+    camera.position.set(-.53*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent,
+      7.6*wide+2.67*follow+4*close+3*descent)
+    camera.lookAt(-.69*follow+.44*close,1.16*wide+.4*follow+1.12*close,-1.78*follow)
   })
   return <>
     <color attach="background" args={['#ffd59a']}/>
@@ -103,18 +110,22 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     </group>
     <group ref={creek}>
       <directionalLight position={[4,3,2]} intensity={2.1} color="#ffebd1"/>
-      <Creek leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
+      <Creek masonry={stone} leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
       <primitive object={bridge} position-z={crossingArch.z}/>
       <primitive object={channel} position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}/>
       <group ref={ship} scale={.78}><Boat model={boat}/></group>
       <group ref={girl} position={[.99,.048,.11]}>
-        <mesh castShadow position-y={.92}>
+        <mesh position-y={.92}>
           <planeGeometry args={[spriteWidth(crouch,1.84),1.84]}/>
-          <meshStandardMaterial ref={low} transparent map={crouch} alphaTest={.02} side={T.DoubleSide}/>
+          <meshStandardMaterial ref={low} transparent depthWrite={false} map={crouch} alphaTest={.02} side={T.DoubleSide}/>
         </mesh>
-        <mesh castShadow position={[0,.935,.012]}>
+        <mesh position={[0,.92,.006]}>
+          <planeGeometry args={[spriteWidth(release,1.84),1.84]}/>
+          <meshStandardMaterial ref={smile} transparent depthWrite={false} map={release} alphaTest={.02} side={T.DoubleSide}/>
+        </mesh>
+        <mesh position={[0,.935,.012]}>
           <planeGeometry args={[spriteWidth(portrait,1.87),1.87]}/>
-          <meshStandardMaterial ref={high} transparent map={portrait} alphaTest={.02} side={T.DoubleSide}/>
+          <meshStandardMaterial ref={high} transparent depthWrite={false} map={portrait} alphaTest={.02} side={T.DoubleSide}/>
         </mesh>
       </group>
     </group>

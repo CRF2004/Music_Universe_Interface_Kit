@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
 import { paint } from './Paint'
+import { Sluice } from './Sluice'
 import { Grove } from './Grove'
 import { currentAt, flowBasis, flowStrength, outlet, riverDirection, riverEnd, riverStart, type Flow } from './flow'
 
@@ -53,19 +54,24 @@ function drop(x:number,z:number) {
 }
 
 // Follow the water curvature, leaving the upstream channel and arch approach open.
+function ground(x:number,z:number) {
+  const right=x-1.39-.19*Math.sin(z*3)
+  const left=Math.min(-2.29-x,Math.abs(z-.04-(x+2.12)*.95)-.89)
+  const bank=Math.max(left,right,-z-4.57)
+  const rise=.26*Math.tanh(bank*1.9)+.034*Math.sin(x*5+z*4)
+  const curve=.115*Math.max(0,Math.abs(x)-.85)**2
+  const inland=T.MathUtils.smoothstep(Math.abs(z),.55,2.5)
+  const hill=T.MathUtils.smoothstep(Math.abs(x),2.65,5)*(.48+.25*Math.sin(x*2+z)+.16*Math.cos(z*2))
+  return rise-drop(x,z)+curve*(1-inland)*.79+hill
+}
+
 function hillside() {
   const g=new T.PlaneGeometry(18,14,160,140)
   g.rotateX(-Math.PI/2)
   const p=g.attributes.position
   for(let i=0;i<p.count;i++){
     const x=p.getX(i), z=p.getZ(i)
-    const right=x-1.39-.19*Math.sin(z*3)
-    const left=Math.min(-2.29-x,Math.abs(z-.04-(x+2.12)*.95)-.89)
-    const bank=Math.max(left,right,-z-4.57)
-    const rise=.26*Math.tanh(bank*1.9)+.034*Math.sin(x*5+z*4)
-    const curve=.115*Math.max(0,Math.abs(x)-.85)**2
-    const inland=T.MathUtils.smoothstep(Math.abs(z),.55,2.5)
-    p.setY(i,rise-drop(x,z)+curve*(1-inland)*.79)
+    p.setY(i,ground(x,z))
   }
   g.computeVertexNormals()
   return g
@@ -142,10 +148,15 @@ function bank() {
     rock(x,y-.12,z,.19+random()*.23,['#564847','#847364','#716745','#5b6150'])
     tuft(x,y,z)
   }
+  for(let i=0;i<820;i++){
+    const x=(i%2?1:-1)*(2.1+random()*3.7),z=random()*8-4
+    const y=ground(x,z)
+    if(y>-.5 && (x>0 || Math.abs(z-.04-(x+2.12)*.95)>1.1))tuft(x,y-.04,z)
+  }
   return {stones,colors,heights:new Float32Array(heights),petals:new Float32Array(petals),rings:new Float32Array(rings),blades:new Float32Array(blades),dust:new Float32Array(dust)}
 }
 
-export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{current:Flow}; reduced:boolean }) {
+export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leaves:T.Texture[]; clock:{current:Flow}; reduced:boolean }) {
   const terrain=useMemo(hillside,[])
   const grass=useMemo(()=>paint('meadow','#9f9b4b'),[])
   const stone=useMemo(()=>paint('rock','white'),[])
@@ -155,7 +166,7 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
   const velocityMap=useMemo(velocityTexture,[])
   useLayoutEffect(()=>()=>velocityMap.dispose(),[velocityMap])
   const params = useMemo(()=>({uniforms:{
-    t:{value:0},gate:{value:0},waterTime:{value:0},
+    travel:{value:0},ripple:{value:0},t:{value:0},gate:{value:0},waterTime:{value:0},
     velocityMap:{value:velocityMap},fieldMin:{value:fieldMin},fieldSpan:{value:fieldSpan},
     riverDirection:{value:new T.Vector2(riverDirection.x,riverDirection.z)},
     riverStart:{value:new T.Vector2(riverStart.x,riverStart.length)},
@@ -178,6 +189,8 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
     const f=clock.current
     const strength=flowStrength(f.gate)
     uniforms.gate.value=f.gate
+    uniforms.travel.value=f.travel*(reduced?.14:1)
+    uniforms.ripple.value=reduced?0:f.time-(f.released?f.releaseTime:11.9)
     uniforms.t.value=reduced?0:f.time
     const time=f.time*(reduced?.14:1)
     const dt=Math.max(0,Math.min(.05,time-spray.time))
@@ -205,7 +218,8 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
   })
   return <>
     <mesh geometry={terrain} material={grass}/>
-    <Grove leaves={leaves} time={uniforms.t}/>
+    <Sluice gate={uniforms.gate} waterTime={uniforms.travel} stone={masonry}/>
+    <Grove ground={ground} leaves={leaves} time={uniforms.t}/>
     <mesh position={[0,0,-14]}>
       <planeGeometry args={[45,32]}/>
       <shaderMaterial vertexShader={`varying vec2 p;
@@ -310,6 +324,7 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
         }`}
         fragmentShader={`${waterField}
         varying vec2 p;
+        uniform float ripple;
         vec3 markings(vec2 q){
           float wave=sin(-4.*q.y+sin(q.x*3.))+.53*sin(-8.*q.y+q.x*2.);
           float streak=.44+.3*sin(dot(q,vec2(24.,-14.)));
@@ -329,6 +344,11 @@ export function Creek({clock, reduced, leaves}:{leaves:T.Texture[]; clock:{curre
           foam+=min(.9,length(jetAt(p)))*marks.y;
           c=mix(c,vec3(.96,.97,.77),clamp(foam,0.,1.));
           float glow=exp(-2.5*pow(abs(p.x+.78+.16*w),2.));
+          if(ripple>0. && ripple<1.7){
+            float d=length(p-vec2(.33,.27))-.46*ripple;
+            float ring=min(abs(d),abs(d+.13));
+            c=mix(c,vec3(1.,.98,.71),(1.-smoothstep(.008,.026,ring))*(1.-ripple/1.7));
+          }
           float glint=marks.z;
           c+=vec3(1.,.56,.17)*glow*(.17+glint*1.48);
           gl_FragColor=vec4(c,1.);

@@ -65,7 +65,7 @@ export const yawForVelocity = ({ x, z }: Vector) => Math.atan2(-z, x)
 
 export function newFlow() {
   return {
-    time: 0, gate: 0, steady: 0, released: false, swept: false, passed: false, after: 0,
+    time: 0, travel: 0, gate: 0, steady: 0, releaseTime: 0, released: false, swept: false, passed: false, after: 0,
     boat: { ...launch, vx: 0, vz: 0, yaw: yawForVelocity(riverDirection) },
   }
 }
@@ -99,6 +99,7 @@ export function step(f: Flow, held: boolean, dt: number) {
   f.time += dt
   if (f.time < creekAt) return false
   f.gate = f.released ? balancedGate : clamp(f.gate + dt * (held ? .24 : -.16))
+  f.travel += dt * flowStrength(f.gate).jet
   if (f.gate > gateMax) f.swept = true
   moveBoat(f, dt)
   if (!f.released) {
@@ -106,6 +107,7 @@ export function step(f: Flow, held: boolean, dt: number) {
     const balanced = !f.swept && f.gate >= gateMin && f.gate <= gateMax
     f.steady = Math.max(0, f.steady + dt * (balanced ? 1 : -2))
     f.released = f.steady >= releaseAt
+    if (f.released) f.releaseTime = f.time
   }
   if (f.passed || !f.released || f.boat.z > arch.exitZ) return false
   f.passed = true

@@ -75,6 +75,21 @@ test('a gate just above the upper mark already pushes the hull right', () => {
   assert.ok(f.boat.x > launch.x)
 })
 
+test('closed water holds its phase and release animation starts once per play', () => {
+  const f = newFlow()
+  f.time = creekAt
+  step(f, false, dt)
+  assert.equal(f.travel, 0)
+  assert.equal(f.releaseTime, 0)
+  for (let i = 0; i < 1200 && !f.released; i++) step(f, f.gate < balancedGate, dt)
+  assert.ok(f.travel > 0)
+  assert.equal(f.releaseTime, f.time)
+  const start = f.releaseTime
+  step(f, false, dt)
+  assert.equal(f.releaseTime, start)
+  assert.equal(newFlow().releaseTime, 0)
+})
+
 test('balanced flow carries the bow and hull through the middle arch and cues once per lap', () => {
   for (const [fps, target] of [[30, balancedGate], [60, gateMin + .01], [60, gateMax - .008], [120, balancedGate]]) {
     const f = newFlow()
