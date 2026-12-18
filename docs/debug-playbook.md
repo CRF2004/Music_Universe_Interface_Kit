@@ -5,6 +5,9 @@
 
 ## 1. Rendering & Performance (R3F / Three.js)
 
+- **White slice canvas in development:** When textures and GLBs suspend together, place a Suspense boundary inside the R3F Canvas.
+  This kept the canvas mounted through loading and resolved the lost WebGL context seen in Edge under StrictMode.
+
 - **Seated player tipping after a full lap:** Setting only Euler yaw retains the roll of the transported sphere frame.
   Transform the complete seat orientation into the rigid body's local frame and inspect the ending after walking, as a spawn beside the table can hide this.
 - **Empty Blender action export:** Quaternion keys on Euler-mode pivots were discarded during GLB sampling.
