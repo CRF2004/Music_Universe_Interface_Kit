@@ -8,4 +8,8 @@
 
 两张人物立绘和地图来自项目提供的原图。用 `python scripts/key-afternoon.py 原图目录` 处理（需要 Pillow 和 NumPy）。石桥可用 Blender 5.2.5 在仓库根目录运行 `blender -b --factory-startup -P scripts/slice-bridge.py` 重建。改动后运行 `npm run assets:build`。美术来源与使用范围见 [素材记录](../../assets/licenses/afternoon-art.md)。
 
+Phase A 从地图下落到弧形溪岸。左岸石渠的闸板、水花和汇流纹共用开度，纸船先转向再穿过中间的桥洞。减少动态效果时跳过下落。方案 C 的两张小满立绘按抠图后的比例显示。
+
+用 Blender 5.2.5 运行 `blender -b --factory-startup -P scripts/slice-props.py` 可重建水闸和折纸船。资产构建须保留水闸的 Channel 和 Lift 节点，红色刻度与开度 0.36、0.72 对齐。
+
 生产版 Edge 验收时用空格控闸，核对窗边歪星、闸底红线、放船、抬头台词和结尾新增的船记号。重玩时应回到空白星旁。声音响度和画面最终观感仍需试听与审片。

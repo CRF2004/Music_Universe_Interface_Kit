@@ -8,35 +8,24 @@ export function Timber({ at, size, color = '#77432a' }: { at: XYZ; size: XYZ; co
   </mesh>
 }
 
-export function Gate() {
-  return <>
-    {[-.46, .46].map(x => <group key={x} position-x={x}>
-      <Timber at={[0,.57,0]} size={[.15,1.52,.2]} />
-      <Timber at={[0,1.16,0]} size={[.17,.09,.22]} color="#423433"/>
-      {[.36,.72].map(y => <Timber key={y} at={[0,y,.105]} size={[.17,.044,.024]} color="#ff3612"/>)}
-    </group>)}
-    <Timber at={[0,1.05,0]} size={[1.22,.12,.21]} color="#99552e"/>
-  </>
-}
-
-export function Boat({ ink=false }: {ink?: boolean}) {
-  const geometry = useMemo(() => {
-    const shape = new T.BufferGeometry()
-    const triangles: number[] = []
-    for (const s of [-1,1]) {
-      const tip = [0,.39,0], l = [-.52,.25,0], r = [.52,.25,0]
-      const a = [-.26,0,s*.12], b = [.26,0,s*.12], c = [0,.16,s*.18]
-      triangles.push(...a,...b,...c,...a,...c,...l,...r,...c,...b,
-        ...a,...tip,...b,...l,...tip,...a,...b,...tip,...r)
-    }
-    shape.setAttribute('position', new T.Float32BufferAttribute(triangles,3))
-    shape.scale(1,1.38,1)
-    shape.computeVertexNormals()
-    return shape
-  }, [])
-  return <mesh geometry={geometry} castShadow receiveShadow>
-    <meshStandardMaterial side={T.DoubleSide} color={ink?'#94512c':'#ffedce'} />
-  </mesh>
+export function Boat({ model, ink=false }: {model:T.Group; ink?: boolean}) {
+  const boat = useMemo(() => {
+    const instance = model.clone()
+    instance.traverse(o=>{
+      if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial)) return
+      o.castShadow=o.receiveShadow=true
+      o.material=o.material.clone()
+      if(ink)o.material.color.multiply(new T.Color('#94512c'))
+      o.material.onBeforeCompile=(shader:T.WebGLProgramParametersWithUniforms)=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 fibre=floor(vViewPosition.xy*vec2(180.,620.));
+          diffuseColor.rgb*=.88+.16*fract(sin(dot(fibre,vec2(13.7,32.9)))*8472.);
+        `)
+      }
+    })
+    return instance
+  }, [model,ink])
+  return <primitive object={boat}/>
 }
 
 export function Desk({ map }: { map: T.Texture }) {

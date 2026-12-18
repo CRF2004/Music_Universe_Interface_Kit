@@ -9,8 +9,8 @@ dest = Path("assets/source/textures")
 dest.mkdir(exist_ok=True)
 
 for name, original in [
-    ("crouch", "xiaoman_crouching_sprite_1797566376328.jpg"),
-    ("portrait", "xiaoman_portrait_chromakey_1797566374529.jpg"),
+    ("crouch", "xiaoman_crouching_sprite_1797571660026.jpg"),
+    ("portrait", "xiaoman_closeup_sprite_final_1797571707439.jpg"),
 ]:
     rgb = np.asarray(Image.open(source / original).convert("RGB"), dtype=float)
     r, g, b = rgb.transpose(2, 0, 1)

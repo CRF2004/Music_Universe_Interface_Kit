@@ -6,13 +6,13 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import * as T from 'three'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import { crossing, ease, releaseAt, type Flow } from './flow'
-import { Boat, Desk, Gate, Timber } from './Props'
+import { Boat, Desk } from './Props'
 import { Creek } from './Creek'
 
 async function sources(){
   const manifest=await loadRuntimeAssetManifest()
-  return ['map','crouch','portrait','bridge'].map(name=>resolveRuntimeAssetUrl(
-    findRuntimeAsset(manifest,'slice-'+name,name==='bridge'?'model':'texture').url,import.meta.env.BASE_URL))
+  return ['map','crouch','portrait','bridge','gate','boat'].map((name,i)=>resolveRuntimeAssetUrl(
+    findRuntimeAsset(manifest,'slice-'+name,i>=3?'model':'texture').url,import.meta.env.BASE_URL))
 }
 type SceneProps = {
   clock:{current:Flow}
@@ -20,11 +20,19 @@ type SceneProps = {
   fade:{current:HTMLDivElement|null}
 }
 
+function spriteWidth(texture:T.Texture,height:number){
+  const image=texture.image
+  if(!(image instanceof HTMLImageElement))throw new Error('Missing sprite dimensions')
+  return height*image.naturalWidth/image.naturalHeight
+}
+
 function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   const [map,crouch,portrait]=useTexture(urls.slice(0,3))
-  const {scene:bridge}=useGLTF(urls[3])
+  const [{scene:bridge},{scene:channel,nodes},{scene:boat}]=useGLTF(urls.slice(3))
+  const lift=nodes.Lift
+  const closed=useRef(lift.position.y)
   const room=useRef<T.Group>(null!), creek=useRef<T.Group>(null!)
-  const gate=useRef<T.Group>(null!), ship=useRef<T.Group>(null!), mark=useRef<T.Group>(null!)
+  const ship=useRef<T.Group>(null!), mark=useRef<T.Group>(null!)
   const girl=useRef<T.Group>(null!), low=useRef<T.MeshStandardMaterial>(null!), high=useRef<T.MeshStandardMaterial>(null!)
   const key=useRef<T.DirectionalLight>(null!), fill=useRef<T.HemisphereLight>(null!)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -36,15 +44,16 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       tex.anisotropy=8
       tex.needsUpdate=true
     }
+    channel.traverse(o=>{o.castShadow=o.receiveShadow=true})
     bridge.traverse(o=>{
       if(!(o instanceof T.Mesh))return
       o.castShadow=o.receiveShadow=true
       o.material.onBeforeCompile=(shader:T.WebGLProgramParametersWithUniforms)=>{
         shader.vertexShader='varying vec3 localStone;\n'+shader.vertexShader.replace(
-          '#include <begin_vertex>', '#include <begin_vertex>\nlocalStone=position;')
+          '#include <begin_vertex>', '#include <begin_vertex>\nlocalStone=(modelMatrix*vec4(position,1.)).xyz; transformed.y-=.097*localStone.x*localStone.x/length(modelMatrix[1].xyz);')
         shader.fragmentShader='varying vec3 localStone;\n'+shader.fragmentShader.replace(
           '#include <color_fragment>', `#include <color_fragment>
-            vec3 p=localStone*vec3(18.,28.,21.);
+            vec3 p=localStone*vec3(9.,14.,10.);
             float grain=fract(sin(dot(floor(p*7.),vec3(8.1,13.2,3.4)))*4127.);
             float veins=sin(p.y+sin(p.x*.4)+.6*sin(p.z))*sin(p.x+p.y);
             diffuseColor.rgb*=.49+.25*grain+.12*veins;
@@ -53,7 +62,7 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     })
     ready()
     return ()=>{bloom.dispose();output.dispose()}
-  },[map,crouch,portrait,bridge,ready,bloom,output])
+  },[map,crouch,portrait,bridge,channel,ready,bloom,output])
   useFrame(({camera,scene})=>{
     const f=clock.current
     const home=f.time<10 || f.after>=15
@@ -79,16 +88,19 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     }
     const progress=ease((f.steady-releaseAt)/(crossing-releaseAt))
     const drift=f.drift*(1-progress)
-    gate.current.position.y=f.gate
-    ship.current.position.set(.45-1.25*progress+.09*drift,.015+.012*Math.sin(t*3),.33-3.61*progress-.68*ease(f.after/2))
-    ship.current.rotation.set(.04*Math.sin(t*2),.25+.66*progress+drift*.32,.06*drift+.035*Math.cos(t*2))
+    lift.position.y=closed.current+f.gate
+    ship.current.position.set(.33-1.13*ease(progress*1.5)+.12*drift,.015+.012*Math.sin(t*3),.33-3.61*progress-.68*ease(f.after/2))
+    ship.current.rotation.set(.04*Math.sin(t*2),.35+1.16*ease(progress*1.6)+drift*.32,.06*drift+.035*Math.cos(t*2))
     girl.current.scale.y=1+.005*Math.sin(t*2)
     const pose=ease((f.after-.5)/.85)
     low.current.opacity=1-pose
     high.current.opacity=pose
     const follow=progress*(1-close)*(reduced?.12:1)
-    camera.position.set(-.53*follow+.44*close,1.43-.88*follow+.12*close,5.14-2.47*follow-3.14*close)
-    camera.lookAt(-.69*follow+.79*close,.83-.43*follow+.65*close,-1.78*follow)
+    const descent=reduced?0:1-ease((t-10)/4)
+    const wide=1-follow-close
+    camera.position.set(-.53*follow+.44*close,2.65*wide+.55*follow+1.55*close+3*descent,
+      7.6*wide+2.67*follow+2*close+3*descent)
+    camera.lookAt(-.69*follow+.79*close,1.16*wide+.4*follow+1.48*close,-1.78*follow)
   })
   return <>
     <color attach="background" args={['#ffd59a']}/>
@@ -99,28 +111,21 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       shadow-normalBias={.012} />
     <group ref={room}>
       <Desk map={map}/>
-      <group ref={mark} position={[1.19,.067,-.08]} rotation-x={-.92}><Boat ink/></group>
+      <group ref={mark} position={[1.19,.067,-.08]} rotation-x={-.92}><Boat model={boat} ink/></group>
     </group>
     <group ref={creek}>
       <directionalLight position={[4,3,2]} intensity={2.1} color="#ffebd1"/>
       <Creek clock={clock} reduced={reduced}/>
       <primitive object={bridge} position-z={-2.6}/>
-      <group position={[-1.56,0,.34]}>
-        <Gate/>
-        <group ref={gate}>
-          {[0,1,2].map(i=><Timber key={i} at={[0,.087+i*.174,0]} size={[.82,.17,.1]} color={i===1?'#864425':'#b36a39'}/>)}
-          <Timber at={[0,.69,0]} size={[.065,.57,.06]}/>
-          <Timber at={[0,.015,.06]} size={[.82,.03,.04]} color="#efc27e"/>
-        </group>
-      </group>
-      <group ref={ship} scale={.78}><Boat/></group>
+      <primitive object={channel} position={[-2.12,0,.04]} rotation-y={.81}/>
+      <group ref={ship} scale={.78}><Boat model={boat}/></group>
       <group ref={girl} position={[.99,.048,.11]}>
         <mesh castShadow position-y={.92}>
-          <planeGeometry args={[1.32,1.84]}/>
+          <planeGeometry args={[spriteWidth(crouch,1.84),1.84]}/>
           <meshStandardMaterial ref={low} transparent map={crouch} alphaTest={.02} side={T.DoubleSide}/>
         </mesh>
         <mesh castShadow position={[0,.935,.012]}>
-          <planeGeometry args={[1.27,1.87]}/>
+          <planeGeometry args={[spriteWidth(portrait,1.87),1.87]}/>
           <meshStandardMaterial ref={high} transparent map={portrait} alphaTest={.02} side={T.DoubleSide}/>
         </mesh>
       </group>

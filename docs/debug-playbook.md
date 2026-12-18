@@ -5,6 +5,12 @@
 
 ## 1. Rendering & Performance (R3F / Three.js)
 
+- **Frozen water in R3F:** The JSX uniforms prop copies each uniform into the material. Pass a stable constructor parameter object through `args` to share live values across the water, spray and grass shaders.
+  Verify the outlet both closed and open in Edge, since the GLB can still move while shaders are frozen.
+
+- **Blender 5.2 GLB colors and pivots:** Set Principled BSDF inputs explicitly. Viewport colors alone exported as identical gray materials.
+  Meshopt may recenter geometry. Preserve the original lift offset and bend the bridge in world units.
+
 - **White slice canvas in development:** When textures and GLBs suspend together, place a Suspense boundary inside the R3F Canvas.
   This kept the canvas mounted through loading and resolved the lost WebGL context seen in Edge under StrictMode.
 
