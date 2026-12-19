@@ -23,10 +23,31 @@ try {
   });
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error' || /AudioContext was not allowed|autoplay.*blocked/i.test(message.text())) errors.push(message.text());
   });
   await page.addInitScript(() => {
     window.sliceCues = [];
+    // Tap the filtered effects after their envelopes, excluding the score.
+    window.effectMeters = [];
+    const connect = BiquadFilterNode.prototype.connect;
+    BiquadFilterNode.prototype.connect = function (node, ...args) {
+      const result = connect.call(this, node, ...args);
+      if (node instanceof GainNode) {
+        let meter = window.effectMeters.at(-1);
+        if (meter?.context !== this.context) {
+          meter = this.context.createAnalyser();
+          window.effectMeters.push(meter);
+        }
+        node.connect(meter);
+      }
+      return result;
+    };
+    window.seatTones = 0;
+    const startTone = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      startTone.apply(this, args);
+      window.seatTones++;
+    };
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       original.apply(this, args);
@@ -39,6 +60,12 @@ try {
     };
   });
   const cues = () => page.evaluate(() => window.sliceCues);
+  const effects = () => page.evaluate(() => {
+    const meter = window.effectMeters.at(-1);
+    const samples = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+  });
   const at = time => page.waitForFunction(t => window.scoreTime() >= t, time);
   const screenshot = name => page.screenshot({ path: `${output}/slice-${name}.png` });
   const open = page.getByText('按住空格或画面开闸 · 松开回落', { exact: true });
@@ -58,6 +85,9 @@ try {
       await screenshot('wide_planet');
     }
     await open.waitFor({ timeout: 24_000 });
+    assert.equal(await page.evaluate(() => window.effectMeters.length), lap);
+    assert.equal(await page.evaluate(() => window.effectMeters.at(-1).context.state), 'running');
+    assert.ok(await effects() < .0001);
     assert.equal((await cues()).length, 2 * lap - 1);
     const opening = (await cues()).at(-1);
     assert.equal(opening.offset, 0);
@@ -68,10 +98,17 @@ try {
       await page.keyboard.down('Space');
       await page.getByText('水急了，松一松', { exact: true }).waitFor();
       await page.waitForTimeout(1400);
+      const overflow = await effects();
+      assert.ok(overflow > .005);
       await screenshot('overflow');
       await page.keyboard.up('Space');
       await page.getByText('小满把纸船拨回来', { exact: true }).waitFor();
       await open.waitFor({ timeout: 10_000 });
+      await page.waitForFunction(() => window.seatTones === 2, null, { timeout: 5000 });
+      await page.waitForTimeout(800);
+      assert.ok(await effects() < .0001);
+      assert.equal(await page.evaluate(() => window.seatTones), 2);
+      console.log('Overflow RMS', overflow, 'gate seated once');
       await screenshot('recovered');
       assert.equal((await cues()).length, 1);
     }
@@ -109,11 +146,13 @@ try {
     const line = await page.evaluate(() => window.scoreTime());
     assert.ok(line >= 180.6 && line < 181.3, String(line));
     await screenshot('shot3_framing');
+    assert.ok(await effects() < .0001);
     await at(189.4);
     await screenshot('before-ink');
     await at(193);
     await screenshot('ink');
     await replay.waitFor({ timeout: 30_000 });
+    await page.waitForFunction(() => window.effectMeters.every(m => m.context.state === 'closed'));
     const events = await cues();
     assert.equal(events.length, lap * 2);
     const ending = events.at(-1);
