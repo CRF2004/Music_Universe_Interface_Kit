@@ -224,7 +224,7 @@ export function Creek({clock, reduced, leaves, masonry, night}:{masonry:T.Textur
   })
   return <>
     <mesh geometry={terrain} material={grass}/>
-    {!night && <Sluice gate={uniforms.gate} waterTime={uniforms.travel} stone={masonry}/>}
+    {!night && <Sluice clock={clock} gate={uniforms.gate} waterTime={uniforms.waterTime} travel={uniforms.travel} stone={masonry} reduced={reduced}/>}
     <Grove ground={ground} leaves={leaves} time={uniforms.t} crossing={!!night}/>
     <mesh position={[0,0,-14]}>
       <planeGeometry args={[45,32]}/>

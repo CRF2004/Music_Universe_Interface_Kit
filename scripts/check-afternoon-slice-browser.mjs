@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import sharp from 'sharp';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { browserLaunchEnvironment, findBrowserExecutable } from './browser-regression-harness.mjs';
 
 // Run npm run build first. Test the shipped slice using its real audio clock.
 const output = 'output/playwright';
+async function checkGauges(png) {
+  const rgb = await sharp(png).removeAlpha().raw().toBuffer();
+  // Four disjoint regions at 1280 × 800, accounting for the brief descent.
+  for (const [x,y] of [[175,476],[175,534],[336,442],[336,495]]) {
+    let red = 0;
+    for (let row=y; row<y+40; row++) {
+      for (let col=x; col<x+90; col++) {
+        const p = 3*(1280*row+col);
+        if (rgb[p]>215 && rgb[p+1]<137 && rgb[p+2]<119) red++;
+      }
+    }
+    assert.ok(red>160, `Marker at ${x},${y} has only ${red} red pixels`);
+  }
+}
 const server = await preview({ preview: { host: '127.0.0.1', port: 4173 } });
 let browser;
 try {
@@ -18,6 +33,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   const tracks = [];
+  const requests = [];
+  page.on('request', r => requests.push(r.url()));
   page.on('response', response => {
     if (response.url().endsWith('.ogg') && response.ok()) tracks.push(response.url());
   });
@@ -68,7 +85,7 @@ try {
   });
   const at = time => page.waitForFunction(t => window.scoreTime() >= t, time);
   const screenshot = name => page.screenshot({ path: `${output}/slice-${name}.png` });
-  const open = page.getByText('按住空格或画面开闸 · 松开回落', { exact: true });
+  const open = page.getByText('按住空格或画面，抬到两条红线之间', { exact: true });
   const replay = page.getByRole('button', { name: '再翻一次', exact: true });
   const address = server.httpServer.address();
   await page.goto(`http://127.0.0.1:${address.port}/?play=afternoon-slice`);
@@ -94,35 +111,41 @@ try {
     assert.equal(opening.length, 40.35);
     assert.ok(!opening.loop && Math.abs(opening.duration - 203.802) < .1);
     if (lap === 1) {
-      await screenshot('closed');
+      await checkGauges(await screenshot('closed'));
       await page.keyboard.down('Space');
-      await page.getByText('水急了，松一松', { exact: true }).waitFor();
-      await page.waitForTimeout(1400);
-      const overflow = await effects();
-      assert.ok(overflow > .005);
-      await screenshot('overflow');
+      await page.waitForTimeout(600);
       await page.keyboard.up('Space');
-      await page.getByText('小满把纸船拨回来', { exact: true }).waitFor();
-      await open.waitFor({ timeout: 10_000 });
       await page.waitForFunction(() => window.seatTones === 2, null, { timeout: 5000 });
       await page.waitForTimeout(800);
       assert.ok(await effects() < .0001);
-      assert.equal(await page.evaluate(() => window.seatTones), 2);
-      console.log('Overflow RMS', overflow, 'gate seated once');
       await screenshot('recovered');
-      assert.equal((await cues()).length, 1);
-    }
-    // The gate rises at .24 units/sec and drops at .16 units/sec.
-    await page.keyboard.down('Space');
-    await page.waitForTimeout(2250);
-    await page.keyboard.up('Space');
-    await page.getByText('轻按轻放，让闸底留在红线间', { exact: true }).waitFor({ timeout: 2500 });
-    if (lap === 1) await screenshot('sluice_open');
-    for (let cycle = 0; cycle < 10; cycle++) {
-      await page.waitForTimeout(720);
       await page.keyboard.down('Space');
-      await page.waitForTimeout(480);
-      await page.keyboard.up('Space');
+    } else {
+      await page.mouse.move(520,400);
+      await page.mouse.down();
+    }
+    await page.getByText('继续按住，等木栓扣好').waitFor({timeout:5000});
+    if (lap === 1) await checkGauges(await screenshot('raising'));
+    await page.getByText('闸已扣好，可以松手了').waitFor({timeout:3000});
+    if (lap === 1) await page.keyboard.up('Space');
+    else await page.mouse.up();
+    assert.equal(await page.evaluate(() => window.seatTones), 2 + 3*lap);
+    if (lap === 1) {
+      await page.waitForTimeout(300);
+      // Crop the waterfall above the foam, before the follow camera starts.
+      const region = {x:295,y:550,width:65,height:38};
+      const capture = name => page.screenshot({clip:region,path:`${output}/slice-flow-${name}.png`});
+      const start = performance.now();
+      const first = capture('a');
+      await new Promise(resolve => setTimeout(resolve,350));
+      const interval = performance.now()-start;
+      const second = capture('b');
+      const pixels = async png => sharp(await png).removeAlpha().raw().toBuffer();
+      const [a,b] = await Promise.all([pixels(first),pixels(second)]);
+      const mad = a.reduce((sum,x,i)=>sum+Math.abs(x-b[i]),0)/a.length;
+      console.log({region,interval,mad});
+      assert.ok(mad>0 && Math.abs(interval-350)<40);
+      await checkGauges(await screenshot('sluice_open'));
     }
     await page.waitForFunction(expected => window.sliceCues.length === expected, lap * 2, { timeout: 20_000 });
     if (lap === 1) {
@@ -162,9 +185,18 @@ try {
     console.log(`Edge ${browser.version()}, lap ${lap}`, { crossing, line, ending });
   }
   assert.equal(tracks.length, 1);
-  await page.getByRole('link', { name: /跟小满踩溪石过河/ }).click();
-  await page.getByRole('button', { name: '跟小满过河' }).waitFor();
-  assert.equal(new URL(page.url()).searchParams.get('play'), 'afternoon-act2');
+  const count = requests.length;
+  await page.getByRole('button', { name: /跟小满踩溪石过河/ }).click();
+  await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000});
+  assert.ok(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')?.includes('溪石')));
+  for (const note of [41.885,44.21,46.685,49.155,51.59,54.065,56.35,58.425]) {
+    await at(note - .015);
+    await page.keyboard.press('Space');
+    await page.getByText('跳！',{exact:true}).waitFor({state:'hidden',timeout:500});
+  }
+  await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:3500});
+  assert.deepEqual(requests.slice(count),[]);
+  console.log('Act II: 8 hits, no new requests');
   assert.match(tracks[0], /slice-one-summers-day\.[a-f0-9]{12}\.ogg$/);
   assert.deepEqual(errors, []);
 } finally {

@@ -1,11 +1,19 @@
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import { clamp, ease, type Flow } from './flow'
 import { cue, scoreClock } from './score'
-export async function loadPhrase(ctx: AudioContext) {
+let phraseBuffer: Promise<AudioBuffer> | undefined
+export function loadPhrase() {
+  return phraseBuffer ??= decodePhrase().catch(error => {
+    phraseBuffer = undefined
+    throw error
+  })
+}
+
+async function decodePhrase() {
   const entry = findRuntimeAsset(await loadRuntimeAssetManifest(), 'slice-one-summers-day', 'audio')
   const response = await fetch(resolveRuntimeAssetUrl(entry.url, import.meta.env.BASE_URL), { signal: AbortSignal.timeout(20000) })
   if (!response.ok) throw Error('Score unavailable')
-  const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+  const buffer = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await response.arrayBuffer())
   if (Math.abs(buffer.duration - 203.802) > .1) throw Error('Unexpected score duration')
   return buffer
 }
@@ -22,18 +30,20 @@ export function sluiceMix(f: Flow, previous: number, dt: number) {
 }
 
 // Two short, damped wood resonances share a soft attack at the sill.
-function seatGate(ctx: AudioContext, now: number) {
-  for (const [hz, peak] of [[138, .068], [327, .032]]) {
+function seatGate(ctx: AudioContext, now: number, latch = false) {
+  const modes = latch ? [[920, .065, 0], [368, .095, .042], [184, .072, .042]] : [[138, .068, 0], [327, .032, 0]]
+  for (const [hz, peak, delay] of modes) {
+    const at = now + delay
     const tone = ctx.createOscillator(), envelope = ctx.createGain()
-    tone.frequency.setValueAtTime(hz, now)
-    tone.frequency.exponentialRampToValueAtTime(hz * .81, now + .09)
-    envelope.gain.setValueAtTime(0, now)
-    envelope.gain.linearRampToValueAtTime(peak, now + .005)
-    envelope.gain.exponentialRampToValueAtTime(.00001, now + .28)
+    tone.frequency.setValueAtTime(hz, at)
+    tone.frequency.exponentialRampToValueAtTime(hz * .81, at + .09)
+    envelope.gain.setValueAtTime(0, at)
+    envelope.gain.linearRampToValueAtTime(peak, at + .003)
+    envelope.gain.exponentialRampToValueAtTime(.00001, at + .28)
     tone.connect(envelope).connect(ctx.destination)
     tone.onended = () => { tone.disconnect(); envelope.disconnect() }
-    tone.start(now)
-    tone.stop(now + .29)
+    tone.start(at)
+    tone.stop(at + .29)
   }
 }
 
@@ -84,6 +94,7 @@ export function sound(ctx: AudioContext, buffer: AudioBuffer, f: Flow) {
     }
     if (f.released && !launched) {
       launched = true
+      seatGate(ctx, now, true)
       fade.gain.setValueAtTime(1, now)
       fade.gain.linearRampToValueAtTime(0, now + 1.35)
       const music = ctx.createBufferSource(), volume = ctx.createGain()

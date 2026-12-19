@@ -12,7 +12,7 @@ test('the director cues belong to the supplied recording', () => {
 })
 
 test('a hesitant or quick release reaches the same downbeat, even across missed frames', () => {
-  for (const [fps, wait, target] of [[30, 0, .37], [60, 19, .71], [120, 240, .54]]) {
+  for (const [fps, wait] of [[30, 0], [60, 19], [120, 240]]) {
     const f = newFlow()
     const advance = scoreClock(f)
     advance(wait, false)
@@ -21,7 +21,7 @@ test('a hesitant or quick release reaches the same downbeat, even across missed 
     for (let i = 1; i < 55 * fps && !f.passed; i++) {
       const elapsed = wait + i / fps
       const last = f.scoreTime
-      advance(elapsed, f.gate < target)
+      advance(elapsed, !f.released)
       if (f.released && !pickup) pickup = f.scoreTime
       if (f.passed) {
         assert.ok(f.boat.z <= arch.exitZ)

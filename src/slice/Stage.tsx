@@ -29,7 +29,8 @@ function spriteWidth(texture:T.Texture,height:number){
 }
 
 function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
-  const [map,crouch,portrait,release,olive,amber,rust,stone,wood]=useTexture(urls.slice(0,9))
+  const [map,crouch,portrait,release,wood]=useTexture([...urls.slice(0,4),urls[8]])
+  const [olive,amber,rust,stone]=useTexture(urls.slice(4,8))
   const [arch,gate,{scene:boat}]=useGLTF(urls.slice(9))
   const bridge=usePaintedModel({model:arch.scene,stone})
   const channel=usePaintedModel({model:gate.scene,stone,wood})
@@ -93,8 +94,8 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     low.current.opacity=1-liftHands
     smile.current.opacity=liftHands*(1-pose)
     high.current.opacity=pose
-    const follow=progress*(1-close)*(reduced?.12:1)
-    const descent=reduced?0:1-ease((t-cue.dream)/3.4)
+    const follow=progress*ease((f.time-f.releaseTime-1.35)/2)*(1-close)*(reduced?.12:1)
+    const descent=reduced?0:1-ease((t-cue.dream)/2.4)
     const wide=1-follow-close
     camera.position.set(-.53*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent+(reduced?0:.22*gold),
       7.6*wide+2.67*follow+4*close+3*descent)
@@ -138,9 +139,10 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   </>
 }
 
-export class Boundary extends Component<{children:ReactNode},{failed:boolean}> {
+export class Boundary extends Component<{children:ReactNode; onFailure?:()=>void},{failed:boolean}> {
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(){this.props.onFailure?.()}
   render(){
     return this.state.failed?<button className="absolute inset-0 z-10" onClick={()=>location.reload()}>画面加载失败 · 重新打开</button>:this.props.children
   }

@@ -39,12 +39,14 @@ const starlight = `
     float a = atan(p.y,p.x);
     float ring = abs(r-radius+.009*sin(a*5.+t*4.));
     float ripple = abs(r-radius*.61+.012*sin(3.*a-t*2.));
-    float gold = exp(-ring*105.)*2.6+exp(-ring*17.)*.75+exp(-ripple*90.)*.8;
+    float gold = exp(-ring*85.)*3.6+exp(-ring*17.)*.75+exp(-ripple*90.)*.8;
+    // Stationary inner target. The moving ring meets it at the attack.
+    gold += exp(-abs(r-.1)*105.)*1.8;
     gold += .38*exp(-r*3.) + 2.*exp(-r*23.);
     for(int i=0;i<11;i++){
       float s=float(i)*2.4+t*.34;
       vec2 q=p-vec2(cos(s),sin(s))*radius*(.72+.35*sin(s*4.));
-      gold += .87*exp(-length(q)*49.) + 1.4*exp(-min(abs(q.x),abs(q.y))*166.-length(q)*21.);
+      gold += 1.7*exp(-length(q)*49.) + 2.4*exp(-min(abs(q.x),abs(q.y))*166.-length(q)*21.);
     }
     gl_FragColor=vec4(vec3(1.,.57,.12)*gold,light);
   }`
@@ -62,24 +64,24 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
   useFrame(() => {
     const c = clock.current
     const b = beat(c)
-    const target = stones[c.step]
+    const target = stones[Math.min(c.step,stones.length-1)]
     ring.current.position.set(target.x, target.y + .006, target.z)
     ring.current.visible = b.ring > 0
     params.uniforms.radius.value = .1 + b.radius * .69
-    params.uniforms.light.value = .73 * b.ring
+    params.uniforms.light.value = b.ring * (reduced ? .9 : .58 + .46*b.pulse + .42*(1-b.radius))
     params.uniforms.t.value = reduced ? 0 : c.time
     const miss = b.stumble < b.since
-    const age = miss ? b.stumble : b.since - .39
+    const age = miss ? b.stumble : b.since
     drops.current.visible = !reduced && age >= 0 && age < .8
     if (!drops.current.visible) return
     const spot = stones[miss ? c.step : c.step - 1]
     drops.current.position.set(spot.x, spot.y, spot.z)
     drops.current.children.forEach((drop, i) => {
       const life = Math.min(1, age / (.47 + .33 * (i % 5) / 4))
-      const size = Math.sin(Math.PI * life)
-      const r = .41 + life * (.32 + .2 * Math.sin(i))
+      const size = Math.sin(Math.PI * Math.sqrt(life)) * (miss ? .7 : c.perfect ? 1.6 : 1)
+      const r = miss ? .41 + life * .32 : .04 + life * (.78 + .2 * Math.sin(i))
       drop.position.set(r * Math.cos(i*2.4), (.31 + .2*Math.cos(i*3)) * size, r * Math.sin(i*2.4))
-      drop.scale.set(.014*size,.033*size,.014*size)
+      drop.scale.set(.017*size,.043*size,.017*size)
       drop.rotation.z = Math.sin(i) * life
     })
   })
@@ -102,7 +104,7 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
     </group>
     <group ref={drops}>{Array.from({length:32},(_,i)=><mesh key={i}>
       <octahedronGeometry/>
-      <meshBasicMaterial color={i%3?'#e3ffff':'#ffd26a'}/>
+      <meshBasicMaterial color={i%3?[1.4,2.1,2.4]:[4,2.2,.4]}/>
     </mesh>)}</group>
   </>
 }

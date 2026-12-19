@@ -62,7 +62,7 @@ test('an overflowing jet carries the hull to the right and Xiaoman can draw it b
   assert.equal(f.swept, false)
   assert.ok(Math.hypot(f.boat.x - launch.x, f.boat.z - launch.z) < .02)
   let events = 0
-  for (let i = 0; i < 1800; i++) if (step(f, f.gate < balancedGate, dt)) events++
+  for (let i = 0; i < 1800; i++) if (step(f, true, dt)) events++
   assert.equal(events, 1)
 })
 
@@ -91,16 +91,16 @@ test('closed water holds its phase and release animation starts once per play', 
 })
 
 test('balanced flow carries the bow and hull through the middle arch and cues once per lap', () => {
-  for (const [fps, target] of [[30, balancedGate], [60, gateMin + .01], [60, gateMax - .008], [120, balancedGate]]) {
+  for (const fps of [30,60,120]) {
     const f = newFlow()
     let events = 0
     let centered = false
     for (let i = 0; i < 65 * fps; i++) {
       const previousZ = f.boat.z
-      if (step(f, f.gate < target, 1 / fps)) {
+      if (step(f, !f.released, 1 / fps)) {
         events++
         assert.ok(previousZ > arch.exitZ && f.boat.z <= arch.exitZ)
-        assert.ok(f.time > creekAt + 23 && f.time < 38)
+        assert.ok(f.time > creekAt + 12 && f.time < creekAt + 14)
       }
       if (previousZ > arch.z && f.boat.z <= arch.z) {
         assertDirection(f, -1, -1)
@@ -112,4 +112,27 @@ test('balanced flow carries the bow and hull through the middle arch and cues on
     assert.equal(events, 1)
     assert.equal(f.gate, balancedGate)
   }
+})
+
+test('the latch needs a continuous 600 ms in range, then ignores both release and hold', () => {
+  const f = newFlow()
+  f.time = creekAt
+  for (let i = 0; i < 100; i++) step(f, true, dt)
+  assert.ok(f.steady > 0 && !f.released)
+  for (let i = 0; i < 20; i++) step(f, false, dt)
+  assert.equal(f.steady, 0)
+  while (f.gate < gateMin) step(f, true, dt)
+  for (let i = 0; i < 20; i++) step(f, true, dt)
+  step(f, false, dt)
+  assert.equal(f.steady, 0)
+  step(f, true, dt)
+  for (let i = 0; i < 34; i++) step(f, true, dt)
+  assert.equal(f.released, false)
+  step(f, true, dt)
+  assert.equal(f.released, true)
+  for (let i = 0; i < 900; i++) {
+    step(f, i > 300, dt)
+    assert.equal(f.gate, balancedGate)
+  }
+  assert.ok(f.passed)
 })

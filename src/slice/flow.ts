@@ -5,7 +5,7 @@ export function ease(v: number) {
 }
 
 export const creekAt = 12
-export const releaseAt = 12
+export const releaseAt = .6
 export const gateMin = .36
 export const gateMax = .72
 export const balancedGate = .54
@@ -102,11 +102,14 @@ export function step(f: Flow, held: boolean, dt: number) {
   if (f.gate > gateMax) f.swept = true
   moveBoat(f, dt)
   if (!f.released) {
-    if (f.gate <= gateMax && Math.abs(f.boat.x - launch.x) < .11 && Math.abs(f.boat.vx) < .15) f.swept = false
-    const balanced = !f.swept && f.gate >= gateMin && f.gate <= gateMax
-    f.steady = Math.max(0, f.steady + dt * (balanced ? 1 : -2))
+    if (f.gate < gateMin && Math.abs(f.boat.x - launch.x) < .11 && Math.abs(f.boat.vx) < .15) f.swept = false
+    const balanced = held && !f.swept && f.gate >= gateMin && f.gate <= gateMax
+    f.steady = balanced ? f.steady + dt : 0
     f.released = f.steady >= releaseAt
-    if (f.released) f.releaseTime = f.time
+    if (f.released) {
+      f.gate = balancedGate
+      f.releaseTime = f.time
+    }
   }
   if (f.passed || !f.released || f.boat.z > arch.exitZ) return false
   f.passed = true

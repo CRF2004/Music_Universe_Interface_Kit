@@ -26,6 +26,20 @@ try {
   await page.addInitScript(() => {
     const start = AudioBufferSourceNode.prototype.start
     window.laps = []
+    window.chimes = []
+    // AudioParam.value can still be 440 Hz until the next audio render quantum.
+    const pitches = new WeakMap()
+    const schedule = AudioParam.prototype.setValueAtTime
+    AudioParam.prototype.setValueAtTime = function(value, time) {
+      pitches.set(this,value)
+      return schedule.call(this,value,time)
+    }
+    const tone = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (when) {
+      tone.call(this,when)
+      const hz = pitches.get(this.frequency)
+      if (hz >= 700 && hz < 1500) window.chimes.push({hz, delay:when-this.context.currentTime})
+    }
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
       if (this.buffer?.duration < 100) return
@@ -44,7 +58,7 @@ try {
   await page.getByText('笨死了，抓紧呀！').waitFor({timeout:5000})
   await at(3.17)
   await shot('shot2_reach')
-  for (const [i, note] of [44.15,46.67,49.13,51.57,54.05,56.33,58.41].entries()) {
+  for (const [i, note] of [44.21,46.685,49.155,51.59,54.065,56.35,58.425,61.885].entries()) {
     await at(note - 39.45)
     assert.ok(await page.getByText('跳！',{exact:true}).isVisible())
     if (i%2) await page.mouse.click(600,400)
@@ -55,10 +69,14 @@ try {
       await shot('middle')
     }
   }
-  await page.getByText('……其实我刚才故意走慢了一点。').waitFor({timeout:3500})
+  await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:3500})
+  const chimes = await page.evaluate(()=>window.chimes)
+  assert.deepEqual(chimes.map(c=>c.hz),[1180,988,1328,1184,788,1178,1050,1052])
+  assert.ok(chimes.every(c=>Math.abs(c.delay)<.05))
+  console.log('Chime schedule',chimes)
   const gap = await page.evaluate(() => window.laps[0].clock() - window.laps[0].stop)
   assert.ok(gap >= 1.6 && gap < 2, String(gap))
-  await at(21.94)
+  await at(24.94)
   await shot('shot3_pause')
   await page.getByRole('button', {name:'再走一次'}).click()
   await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000})

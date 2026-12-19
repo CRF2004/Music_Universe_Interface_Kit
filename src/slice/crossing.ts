@@ -3,7 +3,9 @@ import { clamp, ease } from './flow'
 // Spectral attacks in the supplied Masson recording, in source seconds.
 // The quiet ends of this phrase leave space to wrap after repeated misses.
 export const phrase = { start: 39.45, end: 59.45 }
-const notes = [41.86, 44.15, 46.67, 49.13, 51.57, 54.05, 56.33, 58.41]
+export const notes = [41.885, 44.21, 46.685, 49.155, 51.59, 54.065, 56.35, 58.425]
+// Octaves above the strongest new partials in the same attacks.
+const chimes = [1052, 1180, 988, 1328, 1184, 788, 1178, 1050]
 export const stones = [-.94, .22, -.68, -1.49, -.7, .28, -.42, .61].map((x, i) => ({
   x, y: .145 + .023 * Math.sin(i * 4), z: 5.2 - 1.35 * i,
 }))
@@ -18,7 +20,7 @@ function note(index: number) {
 export function newCrossing() {
   return {
     time: 0, step: 0, index: 0, target: note(0),
-    hit: -Infinity, miss: -Infinity, finish: Infinity,
+    hit: -Infinity, miss: -Infinity, finish: Infinity, perfect: false, hz: 0,
   }
 }
 export type Crossing = ReturnType<typeof newCrossing>
@@ -31,8 +33,10 @@ export function advance(c: Crossing, time: number, tap = false) {
   const success = Math.abs(delta) <= windowSize
   if (success) {
     c.hit = time
+    c.perfect = Math.abs(delta) <= .115
+    c.hz = chimes[c.index % notes.length]
     c.step++
-    if (c.step === stones.length - 1) c.finish = time + landing
+    if (c.step === stones.length) c.finish = time + landing
   } else {
     c.miss = time
   }
@@ -51,13 +55,14 @@ export function beat(c: Crossing) {
     * ease((stumble - 1.04) / .28) * ease((since - .56) / .32)
   return {
     since, stumble, pause, catching, ready, ring,
+    pulse: .5 + .5 * Math.cos(remaining * Math.PI * 2 / .62),
     lead: Math.min(c.step + 1, stones.length - 1),
     radius: clamp(remaining / 1.32),
     // She starts on the player's first target, then always leads by one.
     leap: clamp(c.step === 0 ? (c.time - .28) / .57 : since / landing),
     jump: clamp(since / landing),
-    caption: pause >= silence ? '……其实我刚才故意走慢了一点。'
+    caption: pause >= silence ? '……到对岸，今天就要结束了呢。'
       : catching ? '笨死了，抓紧呀！'
-      : ready ? '跳！' : c.step === 0 ? '星光收拢时，按空格或点一下' : '',
+      : ready && remaining < .14 ? '跳！' : c.step === 0 ? '星光收拢时，按空格或点一下' : '',
   }
 }

@@ -8,6 +8,9 @@
 - **Frozen water in R3F:** The JSX uniforms prop copies each uniform into the material. Pass a stable constructor parameter object through `args` to share live values across the water, spray and grass shaders.
   Verify the outlet both closed and open in Edge, since the GLB can still move while shaders are frozen.
 
+- **Hidden gauge stripes:** The GLB stone cheeks and the procedural reservoir walls both reach the gate posts. Keep the walls behind the gauge and the cheeks below it.
+  Check all four marks from the operating camera before, during and after lifting.
+
 - **Blender 5.2 GLB colors and pivots:** Set Principled BSDF inputs explicitly. Viewport colors alone exported as identical gray materials.
   Meshopt may recenter geometry. Preserve the original lift offset and bend the bridge in world units.
 
@@ -48,6 +51,9 @@
 - **Fixed-time gait & velocity telemetry:** Report the velocity applied in the *current* frame (not one frame stale) and allow a bounded animation window in browser regressions.
 
 ## 4. Audio & Music Transitions
+
+- **Checking immediate chimes:** Reading oscillator frequency at start can return the default 440 Hz until the next render quantum.
+  Record the scheduled pitch on the same AudioParam and compare the oscillator start time against the live audio clock.
 
 - **Unvoiced subtitles ducking music:** Only duck main music gain for voiced lines, not unvoiced text subtitles.
 - **M2/M3/M4 source-clock transitions:** Use source-clock release candidates with smooth release + explicit fallback, and replan transitions on pause/seek/restart. Always stop active voices on release, pause, focus loss, mute, seek, and reset.

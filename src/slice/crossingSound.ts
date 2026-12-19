@@ -1,6 +1,7 @@
 import { advance, landing, phrase, type Crossing } from './crossing'
 
-function splash(ctx: AudioContext, at: number, hit: boolean) {
+function splash(ctx: AudioContext, at: number, hzOnBeat: number, perfect: boolean) {
+  const hit = hzOnBeat > 0
   // Filtered spray and short, pitched drops. The bright overtone only answers a step.
   const noise = ctx.createBuffer(1, ctx.sampleRate * .36, ctx.sampleRate)
   const data = noise.getChannelData(0)
@@ -11,20 +12,23 @@ function splash(ctx: AudioContext, at: number, hit: boolean) {
   filter.type = 'bandpass'
   filter.frequency.setValueAtTime(hit ? 2150 : 820, at)
   filter.frequency.exponentialRampToValueAtTime(480, at + .29)
-  level.gain.value = hit ? .17 : .36
+  level.gain.value = hit ? .27 : .36
   spray.connect(filter).connect(level).connect(ctx.destination)
   spray.start(at)
-  for (const [hz, delay, volume] of hit ? [[245, 0, .08], [1318, .02, .042], [1975, .06, .018]] : [[350, 0, .09], [220, .08, .07]]) {
+  const tones = hit ? [[245, 0, .08], [hzOnBeat, 0, perfect ? .068 : .046], [2*hzOnBeat, .013, .014]]
+    : [[350, 0, .09], [220, .08, .07]]
+  for (const [hz, delay, volume] of tones) {
     const tone = ctx.createOscillator(), gain = ctx.createGain()
     const start = at + delay
     tone.frequency.setValueAtTime(hz, start)
     if (hz < 500) tone.frequency.exponentialRampToValueAtTime(hz * 1.6, start + .08)
     gain.gain.setValueAtTime(0, start)
     gain.gain.linearRampToValueAtTime(volume, start + .006)
-    gain.gain.exponentialRampToValueAtTime(.00001, start + .33)
+    const end = start + (hz > 500 ? .75 : .27)
+    gain.gain.exponentialRampToValueAtTime(.00001, end)
     tone.connect(gain).connect(ctx.destination)
     tone.start(start)
-    tone.stop(start + .34)
+    tone.stop(end)
   }
 }
 
@@ -55,7 +59,7 @@ export function crossingSound(ctx: AudioContext, score: AudioBuffer, c: Crossing
     const result = advance(c, now - start, tap)
     if (!result) return
     const hit = result === 'hit'
-    splash(ctx, now + (hit ? landing - .08 : 0), hit)
+    splash(ctx, now, hit ? c.hz : 0, c.perfect)
     if (Number.isFinite(c.finish)) {
       level.gain.setValueAtTime(.55, now + landing - .18)
       level.gain.linearRampToValueAtTime(0, now + landing)

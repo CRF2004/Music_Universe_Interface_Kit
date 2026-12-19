@@ -14,7 +14,8 @@ import { ease, newFlow } from './flow'
 type Props = {clock:{current:Crossing}; ready:()=>void}
 
 function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
-  const [hop,reach,pause,olive,amber,rust,stone] = useTexture(urls)
+  const [hop,reach,pause] = useTexture(urls.slice(0,3))
+  const [olive,amber,rust,stone] = useTexture(urls.slice(3))
   const girl = useRef<T.Group>(null!)
   const shadow = useRef<T.Mesh>(null!)
   const flow = useRef(newFlow())
@@ -38,7 +39,7 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     flow.current.time = c.time
     const still = ease(b.pause / 1.48)
     night.value = .56 + .44 * still
-    const from = stones[c.step], to = stones[b.lead]
+    const from = stones[Math.min(c.step,stones.length-1)], to = stones[b.lead]
     const hop = ease(b.leap), arc = reduced ? 0 : 4*b.leap*(1-b.leap)
     const lerp = T.MathUtils.lerp
     const x = lerp(from.x,to.x,hop), z = lerp(from.z,to.z,hop)
@@ -52,13 +53,17 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     shadow.current.visible = hop === 0 || hop === 1 || from === to
     const pull = reduced ? 0 : ease(b.stumble/.29)*(1-ease((b.stumble-.79)/.58))
     const close = Math.max(pull,still)
-    const shake = reduced || !b.catching ? 0 : .052*Math.sin(b.stumble*36)*Math.exp(-b.stumble*6)
+    const shake = reduced ? 0 : b.catching ? .052*Math.sin(b.stumble*36)*Math.exp(-b.stumble*6)
+      : b.since < .22 ? .019*Math.sin(b.since*65)*Math.exp(-b.since*17) : 0
     const jump = ease(b.jump), bob = reduced ? 0 : .21*4*b.jump*(1-b.jump)
     const back = stones[Math.max(0,c.step-1)]
-    const center = lerp((back.x+from.x)/2,(from.x+to.x)/2,jump)
+    const center = c.step === stones.length ? from.x : lerp((back.x+from.x)/2,(from.x+to.x)/2,jump)
     const aim = lerp(center,to.x,close)
-    const cameraZ = from === to ? back.z + 3.35 : lerp(back.z,from.z,jump)+3.35
-    camera.position.set(aim+shake,1.59+bob-.45*close,cameraZ-1.54*close+.21*still)
+    // Share the final approach across both hops while Xiaoman waits on stone eight.
+    const last = c.step === stones.length
+    const approach = last ? 1-jump : c.step === stones.length-1 ? jump : 0
+    const cameraZ = lerp(back.z,from.z,jump)+3.35+.67*approach
+    camera.position.set(aim+shake,1.59+bob-.45*close,cameraZ-1.54*close+1.35*still)
     camera.lookAt(aim,.79+.12*close,camera.position.z-4.7+1.54*close)
   },-1)
   return <>
@@ -94,17 +99,17 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
   </>
 }
 
-export function CrossingStage({active,...props}: Props & {active:boolean}) {
+export function CrossingStage({active,onFailure,...props}: Props & {active:boolean;onFailure?:()=>void}) {
   const [urls,setUrls] = useState<string[]>()
   useEffect(()=>{
     loadRuntimeAssetManifest().then(manifest => setUrls(
       ['hop','reach','pause','olive','amber','rust','masonry'].map(name =>
         resolveRuntimeAssetUrl(findRuntimeAsset(manifest,'slice-'+name,'texture').url,import.meta.env.BASE_URL))
-    )).catch(()=>setUrls([]))
-  },[])
+    )).catch(()=>{setUrls([]); onFailure?.()})
+  },[onFailure])
   if (!urls) return null
   if (!urls.length) return <button className="absolute inset-0 z-10" onClick={()=>location.reload()}>素材清单加载失败 · 重试</button>
-  return <Boundary><Canvas flat dpr={[1,1.5]} frameloop={active?'always':'demand'} camera={{fov:36,near:.04,far:42}}>
+  return <Boundary onFailure={onFailure}><Canvas flat dpr={[1,1.5]} frameloop={active?'always':'demand'} camera={{fov:36,near:.04,far:42}}>
     <Suspense fallback={null}><Crossing {...props} urls={urls}/></Suspense>
   </Canvas></Boundary>
 }

@@ -4,7 +4,7 @@ import { advance, beat, landing, newCrossing, phrase, silence, stones } from './
 
 test('one step per piano attack, including early or late taps', () => {
   const c = newCrossing()
-  assert.equal(c.target + phrase.start, 41.86)
+  assert.equal(c.target + phrase.start, 41.885)
   for (const offset of [-.42, .42, 0]) {
     const now = c.target + offset
     assert.equal(advance(c, now, true), 'hit')
@@ -25,13 +25,13 @@ test('early tap and timeout both offer the same stone on the next phrase', () =>
     advance(c, c.target - .33)
     assert.ok(beat(c).ready && beat(c).ring > 0)
   }
-  assert.equal(c.target, 41.86 - phrase.start + phrase.end - phrase.start)
+  assert.equal(c.target, 41.885 - phrase.start + (phrase.end - phrase.start))
   assert.equal(advance(c, c.target, true), 'hit')
 })
 
 test('Xiaoman waits on the last stone through landing and the silent beat', () => {
   const c = newCrossing()
-  for (let i = 1; i < stones.length; i++) {
+  for (let i = 1; i <= stones.length; i++) {
     advance(c, c.target, true)
     assert.equal(c.step, i)
     assert.ok(stones[beat(c).lead])
@@ -42,7 +42,21 @@ test('Xiaoman waits on the last stone through landing and the silent beat', () =
   advance(c, c.finish + silence - .01)
   assert.equal(beat(c).caption, '')
   advance(c, c.finish + silence + .01, true)
-  assert.equal(beat(c).caption, '……其实我刚才故意走慢了一点。')
-  assert.equal(c.step, 7)
+  assert.equal(beat(c).caption, '……到对岸，今天就要结束了呢。')
+  assert.equal(c.step, 8)
   assert.equal(newCrossing().step, 0)
+})
+
+test('each ring converges on its piano attack and plays the matching chime', () => {
+  const c = newCrossing()
+  for (const hz of [1052,1180,988,1328,1184,788,1178,1050]) {
+    advance(c,c.target-.62)
+    assert.ok(beat(c).radius > .4 && beat(c).ring > .8)
+    advance(c,c.target)
+    assert.equal(beat(c).radius,0)
+    assert.equal(beat(c).caption,'跳！')
+    advance(c,c.target,true)
+    assert.equal(c.hz,hz)
+    assert.ok(c.perfect)
+  }
 })

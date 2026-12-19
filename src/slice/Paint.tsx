@@ -89,6 +89,8 @@ export function usePaintedModel({model,stone,wood,ink=false}:{
       if(!(o instanceof T.Mesh) || !(o.material instanceof T.MeshStandardMaterial))return
       const {color,name}=o.material
       const masonry=stone && (!wood || ['806e62','ae977a','958377'].includes(name))
+      // Recess the gate's stone cheeks below the lower gauge in the oblique shot.
+      if (masonry && wood) o.position.y -= .12
       const timber=wood && ['884423','a55c30','af6131','8c4926','ba713b'].includes(name)
       const mat=masonry ? paint('stone',color.clone().lerp(new T.Color('white'),.72),stone,!wood)
         : timber ? paint('wood','#ffc698',wood)
