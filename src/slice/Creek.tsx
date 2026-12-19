@@ -157,7 +157,7 @@ function bank() {
   return {stones,colors,heights:new Float32Array(heights),petals:new Float32Array(petals),rings:new Float32Array(rings),blades:new Float32Array(blades),dust:new Float32Array(dust)}
 }
 
-export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leaves:T.Texture[]; clock:{current:Flow}; reduced:boolean }) {
+export function Creek({clock, reduced, leaves, masonry, night}:{masonry:T.Texture;leaves:T.Texture[]; clock:{current:Flow}; reduced:boolean; night?:{value:number} }) {
   const terrain=useMemo(hillside,[])
   const grass=useMemo(()=>paint('meadow','#9f9b4b'),[])
   const stone=useMemo(()=>paint('rock','white'),[])
@@ -168,13 +168,14 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
   const velocityMap=useMemo(velocityTexture,[])
   useLayoutEffect(()=>()=>velocityMap.dispose(),[velocityMap])
   const params = useMemo(()=>({uniforms:{
+    night:night ?? {value:0},
     travel:{value:0},ripple:{value:0},t:{value:0},gate:{value:0},waterTime:{value:0},
     velocityMap:{value:velocityMap},fieldMin:{value:fieldMin},fieldSpan:{value:fieldSpan},
     riverDirection:{value:new T.Vector2(riverDirection.x,riverDirection.z)},
     riverStart:{value:new T.Vector2(riverStart.x,riverStart.length)},
     riverEnd:{value:new T.Vector2(riverEnd.start,riverEnd.length)},
     strength:{value:new T.Vector3()},
-  }}),[velocityMap])
+  }}),[velocityMap,night])
   const spray=useMemo(()=>({
     position:new T.BufferAttribute(new Float32Array(sprayCount*3),3).setUsage(T.DynamicDrawUsage),
     life:new T.BufferAttribute(new Float32Array(sprayCount),1).setUsage(T.DynamicDrawUsage),
@@ -223,27 +224,27 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
   })
   return <>
     <mesh geometry={terrain} material={grass}/>
-    <Sluice gate={uniforms.gate} waterTime={uniforms.travel} stone={masonry}/>
-    <Grove ground={ground} leaves={leaves} time={uniforms.t}/>
+    {!night && <Sluice gate={uniforms.gate} waterTime={uniforms.travel} stone={masonry}/>}
+    <Grove ground={ground} leaves={leaves} time={uniforms.t} crossing={!!night}/>
     <mesh position={[0,0,-14]}>
       <planeGeometry args={[45,32]}/>
-      <shaderMaterial vertexShader={`varying vec2 p;
+      <shaderMaterial args={[params]} vertexShader={`varying vec2 p;
         void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-        fragmentShader={`varying vec2 p;
+        fragmentShader={`varying vec2 p; uniform float night;
         void main(){
-          float h=p.y+.056*p.x*p.x;
+          float h=p.y+.056*p.x*p.x+night*5.;
           vec3 c=mix(vec3(1.,.46,.17),vec3(.36,.13,.25),smoothstep(1.,5.,h));
           c=mix(c,vec3(.034,.036,.126),smoothstep(3.,7.,h));
           float d=length(p-vec2(-2.38,3.42));
-          c+=vec3(1.,.49,.14)*1.8*exp(-d*.87)+vec3(5.,3.,1.)*(1.-smoothstep(.61,.64,d));
-          vec2 cell=p*2.7;
+          c+=(vec3(1.,.49,.14)*1.8*exp(-d*.87)+vec3(5.,3.,1.)*(1.-smoothstep(.61,.64,d)))*(1.-smoothstep(0.,.4,night));
+          vec2 cell=p*2.7*vec2(${night?'2.6':'1.'},1.);
           float seed=fract(sin(dot(floor(cell),vec2(12.91,78.23)))*43758.);
           float star=length(fract(cell)-vec2(.2+.6*seed,fract(seed*135.)));
           c+=vec3(1.,.91,.76)*smoothstep(.81,1.,seed)*exp(-star*24.)*4.;
           gl_FragColor=vec4(c,1.);
         }`}/>
     </mesh>
-    <mesh position={[-.67,.85,-1.76]}>
+    <mesh visible={!night} position={[-.67,.85,-1.76]}>
       <planeGeometry args={[3,1.65]}/>
       <shaderMaterial transparent depthWrite={false} blending={T.AdditiveBlending}
         vertexShader={`varying vec2 v;
@@ -329,7 +330,7 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
         }`}
         fragmentShader={`${waterField}
         varying vec2 p;
-        uniform float ripple;
+        uniform float ripple,night;
         vec3 markings(vec2 q){
           float wave=sin(-4.*q.y+sin(q.x*3.))+.53*sin(-8.*q.y+q.x*2.);
           float streak=.44+.3*sin(dot(q,vec2(24.,-14.)));
@@ -356,6 +357,7 @@ export function Creek({clock, reduced, leaves, masonry}:{masonry:T.Texture;leave
           }
           float glint=marks.z;
           c+=vec3(1.,.56,.17)*glow*(.17+glint*1.48);
+          c=mix(c,c*vec3(.52,.72,1.08)+vec3(.018,.016,.042),night);
           gl_FragColor=vec4(c,1.);
         }`}/>
     </mesh>

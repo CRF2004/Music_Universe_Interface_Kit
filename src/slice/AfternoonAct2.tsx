@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { beat, newCrossing, silence } from './crossing'
+import { crossingSound } from './crossingSound'
+import { loadPhrase } from './sound'
+import { CrossingStage } from './CrossingStage'
+
+export default function AfternoonAct2() {
+  const clock = useRef(newCrossing())
+  const screen = useRef<HTMLDivElement>(null)
+  const tap = useRef(() => {})
+  const play = useRef(() => {})
+  const [mode, setMode] = useState<'waiting' | 'start' | 'loading' | 'playing' | 'error' | 'end'>('waiting')
+  const [caption, setCaption] = useState('')
+  const ready = useCallback(() => setMode('start'), [])
+
+  useEffect(() => {
+    let ctx: AudioContext | undefined, score: AudioBuffer | undefined
+    let live = true, frame = 0
+    function visibility() {
+      if (ctx && ctx.state !== 'closed') void (document.hidden ? ctx.suspend() : ctx.resume())
+    }
+    play.current = async () => {
+      if (ctx && ctx.state !== 'closed') return
+      setMode('loading')
+      setCaption('')
+      try {
+        const audio = ctx = new AudioContext()
+        await audio.resume()
+        score ??= await loadPhrase(audio)
+        if (!live) return
+        const c = clock.current = newCrossing()
+        const mix = crossingSound(audio, score, c)
+        tap.current = () => { if (audio.state === 'running') mix(true) }
+        setMode('playing')
+        screen.current?.focus()
+        function tick() {
+          mix()
+          const { caption, pause } = beat(c)
+          setCaption(caption)
+          if (pause > silence + 3.5) {
+            tap.current = () => {}
+            setMode('end')
+            void audio.close()
+            return
+          }
+          frame = requestAnimationFrame(tick)
+        }
+        tick()
+      } catch {
+        if (live) {
+          setMode('error')
+          void ctx?.close()
+        }
+      }
+    }
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      live = false
+      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', visibility)
+      if (ctx && ctx.state !== 'closed') void ctx.close()
+    }
+  }, [])
+
+  return <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#101322] text-[#fff6dc]" style={{fontFamily:'Georgia, SimSun, serif'}}>
+    <style>{'@keyframes appear {from{opacity:0}to{opacity:1}}'}</style>
+    <div ref={screen} tabIndex={mode === 'playing' ? 0 : -1} role="button" aria-label="星光收拢时，按空格或点一下跳上溪石"
+      onPointerDown={e => { if (e.button === 0) { e.currentTarget.focus(); tap.current() } }}
+      onKeyDown={e => {
+        if (e.code === 'Space' || e.key === 'Enter') {
+          e.preventDefault()
+          if (!e.repeat) tap.current()
+        }
+      }}
+      className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/40"
+      style={{ width:'min(100vw,171.4286vh)', aspectRatio:'12/7' }}>
+      <CrossingStage clock={clock} ready={ready} active={mode === 'playing'}/>
+    </div>
+    <small className="pointer-events-none absolute left-[4%] top-[4%] tracking-[.32em] drop-shadow-[0_1px_3px_black]">星落满溪 · 踩溪石过河</small>
+    {mode === 'playing' ?
+      <p aria-live="polite" className="pointer-events-none absolute bottom-[3%] text-center text-lg tracking-widest">
+        {caption && <span key={caption} className="rounded-full bg-[#111329]/65 px-5 py-2 motion-safe:animate-[appear_.3s_ease-out]">{caption}</span>}
+      </p>
+      : <section className="absolute inset-0 flex flex-col items-center justify-end gap-4 bg-gradient-to-t from-black/90 via-transparent pb-[6vh]">
+        <button key={mode} autoFocus disabled={mode === 'waiting' || mode === 'loading'} onClick={() => play.current()}
+          className="cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4">
+          {{ waiting:'正在准备画面…', start:'跟小满过河', loading:'正在听琴声…', error:'音乐加载失败 · 重试', end:'再走一次' }[mode]}
+        </button>
+        <small className="px-5 text-center">One Summer’s Day（あの夏へ） · 久石让 作曲 · Guillaume Masson 演奏</small>
+      </section>}
+  </main>
+}

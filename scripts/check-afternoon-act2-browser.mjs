@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+import { browserLaunchEnvironment, findBrowserExecutable } from './browser-regression-harness.mjs'
+
+const output = process.argv[2] ?? 'output/playwright'
+const server = await preview({ preview: { host: '127.0.0.1', port: 4193 } })
+let browser
+try {
+  await mkdir(output, { recursive: true })
+  browser = await chromium.launch({
+    executablePath: await findBrowserExecutable('edge'),
+    env: browserLaunchEnvironment(),
+  })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 840 } })
+  const errors = []
+  const tracks = []
+  page.on('response', response => {
+    if (response.url().endsWith('.ogg') && response.ok()) tracks.push(response.url())
+  })
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => {
+    if (m.type() === 'error' || /autoplay.*blocked/i.test(m.text())) errors.push(m.text())
+  })
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start
+    window.laps = []
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      if (this.buffer?.duration < 100) return
+      const lap = { offset: args[1], clock: () => this.context.currentTime - args[0] }
+      this.onended = () => { lap.stop = lap.clock() }
+      window.laps.push(lap)
+    }
+  })
+  const shot = name => page.screenshot({ path: output + '/act2_' + name + '.png' })
+  const at = t => page.waitForFunction(time => window.laps.at(-1)?.clock() >= time, t)
+  const address = server.httpServer.address()
+  await page.goto('http://127.0.0.1:' + address.port + '/?play=afternoon-act2')
+  await page.getByRole('button', {name:'跟小满过河'}).click()
+  await at(1.34)
+  await shot('shot1_hop')
+  await page.getByText('笨死了，抓紧呀！').waitFor({timeout:5000})
+  await at(3.17)
+  await shot('shot2_reach')
+  for (const [i, note] of [44.15,46.67,49.13,51.57,54.05,56.33,58.41].entries()) {
+    await at(note - 39.45)
+    assert.ok(await page.getByText('跳！',{exact:true}).isVisible())
+    if (i%2) await page.mouse.click(600,400)
+    else await page.keyboard.press('Space')
+    await page.getByText('跳！',{exact:true}).waitFor({state:'hidden',timeout:500})
+    if (i === 3) {
+      await at(note - 39.45 + 1)
+      await shot('middle')
+    }
+  }
+  await page.getByText('……其实我刚才故意走慢了一点。').waitFor({timeout:3500})
+  const gap = await page.evaluate(() => window.laps[0].clock() - window.laps[0].stop)
+  assert.ok(gap >= 1.6 && gap < 2, String(gap))
+  await at(21.94)
+  await shot('shot3_pause')
+  await page.getByRole('button', {name:'再走一次'}).click()
+  await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000})
+  assert.deepEqual(await page.evaluate(() => window.laps.map(l => l.offset)),[39.45,39.45])
+  assert.equal(tracks.length,1)
+  console.log('Edge',browser.version(), 'silence',gap,'replayed')
+  assert.deepEqual([...new Set(errors)],[])
+} finally {
+  await browser?.close()
+  await new Promise(resolve => server.httpServer.close(resolve))
+}

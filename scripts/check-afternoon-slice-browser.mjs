@@ -162,6 +162,9 @@ try {
     console.log(`Edge ${browser.version()}, lap ${lap}`, { crossing, line, ending });
   }
   assert.equal(tracks.length, 1);
+  await page.getByRole('link', { name: /跟小满踩溪石过河/ }).click();
+  await page.getByRole('button', { name: '跟小满过河' }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('play'), 'afternoon-act2');
   assert.match(tracks[0], /slice-one-summers-day\.[a-f0-9]{12}\.ogg$/);
   assert.deepEqual(errors, []);
 } finally {

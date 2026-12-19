@@ -81,6 +81,7 @@ export default function AfternoonSlice() {
     <p aria-live="polite" className="pointer-events-none absolute bottom-[5%] rounded-full bg-black/55 px-5 py-2 text-lg tracking-widest empty:hidden">{caption}</p>
     {mode !== 'playing' && <section className="absolute inset-0 flex flex-col items-center justify-end gap-5 bg-gradient-to-t from-black/90 via-transparent pb-[6vh]">
       {mode === 'end' && <h1 className="text-2xl tracking-[.32em]">{AFTERNOON_TITLE}</h1>}
+      {mode === 'end' && <a className="rounded-full bg-amber-100 px-7 py-3 text-stone-900 tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" href="?play=afternoon-act2">跟小满踩溪石过河 →</a>}
       <button autoFocus className="cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? `${AFTERNOON_TITLE} · 翻开地图` : mode === 'end' ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>
       <small className="px-5 text-center">One Summer’s Day（あの夏へ） · 久石让 作曲 · Guillaume Masson 演奏</small>
     </section>}

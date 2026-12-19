@@ -138,7 +138,7 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   </>
 }
 
-class Boundary extends Component<{children:ReactNode},{failed:boolean}> {
+export class Boundary extends Component<{children:ReactNode},{failed:boolean}> {
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
   render(){
