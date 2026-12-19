@@ -46,6 +46,8 @@ try {
   const address = server.httpServer.address();
   await page.goto(`http://127.0.0.1:${address.port}/?play=afternoon-slice`);
 
+  await page.getByRole('button', { name: '星落满溪 · 翻开地图' }).waitFor();
+  assert.equal(await page.title(), '星落满溪');
   for (let lap = 1; lap <= 2; lap++) {
     await (lap === 1 ? page.getByRole('button', { name: /翻开地图/ }) : replay).click();
     await page.locator('section').waitFor({ state: 'hidden' });

@@ -5,7 +5,8 @@ import WorldRuntimeErrorBoundary from './ui/WorldRuntimeErrorBoundary';
 import WorldStartupFallback from './ui/WorldStartupFallback';
 import { afternoonRelease, AFTERNOON_TITLE } from './project/afternoonEntry';
 
-if (afternoonRelease) {
+const afternoonPage = afternoonRelease || new URLSearchParams(window.location.search).get('play') === 'afternoon-slice';
+if (afternoonPage) {
   document.title = AFTERNOON_TITLE;
   document.documentElement.lang = 'zh-CN';
 }
@@ -22,9 +23,9 @@ function AppLoadingScreen() {
     <main className="flex h-screen w-full items-center justify-center bg-[#26375d] text-white">
       <div role="status" className="comic-panel max-w-sm text-center text-ink">
         <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-ink/55">
-          {afternoonRelease ? AFTERNOON_TITLE : 'Music Universe'}
+          {afternoonPage ? AFTERNOON_TITLE : 'Music Universe'}
         </p>
-        <p className="mt-2 font-display text-xl font-bold">{afternoonRelease ? '正在打开这个下午…' : 'Loading the world…'}</p>
+        <p className="mt-2 font-display text-xl font-bold">{afternoonPage ? '正在打开这个下午…' : 'Loading the world…'}</p>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink/15">
           <div className="h-full w-2/3 motion-safe:animate-pulse rounded-full bg-comic-yellow" />
         </div>

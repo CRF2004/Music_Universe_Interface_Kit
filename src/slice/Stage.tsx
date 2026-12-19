@@ -98,7 +98,7 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     const wide=1-follow-close
     camera.position.set(-.53*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent+(reduced?0:.22*gold),
       7.6*wide+2.67*follow+4*close+3*descent)
-    camera.lookAt(-.69*follow+.44*close,1.16*wide+.4*follow+1.12*close,-1.78*follow)
+    camera.lookAt(-.69*follow+.44*close,1.16*wide+.4*follow+.97*close,-1.78*follow)
   })
   return <>
     <color attach="background" args={['#ffd59a']}/>
@@ -126,8 +126,8 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
           <planeGeometry args={[spriteWidth(release,1.84),1.84]}/>
           <meshStandardMaterial ref={smile} transparent depthWrite={false} map={release} alphaTest={.02} side={T.DoubleSide}/>
         </mesh>
-        <mesh position={[0,.935,.012]}>
-          <planeGeometry args={[spriteWidth(portrait,1.87),1.87]}/>
+        <mesh position={[.08,.96,.012]}>
+          <planeGeometry args={[spriteWidth(portrait,1.8),1.8]}/>
           <meshStandardMaterial ref={high} transparent depthWrite={false} map={portrait} alphaTest={.02} side={T.DoubleSide}/>
         </mesh>
       </group>

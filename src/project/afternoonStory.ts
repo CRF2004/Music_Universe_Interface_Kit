@@ -1,3 +1,4 @@
+import { AFTERNOON_TITLE } from './afternoonEntry';
 import { closeEcho, echoEnding, initialEchoes, type EchoState } from './afternoonEchoes';
 import { initialCreek, type CreekState } from './afternoonCreek';
 import { initialHands, type HandKind, type HandState } from './afternoonHands';
@@ -142,7 +143,7 @@ export function afternoonStoryCard(s: AfternoonStoryState): StoryCard {
       { id: 'newTrail', label: '下次回来，你带我走新路。', next: 'promise-action', effects: { promiseChoice: 'newTrail' } }] },
     'promise-action': { title: '地图背面 · 留给小满', location: 'home', lines: [line('小满', f.promiseChoice === 'cityMap' ? '把你的窗户也画上。到时候我在楼下喊你。' : '这次不让你提前看。')], options: [{ id: 'keep-promise', label: f.promiseChoice === 'cityMap' ? '在地图空白角画一扇窗，把图还给她。' : '把蓝粉笔交给她，看她画出新分岔。', next: 'snack', effects: { promise: f.promiseChoice } }] },
     snack: { title: '点心桌 · 还有第三份', location: 'home', lines: [line('小满', s.echoes.found.includes('home') ? '明早我跟外公去送你。听见敲窗户，记得往外看。' : '我能在这儿多坐一会儿吗？碗我来洗。')], options: [{ id: 'sit', music: 'M5', label: '在自己的那份点心前坐下来。', next: 'end' }] },
-    end: { title: '把下午带回家', location: null, lines: [line('今天', echoEnding(s.echoes.found).text)], options: [] },
+    end: { title: AFTERNOON_TITLE, location: null, lines: [line('今天', echoEnding(s.echoes.found).text)], options: [] },
   };
   const card = cards[s.node];
   const descriptive = ['departure', 'homeward', 'bell', 'promise'].includes(s.node);

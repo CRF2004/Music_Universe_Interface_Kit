@@ -13,19 +13,26 @@ export function Sluice({gate,waterTime,stone}:{gate:Uniform;waterTime:Uniform;st
         <mesh material={masonry} key={z} position={[side*(.56+i*.08),-.05-i*.065,z]}>
           <boxGeometry args={[.26,.4,.39]}/>
         </mesh>)}
-      {Array.from({length:7},(_,i)=>
-        <mesh material={masonry} key={i} position={[side*.59,-.32,-.36-i*.43]} receiveShadow>
-          <boxGeometry args={[.31,1.68,.425]}/>
+      {Array.from({length:8},(_,i)=>
+        <mesh material={masonry} key={i} position={[side*.59,-.32,.13-i*.43]} receiveShadow>
+          <boxGeometry args={[.31,1.68,.43]}/>
         </mesh>)}
     </group>)}
     <mesh position={[0,-.36,-3.2]}>
       <boxGeometry args={[1.48,1.8,.22]}/><meshStandardMaterial color="#746550"/>
     </mesh>
-    <mesh position={[0,.45,-1.57]} rotation-x={-Math.PI/2}>
-      <planeGeometry args={[.9,3.06]}/>
+    <mesh material={masonry} position={[0,-.135,-1.35]}>
+      <boxGeometry args={[1.12,.24,3.6]}/>
+    </mesh>
+    {/* The reservoir ends inside the gate's 0.146-deep sill. */}
+    <mesh position={[0,.21,-1.58]}>
+      <boxGeometry args={[.88,.48,3.04]}/>
       <shaderMaterial uniforms={{gate,waterTime}}
         vertexShader={`varying vec2 v;
-        void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+        void main(){
+          v=vec2(uv.x,(1.52-position.z)/3.04);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`}
         fragmentShader={`uniform float waterTime; varying vec2 v;
         void main(){
           float y=v.y+waterTime*.21;
@@ -36,22 +43,23 @@ export function Sluice({gate,waterTime,stone}:{gate:Uniform;waterTime:Uniform;st
         }`}/>
     </mesh>
     <mesh frustumCulled={false}>
-      <planeGeometry args={[1,1,32,60]}/>
+      <boxGeometry args={[1,1,1,32,1,60]}/>
       <shaderMaterial side={T.DoubleSide} uniforms={{gate,waterTime}}
         vertexShader={`uniform float gate,waterTime; varying vec2 v;
         void main(){
-          v=uv;
-          float s=uv.y, slide=s*19.-waterTime*6.;
-          float height=min(.45,gate*.88);
-          float y=.014+height*(1.-smoothstep(.02,.53,s))+.013*sin(slide)*sin(3.14*s);
-          float x=(uv.x-.5)*(.82+.28*s*s);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(x,y,s*(1.19+gate*.59)-.06,1.);
+          float s=position.z+.5, slide=s*19.-waterTime*6.;
+          v=vec2(position.x+.5,s);
+          float height=min(.45,gate);
+          float surface=mix(height,.014,smoothstep(.09,.53,s))+.013*sin(slide)*smoothstep(.09,.3,s);
+          float y=mix(-.03,surface,position.y+.5);
+          float x=position.x*(.88+.22*s*s);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(x,y,s*(1.19+gate*.59)-.061,1.);
         }`}
         fragmentShader={`uniform float gate,waterTime; varying vec2 v;
         void main(){
           float x=v.x, s=v.y, phase=s*18.-waterTime*8.;
           float curl=sin(14.*x+sin(phase))+.42*sin(x*34.+phase);
-          if(gate<.016 || s>.91+.042*curl)discard;
+          if(gate<=0. || s>.91+.042*curl)discard;
           float crest=sin(phase+curl*.77);
           vec3 c=mix(vec3(.04,.36,.42),vec3(.15,.59,.58),step(.05,crest));
           if(abs(x-.5)>.45+.021*curl || crest>.94 || abs(s-.5+.041*curl)<.047 || s>.84+.04*curl)

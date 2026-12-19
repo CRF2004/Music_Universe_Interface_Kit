@@ -7,7 +7,7 @@
 
 ## Active Goal (Phase 3 — Final Delivery)
 
-Complete the authored flagship experience **《把下午带回家》 (*Bring the Afternoon Home*, Childhood 2:17)** to final delivery quality while keeping broader editor/generation expansion paused.
+Complete the authored flagship experience **《星落满溪》 (Childhood 2:17)** to final delivery quality while keeping broader editor/generation expansion paused.
 
 - Active playtest: [回声 · 交钥匙前的下午](docs/design/afternoon-autumn.md). Walk both seasons, tune the radio and follow Childhood through the letters and the call.
 - Authoritative closure matrix: [afternoon-final-delivery.md](docs/design/afternoon-final-delivery.md)

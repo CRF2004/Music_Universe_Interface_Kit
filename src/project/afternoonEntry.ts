@@ -1,4 +1,4 @@
-export const AFTERNOON_TITLE = '把下午带回家';
+export const AFTERNOON_TITLE = '星落满溪';
 
 export function isAfternoonRelease(search: string) {
   return new URLSearchParams(search).get('play') === 'afternoon';

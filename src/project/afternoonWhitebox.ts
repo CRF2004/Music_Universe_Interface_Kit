@@ -37,7 +37,7 @@ export function advanceAfternoonRoute(next: number, position: [number, number, n
 export function createAfternoonWhitebox() {
   const project = applyChildhoodScore(createCoastalStudy());
   project.id = AFTERNOON_ID;
-  project.metadata.title = '把下午带回家 · 整圈简模';
+  project.metadata.title = `${AFTERNOON_TITLE} · 整圈简模`;
   project.metadata.description = 'P1 路线排演：完整绕行与两名人物相遇，机关尚未接入。';
   project.scene.id = AFTERNOON_ID;
   project.scene.name = project.metadata.title;

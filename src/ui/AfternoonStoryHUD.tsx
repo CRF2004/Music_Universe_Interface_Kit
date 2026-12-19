@@ -104,7 +104,7 @@ export default function AfternoonStoryHUD() {
     start();
   };
   return <>
-    <header className="coastal-brand"><span className="coastal-mark">✦</span><span>{AFTERNOON_TITLE}<small>{afternoonRelease ? 'BRING THE AFTERNOON HOME' : 'THE LAST SUMMER AFTERNOON'}</small></span></header>
+    <header className="coastal-brand"><span className="coastal-mark">✦</span><span>{AFTERNOON_TITLE}<small>{afternoonRelease ? 'XING LUO MAN XI' : 'THE LAST SUMMER AFTERNOON'}</small></span></header>
     <nav className="coastal-tools" aria-label="Story controls">
       {story.active && <button onClick={restart}>重走这个下午</button>}
       <button aria-pressed={reduced} onClick={() => setReduced(!reduced)}>轻量模式</button>
@@ -112,7 +112,7 @@ export default function AfternoonStoryHUD() {
       {story.active && <details className="afternoon-journal"><summary>回看</summary><div>{story.history.length ? story.history.map((item, index) => <p key={index}>{item}</p>) : <p>这个下午才刚开始。</p>}</div></details>}
     </nav>
     {!story.active ? <section className={afternoonRelease ? 'afternoon-start afternoon-release-start' : 'afternoon-start'} aria-label={afternoonRelease ? AFTERNOON_TITLE : '故事排演入口'}>
-      <p>交钥匙前一天 · 初秋</p><h1>把下午<br />带回家</h1>
+      <p>交钥匙前一天 · 初秋</p><h1>{AFTERNOON_TITLE}</h1>
       <p>清理外公的老屋时，我翻到小满的来信。信上只有一句，明年暑假，你还回来吗？<br />交钥匙之前，我想找到小满，亲口跟她说声对不起。</p>
       <button disabled={!worldReady || preparingMusic || afternoonRelease && sceneStatus === 'loading'} onClick={startStory}>{afternoonRelease && musicError ? '先进入故事' : '开始这个下午'}</button>
       {(afternoonRelease ? sceneStatus === 'loading' : !worldReady) && <p role="status">正在准备星球与小路…</p>}

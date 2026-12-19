@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AFTERNOON_TITLE } from '../project/afternoonEntry'
 import { Stage } from './Stage'
 import { loadPhrase, sound } from './sound'
 import { creekAt, gateMin, gateMax, newFlow } from './flow'
@@ -72,13 +73,15 @@ export default function AfternoonSlice() {
     }
   }, [])
   return <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#151619] text-[#fff6dc]" style={{ fontFamily: 'Georgia, SimSun, serif' }}>
-    <div ref={canvas} tabIndex={0} aria-label="把下午带回家。按住空格开闸，松开回落。" className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/50" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
+    <div ref={canvas} tabIndex={0} aria-label={`${AFTERNOON_TITLE}。按住空格开闸，松开回落。`} className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/50" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
       <Stage clock={clock} fade={fade} ready={ready} active={mode==='playing'}/>
       <div className="absolute inset-0 pointer-events-none bg-[#17151a] opacity-0" ref={fade}/>
     </div>
+    {mode === 'playing' && <small className="pointer-events-none absolute left-[4%] top-[4%] tracking-[.32em] drop-shadow-[0_1px_3px_black]">{AFTERNOON_TITLE}</small>}
     <p aria-live="polite" className="pointer-events-none absolute bottom-[5%] rounded-full bg-black/55 px-5 py-2 text-lg tracking-widest empty:hidden">{caption}</p>
     {mode !== 'playing' && <section className="absolute inset-0 flex flex-col items-center justify-end gap-5 bg-gradient-to-t from-black/90 via-transparent pb-[6vh]">
-      <button autoFocus className="cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? '把下午带回家 · 翻开地图' : mode === 'end' ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>
+      {mode === 'end' && <h1 className="text-2xl tracking-[.32em]">{AFTERNOON_TITLE}</h1>}
+      <button autoFocus className="cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? `${AFTERNOON_TITLE} · 翻开地图` : mode === 'end' ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>
       <small className="px-5 text-center">One Summer’s Day（あの夏へ） · 久石让 作曲 · Guillaume Masson 演奏</small>
     </section>}
   </main>

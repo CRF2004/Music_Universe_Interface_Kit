@@ -10,12 +10,12 @@ export default async function checkAfternoonRelease(page) {
   const manifest = '**/assets/generated/asset-manifest.json';
   const url = page.url();
   assert.equal(new URL(url).search, '?play=afternoon');
-  assert.equal(await page.title(), '把下午带回家');
+  assert.equal(await page.title(), '星落满溪');
 
   const help = page.getByRole('button', { name: '打开试玩说明与署名' });
   await help.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: '把下午带回家' });
+  const dialog = page.getByRole('dialog', { name: '星落满溪' });
   await dialog.getByRole('link', { name: /Scott Buckley/ }).waitFor();
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });

@@ -1,4 +1,4 @@
-# 把下午带回家 · 三镜试玩
+# 星落满溪 · 三镜试玩
 
 运行 `npm run dev:afternoon` 后打开 `/?play=afternoon-slice`。正式版 `/?play=afternoon` 和旧排练参数仍走原入口。
 

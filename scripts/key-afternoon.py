@@ -10,7 +10,7 @@ dest.mkdir(exist_ok=True)
 
 poses = [
     ("crouch", "xiaoman_crouching_sprite_1797571660026.jpg"),
-    ("portrait", "xiaoman_closeup_sprite_final_1797571707439.jpg"),
+    ("portrait", "xiaoman_crouching_looking_up_sprite_1797646485786.jpg"),
     ("release", "xiaoman_releasing_paper_boat_sprite_1797588854300.jpg"),
 ]
 if source.is_file():

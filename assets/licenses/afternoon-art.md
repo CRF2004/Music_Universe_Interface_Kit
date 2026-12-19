@@ -6,7 +6,9 @@ Source batch c72e4c89-12d6-442a-a8c4-d93a858f4ce9. Original filenames are in
 the asset manifest. Run python scripts/key-afternoon.py ORIGINAL_DIRECTORY
 to reproduce the PNGs. The runtime pipeline encodes them at WebP quality 96.
 The release pose was supplied on 2026-12-18 in the same batch. To process
-only that pose pass its JPEG path in place of ORIGINAL_DIRECTORY.
+only one pose pass its JPEG path in place of ORIGINAL_DIRECTORY.
+On 2026-12-18 the owner supplied a full crouching, upward-looking pose
+from the same batch to replace the cropped portrait for shot 3.
 
 The same batch includes the owner-supplied autumn foliage sheet, masonry and
 planks for this slice and its feature branch on origin. Run
