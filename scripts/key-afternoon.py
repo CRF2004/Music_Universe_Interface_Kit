@@ -13,7 +13,13 @@ poses = [
     ("portrait", "xiaoman_crouching_looking_up_sprite_1797646485786.jpg"),
     ("release", "xiaoman_releasing_paper_boat_sprite_1797588854300.jpg"),
 ]
+crossing = [
+    ("hop", "xiaoman_hop_sprite_green_1797680847975.jpg"),
+    ("reach", "xiaoman_puffed_cheeks_reaching_sprite_1797680922455.jpg"),
+    ("pause", "xiaoman_standing_looking_back_v2_1797680968467.jpg"),
+]
 if source.is_file():
+    poses += crossing
     poses = [(name, original) for name, original in poses if source.name == original]
     if not poses:
         sys.exit("Unknown Xiaoman sprite filename")

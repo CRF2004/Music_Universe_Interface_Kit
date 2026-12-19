@@ -157,6 +157,57 @@
       }
     },
     {
+      "id": "slice-hop",
+      "type": "texture",
+      "source": "textures/slice-hop.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_hop_sprite_green_1797680847975.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-19",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-reach",
+      "type": "texture",
+      "source": "textures/slice-reach.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_puffed_cheeks_reaching_sprite_1797680922455.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-19",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-pause",
+      "type": "texture",
+      "source": "textures/slice-pause.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_standing_looking_back_v2_1797680968467.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-19",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
       "id": "slice-portrait",
       "type": "texture",
       "source": "textures/slice-portrait.png",

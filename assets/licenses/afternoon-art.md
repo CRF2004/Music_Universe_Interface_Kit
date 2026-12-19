@@ -15,6 +15,10 @@ planks for this slice and its feature branch on origin. Run
 `python scripts/key-environment.py ORIGINAL_DIRECTORY` to separate and
 despill the three cards and copy the two seamless JPEGs.
 
+On 2026-12-19 the owner supplied the hop, reach and pause poses from that
+batch for Act II, including processing and push to the feature branch.
+Pass each JPEG path to the same script. The manifest records the filenames.
+
 This records project instructions only. Individual artist, generation terms
 and wider commercial redistribution rights were not supplied. Verify these
 before public release or reuse outside this project.

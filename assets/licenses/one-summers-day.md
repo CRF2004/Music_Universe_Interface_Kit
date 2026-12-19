@@ -5,6 +5,8 @@ on 2026-12-18 for the first-act demo of 《星落满溪》. Composition by Joe H
 Recording credit follows the supplied filename. The source SHA-256 is
 `6d3eae25db66801b2499021503bd863c9a365c12b07c546f2378e7676a59dc89`.
 
+The owner requested reuse of this recording for the Act II demo on 2026-12-19.
+
 This records the owner's demo instruction only. Original download page and
 rightsholder licensing terms were not supplied. Commercial use and further
 distribution remain unverified. The repository code license excludes this recording.
