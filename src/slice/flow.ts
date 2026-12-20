@@ -16,7 +16,7 @@ export const fallTime = .36
 export const xiaoman = { crouched: .82, standing: 1.35, x: .58 }
 export const boatLength = .28
 export const groundY = .098
-export const launch = { x: .31, z: .33 }
+export const launch = { x: -.045, z: .33 }
 export const arch = { x: -.8, z: -7.4, exitZ: -8.1 }
 
 type Vector = { x: number; z: number }
@@ -75,6 +75,24 @@ export function newFlow() {
   }
 }
 export type Flow = ReturnType<typeof newFlow>
+
+// The keyed boat is 196 px across in a 962 px tall sprite. Match its projection
+// with yaw, keeping the 28 cm hull rigid all the way from palm to open water.
+export function releasePose(f: Flow) {
+  if (!f.released) return null
+  const age = f.time - f.releaseTime
+  const fall = clamp(age / fallTime)
+  const reach = 1 - (1 - fall) ** 1.65
+  const palmX = xiaoman.x - .174
+  const turn = ease((age - fallTime) / 1.48)
+  return {
+    x: f.boat.x + (palmX - launch.x) * (1 - reach),
+    // Hand lowers first, then gravity takes over outside the stone silhouette.
+    y: .005 + .225 * (1 - reach) + .277 * (1 - fall * fall),
+    z: f.boat.z,
+    yaw: .7 + .105 * reach + (f.boat.yaw - .805) * turn,
+  }
+}
 
 function moveBoat(f: Flow, dt: number) {
   const { boat, gate } = f

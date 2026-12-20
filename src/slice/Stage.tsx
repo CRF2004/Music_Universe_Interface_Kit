@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import * as T from 'three'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
-import { arch as crossingArch, boatLength, clamp, ease, fallTime, groundY, launch, outlet, xiaoman, type Flow } from './flow'
+import { arch as crossingArch, boatLength, clamp, ease, groundY, launch, outlet, releasePose, xiaoman, type Flow } from './flow'
 import { Boat, Desk } from './Props'
 import { usePaintedModel } from './Paint'
 import { Brook } from './Brook'
@@ -95,10 +95,12 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     lift.position.y=closed.current+f.gate
     edge.current.position.y=f.gate+.023
     const age=f.released?f.time-f.releaseTime:0
-    const fall=clamp(age/fallTime)
-    ship.current.visible=f.released
-    ship.current.position.set(hull.x-.046*(1-fall),.005+.37*(1-fall*fall)+.004*Math.sin(t*3),hull.z+.046*(1-fall))
-    ship.current.rotation.set(.035*Math.sin(t*2),hull.yaw*ease((age-.28)/1.04),.033*Math.cos(t*2),'YXZ')
+    const paper=releasePose(f)
+    ship.current.visible=!!paper
+    if(paper){
+      ship.current.position.set(paper.x,paper.y+.004*Math.sin(t*3),paper.z)
+      ship.current.rotation.set(.035*Math.sin(t*2),paper.yaw,.033*Math.cos(t*2),'YXZ')
+    }
     const pose=ease((score-cue.look)/.62)
     low.current.visible=!f.released
     smile.current.visible=f.released && pose<1

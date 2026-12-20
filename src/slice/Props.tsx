@@ -37,12 +37,19 @@ export function Desk({ map, wood, sunset }: { map: T.Texture; wood:T.Texture; su
     const p = g.attributes.position
     for (let i=0;i<p.count;i++) {
       const x = p.getX(i), z = p.getZ(i)
-      const corner=sunset?0:Math.max(0,x+z-2.62)
-      p.setX(i,x-corner*.5)
-      p.setZ(i,z-corner*.5)
+      const crease=sunset?0:.012*Math.exp(-Math.abs(x+z-2.36)*29)
       p.setY(i,.018 + .037*Math.abs(x-Math.round(x)) + .014*Math.abs(z)
-        + (sunset?0:.045*Math.exp(-Math.abs(x+z-2.48)*24)+corner*.06)
-        + .08*Math.pow(x/2,12)*(1+.42*Math.sin(z*4)))
+        + crease + .08*Math.pow(x/2,12)*(1+.42*Math.sin(z*4))*(sunset?1:1-T.MathUtils.smoothstep(z,.19,.53)))
+    }
+    // The grid diagonals run along x+z. Remove whole triangles so the
+    // missing corner reveals the desktop and casts no folded-paper shadow.
+    if(!sunset && g.index){
+      const kept:number[]=[]
+      for(let i=0;i<g.index.count;i+=3){
+        const a=g.index.getX(i), b=g.index.getX(i+1), c=g.index.getX(i+2)
+        if([a,b,c].every(k=>p.getX(k)+p.getZ(k)<2.501))kept.push(a,b,c)
+      }
+      g.setIndex(kept)
     }
     g.computeVertexNormals()
     return g

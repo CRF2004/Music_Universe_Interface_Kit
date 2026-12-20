@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arch, balancedGate, boatLength, creekAt, currentAt, flowStrength, fallTime, waveTime, gateMin, launch, newFlow, outlet, step, xiaoman } from './flow'
+import { arch, balancedGate, boatLength, creekAt, currentAt, flowStrength, fallTime, waveTime, gateMin, groundY, launch, newFlow, outlet, releasePose, step, xiaoman } from './flow'
 
 const dt = 1 / 60
 
@@ -40,6 +40,29 @@ test('partial lifts and retries leave the boat in her palms until the surge arri
   assert.deepEqual([f.boat.x, f.boat.z, f.boat.vx, f.boat.vz], [launch.x, launch.z, 0, 0])
   for (let i = 0; i < 25; i++) step(f, false, dt)
   assertDirection(f, -1, -1)
+})
+
+test('the paper matches the painted width and clears both stone lips before splashdown', () => {
+  const f = newFlow()
+  assert.equal(releasePose(f), null)
+  f.released = true
+  // Project the tips into the opening shot from the lens at (-.48, 1.04, 3.85).
+  const painted = xiaoman.crouched * 196 / 962
+  let lastY = Infinity
+  for (let frame = 0; frame <= 48; frame++) {
+    f.time = frame * fallTime / 48
+    const pose = releasePose(f)
+    assert.ok(pose && pose.y <= lastY)
+    lastY = pose.y
+    const width = boatLength * (Math.cos(pose.yaw) - (pose.x + .48) / (3.85 - pose.z) * Math.sin(pose.yaw))
+    assert.ok(Math.abs(width - painted) < .017)
+    if (pose.y <= groundY + .06) {
+      assert.ok(pose.x + width / 2 < .15)
+      assert.ok(pose.x - width / 2 > -.20)
+    }
+  }
+  const landed = releasePose(f)
+  assert.ok(landed && Math.abs(landed.x - launch.x) < 1e-6 && landed.y < .01)
 })
 
 test('closed water holds its phase and release animation starts once per play', () => {

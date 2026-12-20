@@ -88,12 +88,15 @@ export function usePaintedModel({model,stone,wood,ink=false}:{
       // Recess the gate's stone cheeks below the lower gauge in the oblique shot.
       if (masonry && wood) o.position.y -= .12
       const timber=wood && ['884423','a55c30','af6131','8c4926','ba713b'].includes(name)
-      const mat=masonry ? paint('stone',color.clone().lerp(new T.Color('white'),.72),stone)
+      // Keep the drawing's ivory whites on both shaded and sunlit folds.
+      const mat=!wood && !stone && !ink
+        ? new T.MeshBasicMaterial({color:color.clone().lerp(new T.Color('#f8f7f1'),.81), side:T.DoubleSide})
+        : masonry ? paint('stone',color.clone().lerp(new T.Color('white'),.72),stone)
         : timber ? paint('wood','#ffc698',wood)
         : paint(wood?'trim':'paper',ink?color.clone().multiply(new T.Color('#94512c')):color)
       if(!wood && !stone){
         const folds=new T.EdgesGeometry(o.geometry,25)
-        const line=new T.LineBasicMaterial({color:'#3b2a22',transparent:true,opacity:.46})
+        const line=new T.LineBasicMaterial({color:'#3b2a22',transparent:true,opacity:ink?.46:.19})
         materials.push(folds,line)
         o.add(new T.LineSegments(folds,line))
       }

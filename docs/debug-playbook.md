@@ -5,6 +5,9 @@
 
 ## 1. Rendering & Performance (R3F / Three.js)
 
+- **Paper boat changing size at release.** The open-palm sprite is empty. Compare the projected GLB tips with the painted hull using the operating lens and yaw before changing scale.
+  Check the first free frame and the splash separately. Paper tint, rim shading and an edge-on view can make the same hull look brown or much wider.
+
 - **Floating porch outlines**. A child LineSegments on an InstancedMesh draws once at the batch origin.
   Skip those batches when adding edge ink. Check a foreground sprite against both the floor and the rail.
 

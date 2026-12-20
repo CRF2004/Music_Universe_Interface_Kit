@@ -158,7 +158,14 @@ try {
     }
     await page.waitForFunction(expected => window.sliceCues.length === expected, lap * 2, { timeout: 20_000 });
     if (lap === 1) {
+      const pickup=(await cues()).at(-1).offset;
+      const clip={x:614,y:274,width:606,height:432};
+      await at(pickup+.075);
       await still('02_sluice_waterfall_release');
+      await at(pickup+.234);
+      await page.screenshot({clip,path:frames+'/02b_release_moment.png'});
+      await at(pickup+.46);
+      await page.screenshot({clip,path:output+'/slice-afloat.png'});
       await at(162.83);
       await still('03_bridge_and_scale_wide');
       await at(165.17);

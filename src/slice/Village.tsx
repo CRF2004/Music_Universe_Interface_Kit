@@ -171,15 +171,15 @@ export function Footing(){
         vec2 q=p.xz+vec2(.21,0.);
         float grain=sin(30.*q.x+sin(q.y*27.))+sin(53.*q.y+q.x*15.);
         vec3 c=mix(vec3(.13,.103,.094),vec3(.52,.39,.24),.3+.53*n.y+.13*grain);
-        float contact=exp(-170.*pow(max(abs(q.x-.02)-.097,0.),2.)-500.*q.y*q.y);
+        float contact=exp(-340.*pow(max(abs(q.x-.006)-.046,0.),2.)-460.*q.y*q.y);
         // The rear toes are drawn 36 mm higher on the sprite. Intersect
         // their sightline with the slab for a grounded contact at either lens.
         vec3 toe=vec3(${shoreX-.115},${groundY+.036},${launch.z});
         vec3 rearPoint=toe+(.036/max(.01,cameraPosition.y-toe.y))*(toe-cameraPosition);
         vec2 delta=(modelMatrix*vec4(p,1.)).xz-rearPoint.xz;
-        float rear=exp(-490.*pow(max(abs(delta.x)-.048,0.),2.)-240.*delta.y*delta.y);
+        float rear=exp(-340.*pow(max(abs(delta.x)-.047,0.),2.)-430.*delta.y*delta.y);
         float occlusion=exp(-13.*dot(q,q)-14.*q.y*q.y);
-        gl_FragColor=vec4(c*(1.-.63*contact-.53*rear-.28*occlusion),1.);
+        gl_FragColor=vec4(c*(1.-.64*max(contact,rear)-.28*occlusion),1.);
       }`}/>
   </mesh>
 }
