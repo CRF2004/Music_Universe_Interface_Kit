@@ -4,7 +4,7 @@ The third act completes the authored slice. The shell owns input, replay, the
 five narrative phases and the finale card. The scene lane owns rendering,
 animation, audio cues and the timing of automatic phase events.
 
-Add `src/slice/act3SceneRegistration.ts` with a default export satisfying
+`src/slice/act3SceneRegistration.ts` provides a default export satisfying
 `Act3Registration` from `act3Registration.ts`. Its `Scene` component receives
 `state`, `active`, `dispatch`, `ready(start)` and `failed()`. The shell mounts
 the scene on initial entry, hidden and inert for the full journey. Call `ready`
@@ -32,11 +32,19 @@ conditionally mount an asset loader for the first time at a phase boundary.
 | finale-card | Shell displays replay buttons |
 
 `act3MapMarks(state)` returns the visible marks, including the wind chime on
-return to the desk. Act 3 standalone is `?play=afternoon-act3`. Until scene
-registration is present, that entry reports the missing integration and the
-existing two-act journey retains its original ending.
+return to the desk. Act 3 standalone is `?play=afternoon-act3`. In the full
+`?play=afternoon-slice` journey, choose 走进木廊 after the last crossing line.
+The standalone second act keeps its replay button.
 
-After integration, verify a cold full journey in a real browser, counting new
-network requests at both acts' handoffs and the desk dissolve, and review the
-finale card against the actual composition at desktop and narrow viewport
-sizes. Confirm both replay buttons reset scene and audio state.
+Run Blender 5.2.5 with `-b --factory-startup -P scripts/slice-finale.py`
+to regenerate the porch and wind chime. Preserve material names and the
+Tongue and Streamer pivots. The painted planks come from Act I.
+Use `npm run build` then `node scripts/check-afternoon-act3-browser.mjs output/playwright --full`
+for the Edge journey, late requests, audio scheduling, replay and stills.
+Omit `--full` for the standalone check.
+
+The last phrase starts at 186.11 s of the shared demo recording. The
+AudioContext clock drives the pendulums, dissolve, ink and return chime.
+The map already contains the star. The boat appears first and the bell
+follows on the echo. Listen separately for the balance between piano and
+glass before release. See the project art and recording notes in assets/licenses.

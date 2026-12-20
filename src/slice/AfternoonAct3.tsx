@@ -35,7 +35,7 @@ export default function AfternoonAct3({ handoff, onReplayAll }: { handoff?: Act3
     <button autoFocus onClick={() => location.reload()}>{Scene ? '画面或音乐加载失败 · 重试' : '第三幕场景尚未接入 · 重新打开'}</button>
   </main>
   const finale = state.phase === 'finale-card'
-  return <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#151619] text-[#fff6dc]">
+  return <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#151619] text-[#fff6dc]" style={{fontFamily:'Georgia, SimSun, serif'}}>
     <div className="relative" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
       <div ref={screen} tabIndex={active && !finale ? 0 : -1} role="button" aria-label="按空格、回车或点按画面挂起并轻拨风铃"
         className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-amber-100"

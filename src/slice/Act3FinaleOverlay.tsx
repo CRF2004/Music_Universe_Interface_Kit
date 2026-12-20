@@ -2,7 +2,7 @@ export type Act3FinaleOverlayProps = { onReplayAll: () => void; onReplayAct: () 
 
 export default function Act3FinaleOverlay({ onReplayAll, onReplayAct }: Act3FinaleOverlayProps) {
   return <section lang="zh-CN" aria-label="星落满溪 · 片尾"
-    className="absolute bottom-3 right-3 z-10 max-w-[calc(100%-1.5rem)] rounded-[18px_12px_16px_10px] border border-[#ad9266]/70 bg-[#30251d]/95 px-5 py-4 text-[#fff3d6] shadow-lg sm:bottom-[5%] sm:right-[4%] sm:max-w-xs sm:px-7 sm:py-5"
+    className="absolute bottom-3 left-3 z-10 max-h-[95%] max-w-[calc(100%-1.5rem)] overflow-auto rounded-[18px_12px_16px_10px] border border-[#ad9266]/70 bg-[#30251d]/95 px-5 py-4 text-[#fff3d6] shadow-lg sm:bottom-[5%] sm:left-[3%] sm:max-w-72 sm:px-6 sm:py-4"
     style={{ fontFamily: 'Georgia, SimSun, serif' }}>
     <h1 className="text-xl tracking-[.22em] sm:text-2xl">星落满溪</h1>
     <p className="mt-2 text-sm leading-relaxed">星星、纸船和风铃，<br/>都把这个下午留在了心里。</p>

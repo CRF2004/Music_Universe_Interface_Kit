@@ -5,6 +5,9 @@
 
 ## 1. Rendering & Performance (R3F / Three.js)
 
+- **Floating porch outlines**. A child LineSegments on an InstancedMesh draws once at the batch origin.
+  Skip those batches when adding edge ink. Check a foreground sprite against both the floor and the rail.
+
 - **Frozen water in R3F:** The JSX uniforms prop copies each uniform into the material. Pass a stable constructor parameter object through `args` to share live values across the water, spray and grass shaders.
   Verify the outlet both closed and open in Edge, since the GLB can still move while shaders are frozen.
 

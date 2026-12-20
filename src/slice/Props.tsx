@@ -14,7 +14,7 @@ export function Boat({ model, ink=false }: {model:T.Group; ink?: boolean}) {
   return <primitive object={boat}/>
 }
 
-export function Desk({ map, wood }: { map: T.Texture; wood:T.Texture }) {
+export function Desk({ map, wood, sunset }: { map: T.Texture; wood:T.Texture; sunset?: T.Texture }) {
   const surface=useMemo(()=>paint('wood','#d5ada0',wood),[wood])
   const paper = useMemo(() => {
     const g = new T.PlaneGeometry(4,2.25,80,32)
@@ -32,7 +32,10 @@ export function Desk({ map, wood }: { map: T.Texture; wood:T.Texture }) {
     <mesh position-y={-.11} material={surface}><boxGeometry args={[9,.22,5.1]}/></mesh>
     <Timber at={[0,.12,-1.94]} size={[9,.24,.34]} color="#273242"/>
     {[-2.3,-.86,.58,2.02].map(x=><Timber key={x} at={[x,1.7,-2]} size={[.08,3.4,.1]} color="#293446"/>)}
-    <mesh position={[0,1.7,-2.12]}><planeGeometry args={[10,4]}/><meshBasicMaterial color="#ddecff" /></mesh>
+    <mesh position={[0,1.7,-2.12]}>
+      <planeGeometry args={[10,4]}/>
+      {sunset ? <meshBasicMaterial map={sunset}/> : <meshBasicMaterial color="#ddecff"/>}
+    </mesh>
     <mesh geometry={paper} castShadow receiveShadow><meshStandardMaterial map={map} side={T.DoubleSide}/></mesh>
     <group position={[2.25,.065,.38]} rotation-y={-.26}>
       <mesh rotation-x={Math.PI/2} castShadow><cylinderGeometry args={[.041,.041,1.66,6]}/><meshStandardMaterial color="#ce882b"/></mesh>
