@@ -196,6 +196,21 @@
       }
     },
     {
+      "id": "slice-hold",
+      "type": "texture",
+      "source": "textures/slice-hold.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_crouching_paper_boat_sprite_1797755493793.jpg keyed and cropped with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "quality": 96 }
+    },
+    {
       "id": "slice-crouch",
       "type": "texture",
       "source": "textures/slice-crouch.png",
@@ -315,6 +330,21 @@
       }
     },
     {
+      "id": "slice-lodge",
+      "type": "model",
+      "source": "models/slice-lodge.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe contributors",
+        "provenance": "Metric cottage generated in Blender 5.2.5 with scripts/slice-grove.py -- --metric.",
+        "sourceUrl": "repo:scripts/slice-grove.py",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": { "compress": "meshopt", "preserveMaterials": true, "preserveHierarchy": true }
+    },
+    {
       "id": "slice-hearth",
       "type": "model",
       "source": "models/slice-hearth.glb",
@@ -328,6 +358,21 @@
         "licenseFile": "assets/licenses/MIT.snapshot.md"
       },
       "build": { "compress": "meshopt", "simplify": false, "preserveMaterials": true }
+    },
+    {
+      "id": "slice-alder",
+      "type": "model",
+      "source": "models/slice-alder.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe contributors",
+        "provenance": "Original unified branching alder with normal-transferred foliage built in Blender 5.2.5.",
+        "sourceUrl": "repo:scripts/slice-alder.py",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": { "compress": "meshopt", "preserveMaterials": true, "preserveHierarchy": true }
     },
     {
       "id": "slice-orchard",

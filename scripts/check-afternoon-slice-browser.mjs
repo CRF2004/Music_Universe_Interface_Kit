@@ -7,10 +7,12 @@ import { browserLaunchEnvironment, findBrowserExecutable } from './browser-regre
 
 // Run npm run build first. Test the shipped slice using its real audio clock.
 const output = 'output/playwright';
+const frames=process.argv.find(arg=>arg.startsWith('--frames='))?.slice(9) || output;
+await mkdir(frames,{recursive:true});
 async function checkGauges(png) {
   const rgb = await sharp(png).removeAlpha().raw().toBuffer();
   // Measure the same camera pose before and after raising the gate.
-  const regions = [[175,476],[175,534],[336,442],[336,495]];
+  const regions = [[87,373],[87,493],[391,353],[391,455]];
   for (const [x,y] of regions) {
     let red = 0;
     for (let row=y; row<y+40; row++) {
@@ -33,6 +35,8 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text())});
+  page.on('pageerror',console.error);
   const tracks = [];
   const requests = [];
   page.on('request', r => requests.push(r.url()));
@@ -77,6 +81,7 @@ try {
       this.addEventListener('ended', () => { cue.ended = this.context.currentTime - start + offset; });
     };
   });
+  const still = name=>page.screenshot({path:frames+'/'+name+'.png'});
   const cues = () => page.evaluate(() => window.sliceCues);
   const effects = () => page.evaluate(() => {
     const meter = window.effectMeters.at(-1);
@@ -86,7 +91,7 @@ try {
   });
   const at = time => page.waitForFunction(t => window.scoreTime() >= t, time);
   const screenshot = name => page.screenshot({ path: `${output}/slice-${name}.png` });
-  const open = page.getByText('按住空格或画面，让木闸底边的亮线停在两条红线之间', { exact: true });
+  const open = page.getByText('按住空格 / 拖动木闸，直到木栓咔嗒扣稳', { exact: true });
   const next = page.getByRole('button', {name:/继续过溪（第二幕）/});
   const replay = page.getByRole('button', { name: '再翻一次', exact: true });
   const address = server.httpServer.address();
@@ -114,7 +119,7 @@ try {
     assert.ok(!opening.loop && Math.abs(opening.duration - 203.802) < .1);
     if (lap === 1) {
       await at(14); // Wait for the descent to finish before comparing fixed regions.
-      await checkGauges(await screenshot('closed'));
+      await checkGauges(await still('01_hold_boat_opening'));
       await page.keyboard.down('Space');
       await page.waitForTimeout(600);
       await page.keyboard.up('Space');
@@ -124,8 +129,9 @@ try {
       await screenshot('recovered');
       await page.keyboard.down('Space');
     } else {
-      await page.mouse.move(520,400);
+      await page.mouse.move(271,507);
       await page.mouse.down();
+      await page.mouse.move(271,387,{steps:8});
     }
     await page.getByText('继续按住，等木栓扣好').waitFor({timeout:5000});
     if (lap === 1) await checkGauges(await screenshot('raising'));
@@ -134,9 +140,9 @@ try {
     else await page.mouse.up();
     assert.equal(await page.evaluate(() => window.seatTones), 2 + 3*lap);
     if (lap === 1) {
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(70);
       // Crop the waterfall above the foam, before the follow camera starts.
-      const region = {x:295,y:550,width:65,height:38};
+      const region = {x:262,y:515,width:65,height:38};
       const capture = name => page.screenshot({clip:region,path:`${output}/slice-flow-${name}.png`});
       const start = performance.now();
       const first = capture('a');
@@ -152,7 +158,9 @@ try {
     }
     await page.waitForFunction(expected => window.sliceCues.length === expected, lap * 2, { timeout: 20_000 });
     if (lap === 1) {
-      await screenshot('xiaoman_release');
+      await still('02_sluice_waterfall_release');
+      await at(162.83);
+      await still('03_bridge_and_scale_wide');
       await at(165.17);
       await screenshot('arch-approach');
     }
@@ -164,6 +172,8 @@ try {
     if (lap === 1) {
       await at(172.49);
       await screenshot('gold');
+      await at(174.82);
+      await still('04_trees_water_closeup');
       await at(179.37);
       assert.equal(await question.isVisible(), false);
       await screenshot('look');
@@ -223,7 +233,15 @@ try {
   assert.ok(await page.evaluate(()=>window.effectMeters.slice(0,2).every(m=>m.context.state==='closed')));
   console.log('Act II: 8 hits, no new requests');
   assert.match(tracks[0], /slice-one-summers-day\.[a-f0-9]{12}\.ogg$/);
+  for(const [route,label] of [['afternoon-act2','跟小满过河'],['afternoon-act3','走进木廊'],['afternoon','开始这个下午']]){
+    await page.goto(`http://127.0.0.1:${address.port}/?play=${route}`);
+    await page.getByRole('button',{name:new RegExp(label)}).click();
+    await page.getByRole('button',{name:new RegExp(label)}).waitFor({state:'hidden'});
+    await screenshot(route);
+    console.log(route,'started');
+  }
   assert.deepEqual(errors, []);
+  console.log('Edge errors:',errors.length);
 } finally {
   await browser?.close();
   await new Promise((resolve, reject) => server.httpServer.close(error => error ? reject(error) : resolve()));

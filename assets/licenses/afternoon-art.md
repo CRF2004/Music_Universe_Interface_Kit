@@ -22,6 +22,10 @@ Pass each JPEG path to the same script. The manifest records the filenames.
 The same 2026-12-19 instructions cover the tiptoe and farewell wave poses
 from this batch for Act III. Rebuild each from its single JPEG path.
 
+On 2026-12-20 the project supplied pose C (holding the paper boat) from
+this batch for keying, inclusion in Act I and push to the benchmark branch.
+Rebuild by passing its single JPEG path to scripts/key-afternoon.py.
+
 This records project instructions only. Individual artist, generation terms
 and wider commercial redistribution rights were not supplied. Verify these
 before public release or reuse outside this project.

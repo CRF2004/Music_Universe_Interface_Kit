@@ -5,6 +5,7 @@ from random import Random
 
 import bpy
 import bmesh
+import sys
 from mathutils import Vector
 
 out = Path(__file__).resolve().parents[1] / "assets/source/models"
@@ -60,6 +61,21 @@ def limb(path, paint, n=9):
 
 
 def export(name):
+    if "--metric" in sys.argv:
+        if name != 'hearth':
+            vertices.clear()
+            faces.clear()
+            paints.clear()
+            return
+        # Datum, threshold, lintel, drip edge, ridge. Keep the same dimensions at every distance.
+        levels = [(-1, -3), (0, 0), (.119, .33), (.751, 2.33), (.825, 2.8), (1.481, 4.4), (2, 5.75)]
+        def height(h):
+            for (a, low), (b, high) in zip(levels, levels[1:]):
+                if a <= h <= b:
+                    return low + (high-low)*(h-a)/(b-a)
+            raise ValueError(h)
+        vertices[:] = [(3.3*x, 3.3*y, height(z)) for x, y, z in vertices]
+        name = 'lodge'
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
     mesh.update()

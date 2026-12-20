@@ -9,9 +9,15 @@ export const releaseAt = .6
 export const gateMin = .36
 export const gateMax = .72
 export const balancedGate = .54
-export const outlet = { x: -2.12, z: .04, yaw: .81 }
-export const launch = { x: .33, z: .33 }
-export const arch = { x: -.8, z: -2.6, exitZ: -3.25 }
+export const outlet = { x: -1.7, z: -.48, yaw: .76 }
+export const waveTime = .92
+export const fallTime = .36
+// World dimensions in metres. Both feet use the stone top as their datum.
+export const xiaoman = { crouched: .82, standing: 1.35, x: .58 }
+export const boatLength = .28
+export const groundY = .098
+export const launch = { x: .31, z: .33 }
+export const arch = { x: -.8, z: -7.4, exitZ: -8.1 }
 
 type Vector = { x: number; z: number }
 const riverX = arch.x - launch.x, riverZ = arch.z - launch.z
@@ -19,7 +25,7 @@ const riverLength = Math.hypot(riverX, riverZ)
 
 export function flowStrength(gate: number) {
   return {
-    river: .018 + .326 * ease(gate / gateMin),
+    river: .018 + .814 * ease(gate / gateMin),
     jet: .96 * gate,
     // Build lateral pressure just below the upper mark so the spill already
     // pushes right as the gate leaves the safe band.
@@ -45,8 +51,8 @@ export function flowBasis(x: number, z: number) {
 }
 
 export const riverDirection = { x: riverX / riverLength, z: riverZ / riverLength }
-export const riverStart = { x: -1.95, length: 1 }
-export const riverEnd = { start: arch.exitZ, length: .85 }
+export const riverStart = { x: outlet.x, length: .84 }
+export const riverEnd = { start: -12.5, length: 3.8 }
 type Strength = ReturnType<typeof flowStrength>
 
 export function currentAt(x: number, z: number, strength: Strength): Vector {
@@ -64,27 +70,18 @@ export const yawForVelocity = ({ x, z }: Vector) => Math.atan2(-z, x)
 
 export function newFlow() {
   return {
-    time: 0, travel: 0, gate: 0, steady: 0, releaseTime: 0, released: false, swept: false, passed: false, scoreTime: 0,
+    time: 0, travel: 0, gate: 0, steady: 0, releaseTime: 0, latched: false, latchTime: 0, released: false, passed: false, scoreTime: 0,
     boat: { ...launch, vx: 0, vz: 0, yaw: yawForVelocity(riverDirection) },
   }
 }
 export type Flow = ReturnType<typeof newFlow>
 
 function moveBoat(f: Flow, dt: number) {
-  const { boat, gate, released } = f
+  const { boat, gate } = f
   const water = currentAt(boat.x, boat.z, flowStrength(gate))
-  const overflow = gate > gateMax
-  const spring = released ? 0 : f.swept && !overflow ? 2.5 : 1.9
-  // Xiaoman keeps the boat near her hand while waiting. An overflowing jet
-  // slips sideways out of her reach. Lowering the gate lets her draw it back.
-  const dx = boat.x - launch.x, dz = boat.z - launch.z
-  const lateralX = -riverDirection.z, lateralZ = riverDirection.x
-  const alignment = !released && !overflow && !f.swept ? 5 * (dx * lateralX + dz * lateralZ) : 0
-  const targetX = water.x - (overflow ? 0 : spring) * dx - alignment * lateralX
-  const targetZ = water.z - spring * dz - alignment * lateralZ
   const drag = 1 - Math.exp(-dt * 4.5)
-  boat.vx += (targetX - boat.vx) * drag
-  boat.vz += (targetZ - boat.vz) * drag
+  boat.vx += (water.x - boat.vx) * drag
+  boat.vz += (water.z - boat.vz) * drag
   boat.x += boat.vx * dt
   boat.z += boat.vz * dt
   if (Math.hypot(boat.vx, boat.vz) > .008) {
@@ -97,20 +94,21 @@ function moveBoat(f: Flow, dt: number) {
 export function step(f: Flow, held: boolean, dt: number) {
   f.time += dt
   if (f.time < creekAt) return false
-  f.gate = f.released ? balancedGate : clamp(f.gate + dt * (held ? .24 : -.16))
+  f.gate = f.latched ? balancedGate : Math.min(balancedGate, clamp(f.gate + dt * (held ? .24 : -.16)))
   f.travel += dt * flowStrength(f.gate).jet
-  if (f.gate > gateMax) f.swept = true
-  moveBoat(f, dt)
-  if (!f.released) {
-    if (f.gate < gateMin && Math.abs(f.boat.x - launch.x) < .11 && Math.abs(f.boat.vx) < .15) f.swept = false
-    const balanced = held && !f.swept && f.gate >= gateMin && f.gate <= gateMax
-    f.steady = balanced ? f.steady + dt : 0
-    f.released = f.steady >= releaseAt
-    if (f.released) {
+  if (!f.latched) {
+    f.steady = held && f.gate >= gateMin ? f.steady + dt : 0
+    if (f.steady >= releaseAt) {
       f.gate = balancedGate
-      f.releaseTime = f.time
+      f.latched = true
+      f.latchTime = f.time
     }
   }
+  if (f.latched && !f.released && f.time - f.latchTime >= waveTime) {
+    f.released = true
+    f.releaseTime = f.time
+  }
+  if (f.released && f.time - f.releaseTime >= fallTime) moveBoat(f, dt)
   if (f.passed || !f.released || f.boat.z > arch.exitZ) return false
   f.passed = true
   return true

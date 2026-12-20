@@ -14,8 +14,8 @@ export function Sluice({clock,gate,waterTime,travel,stone,reduced}:{
   const pins=useRef<T.Group>(null!)
   useFrame(()=>{
     const f=clock.current
-    pins.current.visible=f.released
-    pins.current.scale.y=reduced?1:1+.65*Math.exp(-5*(f.time-f.releaseTime))
+    pins.current.visible=f.latched
+    pins.current.scale.y=reduced?1:1+.65*Math.exp(-5*(f.time-f.latchTime))
   })
   return <group position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}>
     <group ref={pins} position-y={balancedGate}>
@@ -59,41 +59,40 @@ export function Sluice({clock,gate,waterTime,travel,stone,reduced}:{
           float y=v.y+.063*waterTime+travel*.29+.016*sin(3.*waterTime+v.x*7.);
           float r=sin(53.*y+sin(v.x*8.+y*15.));
           vec3 c=mix(vec3(.028,.21,.23),vec3(.13,.56,.48),.5+.32*r);
-          if(abs(v.x-.5)>.465+.015*r || r>.92 && sin(13.*v.x+25.*y)>.15)c=vec3(.8,.9,.64);
+          c+=vec3(.14,.17,.1)*smoothstep(.62,1.,r);
           gl_FragColor=vec4(c,1.);
         }`}/>
     </mesh>
-    <mesh frustumCulled={false}>
-      <boxGeometry args={[1,1,1,32,1,60]}/>
-      <shaderMaterial side={T.DoubleSide} args={[params]}
+    <mesh frustumCulled={false} renderOrder={2}>
+      <planeGeometry args={[1,1,36,44]}/>
+      <shaderMaterial side={T.DoubleSide} args={[params]} transparent depthWrite={false}
         vertexShader={`uniform float gate,waterTime,travel; varying vec2 v;
         void main(){
-          float s=position.z+.5, slide=s*19.-travel*26.-waterTime*3.;
-          v=vec2(position.x+.5,s);
-          float height=min(.45,gate);
-          float surface=mix(height,.014,smoothstep(.09,.53,s))+.013*sin(slide)*smoothstep(.09,.3,s);
-          float y=mix(-.03,surface,position.y+.5);
-          float x=position.x*(.88+.22*s*s);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(x,y,s*(1.19+gate*.59)-.061,1.);
+          float s=uv.y;
+          v=uv;
+          float h=min(.45,gate);
+          float rz=sin(17.*uv.x-21.*travel+8.*s)+.44*sin(43.*uv.x-3.*waterTime+17.*s);
+          float x=(uv.x-.5)*(.82+.14*s*s)+.018*rz*s;
+          float y=h*(1.-s*s)+.012*rz*s-.008;
+          float z=.02+(.4+.41*sqrt(h/.45))*s+.021*rz*s;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(x,y,z,1.);
         }`}
         fragmentShader={`uniform float gate,waterTime,travel; varying vec2 v;
         void main(){
-          float x=v.x, s=v.y;
-          float flow=s-.74*travel-.23*waterTime+.028*sin(waterTime*3.+x*7.);
-          float phase=flow*24.+.77*sin(s*9.+x*12.);
-          float curl=sin(14.*x+sin(phase))+.42*sin(x*34.+phase);
-          if(gate<=0. || s>.91+.042*curl)discard;
-          float crest=sin(phase+curl*.77);
-          float foam=sin(77.*flow+3.*curl)+sin(56.*x+phase);
-          vec3 c=mix(vec3(.024,.26,.33),vec3(.16,.67,.64),.5+.47*crest);
-          if(abs(x-.5)>.45+.021*curl || crest>.91 || (s>.44 && foam>.83) || s>.82+.04*curl)
-            c=vec3(.88,.96,.83);
-          gl_FragColor=vec4(c,1.);
+          float s=v.y;
+          float stream=s-1.58*travel;
+          float x=v.x+.014*sin(15.*stream+11.*v.x)+.024*sin(s*5.+3.*waterTime);
+          float fold=sin(47.*x+sin(32.*x+5.*stream))+.55*sin(98.*x-6.*stream);
+          float spray=smoothstep(.54,1.,s+.07*fold);
+          vec3 c=mix(vec3(.04,.28,.32),vec3(.35,.72,.66),.42+.24*fold+.14*sin(23.*stream+fold));
+          c=mix(c,vec3(.72,.87,.75),.6*spray+.14*smoothstep(.52,1.4,fold));
+          float a=.64+.14*fold+.15*spray;
+          gl_FragColor=vec4(c,a*smoothstep(.0,.028,gate)*smoothstep(0.,.046,min(v.x,1.-v.x)));
         }`}/>
     </mesh>
-    {!reduced && <points frustumCulled={false}>
+    {!reduced && <points frustumCulled={false} renderOrder={3}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[new Float32Array(96*3),3]}/>
+        <bufferAttribute attach="attributes-position" args={[new Float32Array(216*3),3]}/>
       </bufferGeometry>
       <shaderMaterial args={[params]} transparent depthWrite={false}
         vertexShader={`uniform float gate,waterTime; varying float alpha;
@@ -102,13 +101,13 @@ export function Sluice({clock,gate,waterTime,travel,stone,reduced}:{
           float age=fract(i*.371+waterTime*(1.65+seed));
           float x=(seed-.5)*(.73+.34*age);
           float y=.024+gate*(.21+.32*fract(i*.439))*4.*age*(1.-age);
-          float z=(.49+.26*age+.11*fract(i*.233))*(1.19+gate*.59);
+          float z=(.38+.41*sqrt(min(gate,.45)/.45))+.25*age+.13*fract(i*.233);
           alpha=smoothstep(.01,.26,gate)*(1.-age*age);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(x,y,z,1.);
-          gl_PointSize=1.+4.*alpha*fract(i*.71);
+          gl_PointSize=(8.+80.*age*fract(i*.71))/gl_Position.w;
         }`}
         fragmentShader={`varying float alpha;
-        void main(){ gl_FragColor=vec4(.93,1.,.97,alpha*(1.-smoothstep(.23,.5,length(gl_PointCoord-.5)))); }`}/>
+        void main(){ gl_FragColor=vec4(.79,.9,.88,alpha*.38*(1.-smoothstep(.0,.5,length(gl_PointCoord-.5)))); }`}/>
     </points>}
   </group>
 }

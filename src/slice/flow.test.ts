@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arch, balancedGate, creekAt, currentAt, flowStrength, gateMax, gateMin, launch, newFlow, outlet, step } from './flow'
+import { arch, balancedGate, boatLength, creekAt, currentAt, flowStrength, fallTime, waveTime, gateMin, launch, newFlow, outlet, step, xiaoman } from './flow'
 
 const dt = 1 / 60
 
@@ -25,54 +25,21 @@ test('the outlet follows the gate axis and turns into the downstream current', (
   assert.ok(river.x < 0 && river.z < 0)
 })
 
-test('closed and low openings give the hull a weak downstream nudge beside Xiaoman', () => {
-  for (const gate of [0, .12]) {
-    const f = newFlow()
-    for (let i = 0; i < 600; i++) step(f, true, dt)
-    assert.equal(f.gate, 0)
-    assert.deepEqual([f.boat.x, f.boat.z], [launch.x, launch.z])
-    f.time = creekAt
-    f.gate = gate
-    for (let i = 0; i < 12; i++) step(f, f.gate < gate, dt)
-    assertDirection(f, -1, -1)
-    assert.ok(Math.hypot(f.boat.vx, f.boat.vz) < .09)
-    for (let i = 0; i < 600; i++) step(f, f.gate < gate, dt)
-    assert.ok(Math.hypot(f.boat.x - launch.x, f.boat.z - launch.z) < .06)
-    assert.equal(f.released, false)
-    assert.equal(f.passed, false)
-  }
-})
-
-test('an overflowing jet carries the hull to the right and Xiaoman can draw it back for a retry', () => {
+test('partial lifts and retries leave the boat in her palms until the surge arrives', () => {
   const f = newFlow()
   f.time = creekAt
-  f.gate = .95
-  for (let i = 0; i < 25; i++) step(f, f.gate < .95, dt)
-  assertDirection(f, 1, -1)
-  assert.ok(f.boat.x > launch.x + .3)
-  for (let i = 0; i < 180; i++) step(f, true, dt)
-  assert.ok(f.boat.x > launch.x + .5 && f.boat.x < 1.08)
-  assert.equal(f.steady, 0)
-  assert.equal(f.passed, false)
-  for (let i = 0; i < 480; i++) {
-    const before = f.boat.x
-    step(f, false, dt)
-    assert.ok(Math.abs(f.boat.x - before) < .03)
-  }
-  assert.equal(f.swept, false)
-  assert.ok(Math.hypot(f.boat.x - launch.x, f.boat.z - launch.z) < .02)
-  let events = 0
-  for (let i = 0; i < 1800; i++) if (step(f, true, dt)) events++
-  assert.equal(events, 1)
-})
-
-test('a gate just above the upper mark already pushes the hull right', () => {
-  const f = newFlow()
-  f.time = creekAt
-  f.gate = gateMax + .01
-  for (let i = 0; i < 25; i++) step(f, f.gate < gateMax + .01, dt)
-  assertDirection(f, 1, -1)
-  assert.ok(f.boat.x > launch.x)
+  for (let i = 0; i < 300; i++) step(f, i < 87, dt)
+  assert.equal(f.gate, 0)
+  assert.equal(f.latched, false)
+  for (let i = 0; i < 180 && !f.latched; i++) step(f, true, dt)
+  assert.ok(f.latched && !f.released)
+  for (let i = 0; i < 120 && !f.released; i++) step(f, false, dt)
+  assert.ok(f.releaseTime - f.latchTime >= waveTime)
+  assert.ok(f.releaseTime - f.latchTime < waveTime + dt)
+  while (f.time + dt - f.releaseTime < fallTime) step(f, false, dt)
+  assert.deepEqual([f.boat.x, f.boat.z, f.boat.vx, f.boat.vz], [launch.x, launch.z, 0, 0])
+  for (let i = 0; i < 25; i++) step(f, false, dt)
+  assertDirection(f, -1, -1)
 })
 
 test('closed water holds its phase and release animation starts once per play', () => {
@@ -129,10 +96,21 @@ test('the latch needs a continuous 600 ms in range, then ignores both release an
   for (let i = 0; i < 34; i++) step(f, true, dt)
   assert.equal(f.released, false)
   step(f, true, dt)
-  assert.equal(f.released, true)
+  assert.equal(f.latched, true)
   for (let i = 0; i < 900; i++) {
     step(f, i > 300, dt)
     assert.equal(f.gate, balancedGate)
   }
   assert.ok(f.passed)
+})
+
+test('the river keeps carrying the hull past the bridge toward the lighted bend', () => {
+  const f = newFlow()
+  assert.equal(boatLength, .28)
+  assert.equal(xiaoman.crouched, .82)
+  assert.ok(4.4 / xiaoman.standing >= 3.2)
+  f.time = creekAt
+  for(let i = 0; i < 1200; i++) step(f, true, dt)
+  assert.ok(f.passed)
+  assert.ok(f.boat.z < arch.exitZ - 3 && f.boat.vz < 0)
 })

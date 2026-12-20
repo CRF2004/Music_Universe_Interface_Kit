@@ -44,7 +44,7 @@ try {
   await begin.click()
   const loaded=requests.length
   if(full){
-    await page.getByText(/让木闸底边/).waitFor()
+    await page.getByText(/拖动木闸/).waitFor()
     await page.keyboard.down('Space')
     await page.getByText(/闸已扣好/).waitFor()
     await page.keyboard.up('Space')
@@ -86,7 +86,7 @@ try {
     await page.getByText(/从头重温/).click()
     await begin.waitFor()
     await begin.click()
-    await page.getByText(/让木闸底边/).waitFor()
+    await page.getByText(/拖动木闸/).waitFor()
   }
   assert.deepEqual(errors,[])
   console.log('Replayed, no errors or late requests')

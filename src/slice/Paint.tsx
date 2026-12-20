@@ -5,10 +5,10 @@ type Finish = 'meadow' | 'rock' | 'bark' | 'paper' | 'stone' | 'wood' | 'trim'
 
 // Local projections follow the moving gate. World-space lighting stays fixed
 // as the camera follows the boat and turns back towards the shore.
-export function paint(finish:Finish, color:T.ColorRepresentation, tile?:T.Texture, curved=false) {
+export function paint(finish:Finish, color:T.ColorRepresentation, tile?:T.Texture) {
   return new T.ShaderMaterial({
     uniforms:{pigment:{value:new T.Color(color)}, tile:{value:tile}},
-    defines:{[finish.toUpperCase()]:1, ...(curved?{CURVE:1}:{})},
+    defines:{[finish.toUpperCase()]:1},
     vertexShader:`
       varying vec3 p,n,eye,tint;
       uniform vec3 pigment;
@@ -26,10 +26,6 @@ export function paint(finish:Finish, color:T.ColorRepresentation, tile?:T.Textur
         p=position*length(m[0].xyz);
         #ifdef ROCK
           p=position;
-        #endif
-        #ifdef CURVE
-          w.y-=.097*w.x*w.x;
-          n.x+=.194*w.x*n.y;
         #endif
         eye=cameraPosition-w.xyz;
         gl_Position=projectionMatrix*viewMatrix*w;
@@ -92,7 +88,7 @@ export function usePaintedModel({model,stone,wood,ink=false}:{
       // Recess the gate's stone cheeks below the lower gauge in the oblique shot.
       if (masonry && wood) o.position.y -= .12
       const timber=wood && ['884423','a55c30','af6131','8c4926','ba713b'].includes(name)
-      const mat=masonry ? paint('stone',color.clone().lerp(new T.Color('white'),.72),stone,!wood)
+      const mat=masonry ? paint('stone',color.clone().lerp(new T.Color('white'),.72),stone)
         : timber ? paint('wood','#ffc698',wood)
         : paint(wood?'trim':'paper',ink?color.clone().multiply(new T.Color('#94512c')):color)
       if(!wood && !stone){

@@ -3,7 +3,7 @@ import AfternoonAct2 from './AfternoonAct2'
 import { AFTERNOON_TITLE } from '../project/afternoonEntry'
 import { Stage } from './Stage'
 import { loadPhrase, sound } from './sound'
-import { creekAt, gateMin, gateMax, newFlow } from './flow'
+import { creekAt, gateMin, newFlow } from './flow'
 import { cue } from './score'
 import AfternoonAct3 from './AfternoonAct3'
 import { act3Registration } from './act3Registration'
@@ -40,6 +40,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
   useEffect(() => {
     if (crossing) return
     const screen = canvas.current!
+    let dragY: number | undefined
     let held = false, live = true, frame = 0, ctx: AudioContext | undefined
     let tail: GainNode | undefined
     function leaveMap() {
@@ -56,11 +57,14 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
     }
     // A failed warm-up clears the cache so the user gesture can retry.
     void loadPhrase().catch(()=>{})
-    function release() { held = false }
+    function release() { held = false; dragY = undefined }
     function key(e: KeyboardEvent) {
       if (e.code === 'Space' && document.activeElement === screen) { held = e.type === 'keydown'; e.preventDefault() }
     }
-    function press(e: PointerEvent) { screen.focus(); screen.setPointerCapture(e.pointerId); held = true }
+    function press(e: PointerEvent) { screen.focus(); screen.setPointerCapture(e.pointerId); dragY = e.clientY }
+    function drag(e: PointerEvent) {
+      if (dragY !== undefined && screen.hasPointerCapture(e.pointerId)) held = dragY - e.clientY >= 12
+    }
     function visibility() {
       release()
       if (ctx && ctx.state !== 'closed') void (document.hidden ? ctx.suspend() : ctx.resume())
@@ -83,9 +87,8 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
           mix(held)
           if (!passed && f.passed) performance.mark('slice:arch-exit', { detail: f.scoreTime })
           if (lastScore < cue.crest && f.scoreTime >= cue.crest) setMode('tail')
-          const hint = f.time < creekAt ? '' : f.released ? (f.time-f.releaseTime<1.8?'闸已扣好，可以松手了':'') :
-            f.gate > gateMax ? '水急了，松一松' : f.swept ? '小满把纸船拨回来' :
-            f.gate < gateMin ? '按住空格或画面，让木闸底边的亮线停在两条红线之间' : '继续按住，等木栓扣好'
+          const hint = f.time < creekAt ? '' : f.latched ? (f.time-f.latchTime<1.8?'闸已扣好，可以松手了':'') :
+            f.gate < gateMin ? '按住空格 / 拖动木闸，直到木栓咔嗒扣稳' : '继续按住，等木栓扣好'
           setCaption(f.scoreTime >= cue.question && f.scoreTime < cue.silence ? '……明天真要走啊？' : hint)
           if (f.scoreTime >= buffer.duration + .25) { setMode('end'); void audio.close(); return }
           frame = requestAnimationFrame(tick)
@@ -99,6 +102,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', key)
     document.addEventListener('visibilitychange', visibility)
+    screen.addEventListener('pointermove', drag)
     screen.addEventListener('pointerdown', press)
     screen.addEventListener('lostpointercapture', release)
     screen.addEventListener('blur', release)
@@ -109,6 +113,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', key)
       document.removeEventListener('visibilitychange', visibility)
+      screen.removeEventListener('pointermove', drag)
       screen.removeEventListener('pointerdown', press)
       screen.removeEventListener('lostpointercapture', release)
       screen.removeEventListener('blur', release)
@@ -123,7 +128,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
       <AfternoonAct2 handoff={handoff} onContinue={act3Registration ? () => { setFinalAct(true); startAct3?.() } : undefined}/>
     </div>}
     {!crossing && <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#151619] text-[#fff6dc]" style={{ fontFamily: 'Georgia, SimSun, serif' }}>
-    <div ref={canvas} tabIndex={0} aria-label={`${AFTERNOON_TITLE}。按住空格开闸，听到木栓扣好再松手。`} className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/50" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
+    <div ref={canvas} tabIndex={0} aria-label={`${AFTERNOON_TITLE}。按住空格 / 拖动木闸，直到木栓咔嗒扣稳。`} className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/50" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
       <Stage clock={clock} fade={fade} ready={ready} active={mode==='playing'||mode==='tail'}/>
       <div className="absolute inset-0 pointer-events-none bg-[#17151a] opacity-0" ref={fade}/>
     </div>

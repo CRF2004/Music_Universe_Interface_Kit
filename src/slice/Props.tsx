@@ -11,23 +11,42 @@ export function Timber({ at, size, color = '#77432a' }: { at: XYZ; size: XYZ; co
 
 export function Boat({ model, ink=false }: {model:T.Group; ink?: boolean}) {
   const boat = usePaintedModel({model,ink})
-  return <primitive object={boat}/>
+  const star=useMemo(()=>{
+    const shape=new T.Shape()
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5+.98,r=i%2?.028:i===2?.08:.065
+      const x=r*Math.cos(a),y=r*Math.sin(a)
+      if(i===0)shape.moveTo(x,y)
+      else shape.lineTo(x,y)
+    }
+    return shape
+  },[])
+  return <>
+    <primitive object={boat}/>
+    {!ink && [-1,1].map(side=><mesh key={side} position={[.045,.105,side*.182]} rotation-x={side*.48}>
+      <shapeGeometry args={[star]}/><meshBasicMaterial color="#ea9422" side={T.DoubleSide}/>
+    </mesh>)}
+  </>
 }
 
 export function Desk({ map, wood, sunset }: { map: T.Texture; wood:T.Texture; sunset?: T.Texture }) {
   const surface=useMemo(()=>paint('wood','#d5ada0',wood),[wood])
   const paper = useMemo(() => {
-    const g = new T.PlaneGeometry(4,2.25,80,32)
+    const g = new T.PlaneGeometry(4,2.25,160,90)
     g.rotateX(-Math.PI/2)
     const p = g.attributes.position
     for (let i=0;i<p.count;i++) {
       const x = p.getX(i), z = p.getZ(i)
+      const corner=sunset?0:Math.max(0,x+z-2.62)
+      p.setX(i,x-corner*.5)
+      p.setZ(i,z-corner*.5)
       p.setY(i,.018 + .037*Math.abs(x-Math.round(x)) + .014*Math.abs(z)
+        + (sunset?0:.045*Math.exp(-Math.abs(x+z-2.48)*24)+corner*.06)
         + .08*Math.pow(x/2,12)*(1+.42*Math.sin(z*4)))
     }
     g.computeVertexNormals()
     return g
-  }, [])
+  }, [sunset])
   return <>
     <mesh position-y={-.11} material={surface}><boxGeometry args={[9,.22,5.1]}/></mesh>
     <Timber at={[0,.12,-1.94]} size={[9,.24,.34]} color="#273242"/>

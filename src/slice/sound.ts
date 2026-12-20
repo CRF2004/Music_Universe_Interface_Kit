@@ -71,7 +71,7 @@ export function sound(ctx: AudioContext, buffer: AudioBuffer, f: Flow, tail: Gai
   level.gain.linearRampToValueAtTime(.29, start + 34)
   level.gain.linearRampToValueAtTime(0, start + cue.creekOnly)
   opening.start(start, 0, cue.creekOnly)
-  let launched = false
+  let launched = false, clicked = false
   return (held: boolean) => {
     const now = ctx.currentTime
     const previous = f.gate, lastTime = f.time
@@ -92,9 +92,12 @@ export function sound(ctx: AudioContext, buffer: AudioBuffer, f: Flow, tail: Gai
       grain.gain.setTargetAtTime((.054 + .019 * rub) * mix.friction, now, .03)
       if (mix.seated) seatGate(ctx, now)
     }
+    if (f.latched && !clicked) {
+      clicked = true
+      seatGate(ctx, now, true)
+    }
     if (f.released && !launched) {
       launched = true
-      seatGate(ctx, now, true)
       fade.gain.setValueAtTime(1, now)
       fade.gain.linearRampToValueAtTime(0, now + 1.35)
       const music = ctx.createBufferSource(), volume = ctx.createGain()

@@ -9,6 +9,7 @@ dest = Path("assets/source/textures")
 dest.mkdir(exist_ok=True)
 
 poses = [
+    ("hold", "xiaoman_crouching_paper_boat_sprite_1797755493793.jpg"),
     ("crouch", "xiaoman_crouching_sprite_1797571660026.jpg"),
     ("portrait", "xiaoman_crouching_looking_up_sprite_1797646485786.jpg"),
     ("release", "xiaoman_releasing_paper_boat_sprite_1797588854300.jpg"),
@@ -39,7 +40,15 @@ for name, original in poses:
     g[:] = np.minimum(g, .72 * r + .28 * b + 5)
     cutout = Image.fromarray(np.uint8(rgb))
     cutout.putalpha(matte)
-    cutout = cutout.crop(matte.getbbox())
+    if name == "hold":
+        # Drop isolated JPEG speckles before measuring the actual sole row.
+        solid = matte.filter(ImageFilter.MedianFilter(5)).point(lambda a: 255 if a > 96 else 0)
+        bounds = solid.getbbox()
+        assert bounds
+        cutout = cutout.crop(bounds)
+        assert cutout.getchannel("A").crop((0, cutout.height-1, cutout.width, cutout.height)).getextrema()[1] > 128
+    else:
+        cutout = cutout.crop(matte.getbbox())
     print(name, cutout.size)
     cutout.save(dest / f"slice-{name}.png", optimize=True)
 

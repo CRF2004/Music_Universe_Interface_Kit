@@ -29,24 +29,30 @@ def block(profile, depth, color, bevel=.022):
     parts.append(obj)
 
 
-for cx in (-4.6, -.8, 3):
+for cx in (-.8,):
     for i in range(21):
         a, b = i*pi/21, (i+1)*pi/21
         def point(angle, radius):
-            return cx + radius*cos(angle), .19 + radius*sin(angle)
+            return cx + radius*cos(angle)*2.6/1.48, .19 + radius*sin(angle)*1.61/1.48
         r = 1.88 if i == 10 else 1.84
         block([point(a,r), point(b,r), point(b,1.48), point(a,1.48)],
               random.uniform(.55,.61), pick(stone))
         x,h = point(a,r)
         u,k = point(b,r)
-        block([(x,h),(x,2.13),(u,2.13),(u,k)], .51, pick(stone))
-    for i in range(10):
-        x = cx - 1.9 + .38*i
-        block([(x,2.12),(x+.38,2.12),(x+.38,2.32),(x,2.32)],.62,pick(stone))
+        block([(x,h),(x,2.3),(u,2.3),(u,k)], .51, pick(stone))
+    for i in range(20):
+        x = cx - 3.8 + .38*i
+        block([(x,2.29),(x+.38,2.29),(x+.38,2.49),(x,2.49)],.62,pick(stone))
+        if i % 4 == 0 or i == 19:
+            block([(x,2.49),(x+.19,2.49),(x+.19,2.89),(x,2.89)],.6,pick(stone))
     for side in (-1,1):
-        x = cx + side*1.48
-        u = cx + side*1.9
+        x = cx + side*2.6
+        u = cx + side*3.8
         block([(x,-.6),(u,-.6),(u,.19),(x,.19)],.64,pick(stone))
+        for i in range(7):
+            x = cx + side*3.21
+            h = .19+i*.30
+            block([(x,h),(u,h),(u,h+.30),(x,h+.30)],.56,pick(stone))
 
 bpy.context.view_layer.objects.active = parts[0]
 for obj in parts:
