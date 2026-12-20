@@ -18,6 +18,79 @@
   },
   "assets": [
     {
+      "id": "slice-tiptoe",
+      "type": "texture",
+      "source": "textures/slice-tiptoe.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_tiptoe_windchime_sprite_1797743145087.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-19",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-wave",
+      "type": "texture",
+      "source": "textures/slice-wave.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_farewell_wave_sprite_1797743281652.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-19",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": {
+        "quality": 96
+      }
+    },
+    {
+      "id": "slice-porch",
+      "type": "model",
+      "source": "models/slice-porch.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe contributors",
+        "provenance": "Original porch generated with Blender 5.2.5 by scripts/slice-finale.py.",
+        "sourceUrl": "repo:scripts/slice-finale.py",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "simplify": false,
+        "preserveMaterials": true
+      }
+    },
+    {
+      "id": "slice-windchime",
+      "type": "model",
+      "source": "models/slice-windchime.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe contributors",
+        "provenance": "Original windchime generated with Blender 5.2.5 by scripts/slice-finale.py.",
+        "sourceUrl": "repo:scripts/slice-finale.py",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": {
+        "compress": "meshopt",
+        "simplify": false,
+        "preserveMaterials": true,
+        "preserveHierarchy": true
+      }
+    },
+    {
       "id": "slice-one-summers-day",
       "type": "audio",
       "source": "audio/one-summers-day.mp3",

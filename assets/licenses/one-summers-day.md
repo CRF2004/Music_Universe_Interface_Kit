@@ -6,6 +6,7 @@ Recording credit follows the supplied filename. The source SHA-256 is
 `6d3eae25db66801b2499021503bd863c9a365c12b07c546f2378e7676a59dc89`.
 
 The owner requested reuse of this recording for the Act II demo on 2026-12-19.
+The same request covers the closing phrase for the Act III demo on 2026-12-19.
 
 This records the owner's demo instruction only. Original download page and
 rightsholder licensing terms were not supplied. Commercial use and further

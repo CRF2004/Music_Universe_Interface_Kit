@@ -20,6 +20,10 @@ crossing = [
 ]
 if source.is_file():
     poses += crossing
+    poses += [
+        ("tiptoe", "xiaoman_tiptoe_windchime_sprite_1797743145087.jpg"),
+        ("wave", "xiaoman_farewell_wave_sprite_1797743281652.jpg"),
+    ]
     poses = [(name, original) for name, original in poses if source.name == original]
     if not poses:
         sys.exit("Unknown Xiaoman sprite filename")
