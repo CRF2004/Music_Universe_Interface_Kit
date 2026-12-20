@@ -19,7 +19,7 @@ test('early tap and timeout both offer the same stone on the next phrase', () =>
   for (let i = 0; i < 8; i++) {
     const early = i % 2 === 0
     assert.equal(advance(c, c.target + (early ? -.6 : .46), early), 'miss')
-    assert.equal(beat(c).caption, '笨死了，抓紧呀！')
+    assert.equal(beat(c).caption, ['笨死了，抓紧呀！','慢一点也没关系，看星光圈'][i] ?? '')
     assert.equal(beat(c).ring, 0)
     assert.equal(c.step, 0)
     advance(c, c.target - .33)
@@ -45,6 +45,29 @@ test('Xiaoman waits on the last stone through landing and the silent beat', () =
   assert.equal(beat(c).caption, '……到对岸，今天就要结束了呢。')
   assert.equal(c.step, 8)
   assert.equal(newCrossing().step, 0)
+})
+
+test('miss guidance cools down, falls silent across loops and resets on replay', () => {
+  const c = newCrossing()
+  advance(c,c.target+.46)
+  assert.equal(beat(c).caption,'笨死了，抓紧呀！')
+  advance(c,c.target-.74,true)
+  assert.equal(beat(c).caption,'')
+  advance(c,c.target+.46)
+  assert.equal(beat(c).caption,'慢一点也没关系，看星光圈')
+  for (let i=0;i<12;i++) {
+    advance(c,c.target)
+    assert.ok(beat(c).ready && beat(c).ring > 0)
+    assert.equal(beat(c).caption,'')
+    advance(c,c.target+.46)
+    assert.ok(beat(c).catching)
+    assert.equal(beat(c).caption,'')
+  }
+  assert.equal(advance(c,c.target,true),'hit')
+  assert.equal(c.step,1)
+  advance(c,c.target+.46)
+  assert.equal(beat(c).caption,'')
+  assert.equal(newCrossing().hints,0)
 })
 
 test('each ring converges on its piano attack and plays the matching chime', () => {

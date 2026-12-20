@@ -59,7 +59,7 @@ export function crossingSound(ctx: AudioContext, score: AudioBuffer, c: Crossing
     const result = advance(c, now - start, tap)
     if (!result) return
     const hit = result === 'hit'
-    splash(ctx, now, hit ? c.hz : 0, c.perfect)
+    if (hit || c.consecutiveMisses < 3) splash(ctx, now, hit ? c.hz : 0, c.perfect)
     if (Number.isFinite(c.finish)) {
       level.gain.setValueAtTime(.55, now + landing - .18)
       level.gain.linearRampToValueAtTime(0, now + landing)

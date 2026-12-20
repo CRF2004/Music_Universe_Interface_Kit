@@ -47,7 +47,7 @@ function seatGate(ctx: AudioContext, now: number, latch = false) {
   }
 }
 
-export function sound(ctx: AudioContext, buffer: AudioBuffer, f: Flow) {
+export function sound(ctx: AudioContext, buffer: AudioBuffer, f: Flow, tail: GainNode) {
   const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
   const data = noise.getChannelData(0)
   for (let i = 0; i < data.length; i++)data[i] = Math.random() * 2 - 1
@@ -106,7 +106,7 @@ export function sound(ctx: AudioContext, buffer: AudioBuffer, f: Flow) {
       volume.gain.linearRampToValueAtTime(.78, now + 179.37 - t)
       volume.gain.linearRampToValueAtTime(.61, now + cue.question - t)
       volume.gain.linearRampToValueAtTime(.54, now + cue.ink - t)
-      music.connect(volume).connect(ctx.destination)
+      music.connect(volume).connect(tail).connect(ctx.destination)
       music.start(now, t)
     }
   }

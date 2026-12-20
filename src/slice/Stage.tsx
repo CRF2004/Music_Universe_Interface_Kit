@@ -38,6 +38,11 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   const closed=useRef(lift.position.y)
   const room=useRef<T.Group>(null!), creek=useRef<T.Group>(null!)
   const ship=useRef<T.Group>(null!), mark=useRef<T.Group>(null!)
+  const edge=useRef<T.Mesh>(null!), dust=useRef<T.Points>(null!)
+  const motes=useMemo(()=>Float32Array.from({length:48*3},(_,i)=>{
+    const seed=(Math.sin(i*137.3)+1)*.5
+    return i%3===0 ? -.3+2.5*seed : i%3===1 ? .1+.72*seed : -.85+1.62*seed
+  }),[])
   const girl=useRef<T.Group>(null!), smile=useRef<T.MeshStandardMaterial>(null!), low=useRef<T.MeshStandardMaterial>(null!), high=useRef<T.MeshStandardMaterial>(null!)
   const key=useRef<T.DirectionalLight>(null!), fill=useRef<T.HemisphereLight>(null!)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -60,7 +65,8 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     room.current.visible=home
     creek.current.visible=!home
     const t=reduced?0:f.time
-    const close=ease((score-cue.crossing)/(cue.look-cue.crossing))
+    // Keep the foreground out of the arch through the golden beat, then turn back.
+    const close=ease((score-cue.sunlight)/(cue.look-cue.sunlight))
     const gold=sunlight(score)
     if(fade.current)fade.current.style.opacity=String(Math.max(
       1-ease(Math.abs(score-cue.dream)/1.15),1-ease(Math.abs(score-cue.home)/1.42)))
@@ -68,9 +74,17 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     fill.current.intensity=home?1.75:1.23
     key.current.color.set(home?'#c2d6ef':'#ffbf64')
     key.current.intensity=home?1.54:4.75+gold*1.85
+    key.current.position.x=-3
     bloom.strength=home?.08:.24+gold*.13
     if(scene.fog instanceof T.FogExp2)scene.fog.density=home?.016:.039
     if(home){
+      const elapsed=Math.max(0,score-cue.home)
+      dust.current.visible=f.passed && !reduced
+      if(f.passed && !reduced){
+        key.current.position.x+=.27*Math.sin(elapsed*.36)
+        key.current.intensity+=.13*Math.sin(elapsed*.68)
+        dust.current.position.set(.12*Math.sin(elapsed*.42),.05*Math.cos(elapsed*.54),.023*elapsed)
+      }
       const push=f.passed?1:ease(t/11)
       camera.position.set(-.3+push*1.32,4.14-push*2.06,3.96-push*2.59)
       camera.lookAt(.86*push,0,-.18+.21*push)
@@ -81,6 +95,7 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     const {boat: hull}=f
     const progress=f.released?clamp((launch.z-hull.z)/(launch.z-crossingArch.exitZ)):0
     lift.position.y=closed.current+f.gate
+    edge.current.position.y=f.gate+.023
     const placing=reduced?0:1-ease((t-cue.dream-.55)/.8)
     const liftHands=f.released?ease((f.time-f.releaseTime)/.38):0
     ship.current.position.set(hull.x,.015+.11*placing+.012*Math.sin(t*3),hull.z)
@@ -94,11 +109,11 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     low.current.opacity=1-liftHands
     smile.current.opacity=liftHands*(1-pose)
     high.current.opacity=pose
-    const follow=progress*ease((f.time-f.releaseTime-1.35)/2)*(1-close)*(reduced?.12:1)
+    const follow=ease((progress-.13)/.84)*(1-close)*(reduced?.12:1)
     const descent=reduced?0:1-ease((t-cue.dream)/2.4)
     const wide=1-follow-close
-    camera.position.set(-.53*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent+(reduced?0:.22*gold),
-      7.6*wide+2.67*follow+4*close+3*descent)
+    camera.position.set(-.68*follow+.64*close,2.65*wide+.55*follow+1.12*close+3*descent+(reduced?0:.22*gold),
+      7.6*wide+1.64*follow+4*close+3*descent)
     camera.lookAt(-.69*follow+.44*close,1.16*wide+.4*follow+.97*close,-1.78*follow)
   })
   return <>
@@ -110,6 +125,10 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       shadow-normalBias={.012} />
     <group ref={room}>
       <Desk map={map} wood={wood}/>
+      <points ref={dust}>
+        <bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry>
+        <pointsMaterial size={.009} color="#fff4bd" transparent opacity={.48} depthWrite={false} blending={T.AdditiveBlending}/>
+      </points>
       <group ref={mark} position={[1.19,.067,-.08]} rotation-x={-.92}><Boat model={boat} ink/></group>
     </group>
     <group ref={creek}>
@@ -117,6 +136,12 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       <Creek masonry={stone} leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
       <primitive object={bridge} position-z={crossingArch.z}/>
       <primitive object={channel} position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}/>
+      <group position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}>
+        <mesh ref={edge} position-z={.08}>
+          <boxGeometry args={[.81,.027,.009]}/>
+          <meshBasicMaterial color={[1.32,1.14,.75]}/>
+        </mesh>
+      </group>
       <group ref={ship} scale={.78}><Boat model={boat}/></group>
       <group ref={girl} position={[.99,.048,.11]}>
         <mesh position-y={.92}>

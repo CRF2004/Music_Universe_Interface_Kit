@@ -21,12 +21,26 @@ export default function AfternoonSlice() {
     failed:()=>setFailed(true),
   }),[])
   const play = useRef<() => void>(() => { })
-  const [mode, setMode] = useState<'start' | 'loading' | 'playing' | 'end' | 'error'>('start')
+  const [mode, setMode] = useState<'start' | 'loading' | 'playing' | 'tail' | 'end' | 'error'>('start')
+  const finished = mode === 'tail' || mode === 'end'
   const [caption, setCaption] = useState('')
   useEffect(() => {
     if (crossing) return
     const screen = canvas.current!
     let held = false, live = true, frame = 0, ctx: AudioContext | undefined
+    let tail: GainNode | undefined
+    function leaveMap() {
+      cancelAnimationFrame(frame)
+      const audio = ctx
+      ctx = undefined
+      if (!audio || audio.state === 'closed') return
+      if (tail && clock.current.scoreTime >= cue.crest && audio.state === 'running') {
+        const now = audio.currentTime
+        tail.gain.setValueAtTime(1,now)
+        tail.gain.linearRampToValueAtTime(0,now+.16)
+        window.setTimeout(()=>void audio.close(),200)
+      } else void audio.close()
+    }
     // A failed warm-up clears the cache so the user gesture can retry.
     void loadPhrase().catch(()=>{})
     function release() { held = false }
@@ -39,6 +53,7 @@ export default function AfternoonSlice() {
       if (ctx && ctx.state !== 'closed') void (document.hidden ? ctx.suspend() : ctx.resume())
     }
     play.current = async () => {
+      if (clock.current.scoreTime >= cue.crest) leaveMap()
       if (ctx && ctx.state !== 'closed') return
       setMode('loading'); release()
       try {
@@ -46,16 +61,18 @@ export default function AfternoonSlice() {
         await audio.resume()
         const buffer = await loadPhrase()
         if (!live) return
-        const f = newFlow(), mix = sound(audio, buffer, f)
+        const f = clock.current = newFlow()
+        tail = audio.createGain()
+        const mix = sound(audio, buffer, f, tail)
         setMode('playing'); screen.focus()
         function tick() {
-          const passed = f.passed
+          const passed = f.passed, lastScore = f.scoreTime
           mix(held)
           if (!passed && f.passed) performance.mark('slice:arch-exit', { detail: f.scoreTime })
-          clock.current = f
+          if (lastScore < cue.crest && f.scoreTime >= cue.crest) setMode('tail')
           const hint = f.time < creekAt ? '' : f.released ? (f.time-f.releaseTime<1.8?'闸已扣好，可以松手了':'') :
             f.gate > gateMax ? '水急了，松一松' : f.swept ? '小满把纸船拨回来' :
-            f.gate < gateMin ? '按住空格或画面，抬到两条红线之间' : '继续按住，等木栓扣好'
+            f.gate < gateMin ? '按住空格或画面，让木闸底边的亮线停在两条红线之间' : '继续按住，等木栓扣好'
           setCaption(f.scoreTime >= cue.question && f.scoreTime < cue.silence ? '……明天真要走啊？' : hint)
           if (f.scoreTime >= buffer.duration + .25) { setMode('end'); void audio.close(); return }
           frame = requestAnimationFrame(tick)
@@ -73,8 +90,8 @@ export default function AfternoonSlice() {
     screen.addEventListener('lostpointercapture', release)
     screen.addEventListener('blur', release)
     return () => {
-      live = false; cancelAnimationFrame(frame)
-      if (ctx && ctx.state !== 'closed') void ctx.close()
+      live = false
+      leaveMap()
       window.removeEventListener('blur', release)
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', key)
@@ -91,18 +108,20 @@ export default function AfternoonSlice() {
     </div>
     {!crossing && <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#151619] text-[#fff6dc]" style={{ fontFamily: 'Georgia, SimSun, serif' }}>
     <div ref={canvas} tabIndex={0} aria-label={`${AFTERNOON_TITLE}。按住空格开闸，听到木栓扣好再松手。`} className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/50" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
-      <Stage clock={clock} fade={fade} ready={ready} active={mode==='playing'}/>
+      <Stage clock={clock} fade={fade} ready={ready} active={mode==='playing'||mode==='tail'}/>
       <div className="absolute inset-0 pointer-events-none bg-[#17151a] opacity-0" ref={fade}/>
     </div>
     {mode === 'playing' && <small className="pointer-events-none absolute left-[4%] top-[4%] tracking-[.32em] drop-shadow-[0_1px_3px_black]">{AFTERNOON_TITLE}</small>}
-    <p aria-live="polite" className="pointer-events-none absolute bottom-[5%] rounded-full bg-black/55 px-5 py-2 text-lg tracking-widest empty:hidden">{caption}</p>
+    <p aria-live="polite" className="pointer-events-none absolute bottom-[5%] max-w-[95vw] rounded-full bg-black/60 px-5 py-2 text-center text-base sm:text-lg tracking-wide empty:hidden">{caption}</p>
     {mode !== 'playing' && <section className="absolute inset-0 flex flex-col items-center justify-end gap-5 bg-gradient-to-t from-black/90 via-transparent pb-[6vh]">
-      {mode === 'end' && <h1 className="text-2xl tracking-[.32em]">{AFTERNOON_TITLE}</h1>}
-      {mode === 'end' && <button className="cursor-pointer rounded-full bg-amber-100 px-7 py-3 text-stone-900 tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" onClick={()=>{
+      {finished && <button autoFocus className="cursor-pointer rounded-full bg-amber-100 px-7 py-3 text-xl text-stone-900 tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" onClick={()=>{
         setCrossing(true)
         startCrossing?.()
-      }}>跟小满踩溪石过河 →</button>}
-      <button autoFocus className="cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4" disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? `${AFTERNOON_TITLE} · 翻开地图` : mode === 'end' ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>
+      }}>继续过溪（第二幕）→</button>}
+      <button autoFocus={!finished} className={finished
+        ? 'cursor-pointer px-4 py-1 text-sm underline underline-offset-4 focus-visible:outline-2'
+        : 'cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4'}
+        disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? `${AFTERNOON_TITLE} · 翻开地图` : finished ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>
       <small className="px-5 text-center">One Summer’s Day（あの夏へ） · 久石让 作曲 · Guillaume Masson 演奏</small>
     </section>}
   </main>}

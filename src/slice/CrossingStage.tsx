@@ -51,9 +51,10 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     girl.current.children.forEach((child,i) => { child.visible = pose === i })
     shadow.current.position.set(x,y+.004,z)
     shadow.current.visible = hop === 0 || hop === 1 || from === to
-    const pull = reduced ? 0 : ease(b.stumble/.29)*(1-ease((b.stumble-.79)/.58))
+    const gentle = c.consecutiveMisses >= 2
+    const pull = reduced ? 0 : (gentle ? .18 : 1)*ease(b.stumble/.29)*(1-ease((b.stumble-.79)/.58))
     const close = Math.max(pull,still)
-    const shake = reduced ? 0 : b.catching ? .052*Math.sin(b.stumble*36)*Math.exp(-b.stumble*6)
+    const shake = reduced || gentle ? 0 : b.catching ? .052*Math.sin(b.stumble*36)*Math.exp(-b.stumble*6)
       : b.since < .22 ? .019*Math.sin(b.since*65)*Math.exp(-b.since*17) : 0
     const jump = ease(b.jump), bob = reduced ? 0 : .21*4*b.jump*(1-b.jump)
     const back = stones[Math.max(0,c.step-1)]

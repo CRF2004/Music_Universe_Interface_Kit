@@ -85,7 +85,8 @@ try {
   });
   const at = time => page.waitForFunction(t => window.scoreTime() >= t, time);
   const screenshot = name => page.screenshot({ path: `${output}/slice-${name}.png` });
-  const open = page.getByText('按住空格或画面，抬到两条红线之间', { exact: true });
+  const open = page.getByText('按住空格或画面，让木闸底边的亮线停在两条红线之间', { exact: true });
+  const next = page.getByRole('button', {name:/继续过溪（第二幕）/});
   const replay = page.getByRole('button', { name: '再翻一次', exact: true });
   const address = server.httpServer.address();
   await page.goto(`http://127.0.0.1:${address.port}/?play=afternoon-slice`);
@@ -172,21 +173,36 @@ try {
     assert.ok(await effects() < .0001);
     await at(189.4);
     await screenshot('before-ink');
-    await at(193);
-    await screenshot('ink');
-    await replay.waitFor({ timeout: 30_000 });
-    await page.waitForFunction(() => window.effectMeters.every(m => m.context.state === 'closed'));
+    await next.waitFor({timeout:5000});
+    const available = await page.evaluate(()=>window.scoreTime());
+    assert.ok(available >= 192.85 && available < 193.45,String(available));
+    assert.ok(await next.evaluate(button=>button===document.activeElement));
+    if (lap===1) {
+      let previous;
+      const changes=[];
+      for (const t of [193.1,193.8,194.5,195.2,195.9,196.6]) {
+        await at(t);
+        const frame = await page.screenshot({clip:{x:225,y:160,width:770,height:280}});
+        const pixels = await sharp(frame).raw().toBuffer();
+        if (previous) changes.push(pixels.reduce((sum,x,i)=>sum+Math.abs(x-previous[i]),0)/pixels.length);
+        previous = pixels;
+      }
+      console.log('Map RGB changes',changes);
+      assert.ok(changes.every(d=>d>0));
+      await page.waitForFunction(() => window.effectMeters.every(m => m.context.state === 'closed'));
+    }
     const events = await cues();
     assert.equal(events.length, lap * 2);
     const ending = events.at(-1);
     assert.ok(!ending.loop && ending.offset >= 158 && ending.offset < 158.6);
-    assert.ok(Math.abs(ending.ended - ending.duration) < .25);
+    if (lap===1) assert.ok(Math.abs(ending.ended - ending.duration) < .25);
+    assert.ok(await next.evaluate(button=>button===document.activeElement));
     await screenshot(`return-${lap}`);
-    console.log(`Edge ${browser.version()}, lap ${lap}`, { crossing, line, ending });
+    console.log(`Edge ${browser.version()}, lap ${lap}`, { crossing, line, available, ending });
   }
   assert.equal(tracks.length, 1);
   const count = requests.length;
-  await page.getByRole('button', { name: /跟小满踩溪石过河/ }).click();
+  await page.keyboard.press('Enter');
   await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000});
   assert.ok(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')?.includes('溪石')));
   for (const note of [41.885,44.21,46.685,49.155,51.59,54.065,56.35,58.425]) {
@@ -196,6 +212,7 @@ try {
   }
   await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:3500});
   assert.deepEqual(requests.slice(count),[]);
+  assert.ok(await page.evaluate(()=>window.effectMeters.slice(0,2).every(m=>m.context.state==='closed')));
   console.log('Act II: 8 hits, no new requests');
   assert.match(tracks[0], /slice-one-summers-day\.[a-f0-9]{12}\.ogg$/);
   assert.deepEqual(errors, []);

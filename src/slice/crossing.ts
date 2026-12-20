@@ -12,6 +12,7 @@ export const stones = [-.94, .22, -.68, -1.49, -.7, .28, -.42, .61].map((x, i) =
 export const landing = .52
 export const silence = 1.75
 const windowSize = .44
+const help = ['笨死了，抓紧呀！', '慢一点也没关系，看星光圈']
 function note(index: number) {
   return notes[index % notes.length] - phrase.start
     + Math.floor(index / notes.length) * (phrase.end - phrase.start)
@@ -21,6 +22,7 @@ export function newCrossing() {
   return {
     time: 0, step: 0, index: 0, target: note(0),
     hit: -Infinity, miss: -Infinity, finish: Infinity, perfect: false, hz: 0,
+    hints: 0, hintAt: -Infinity, consecutiveMisses: 0,
   }
 }
 export type Crossing = ReturnType<typeof newCrossing>
@@ -33,12 +35,18 @@ export function advance(c: Crossing, time: number, tap = false) {
   const success = Math.abs(delta) <= windowSize
   if (success) {
     c.hit = time
+    c.consecutiveMisses = 0
     c.perfect = Math.abs(delta) <= .115
     c.hz = chimes[c.index % notes.length]
     c.step++
     if (c.step === stones.length) c.finish = time + landing
   } else {
     c.miss = time
+    c.consecutiveMisses++
+    if (c.hints < help.length && time-c.hintAt >= 1.8) {
+      c.hints++
+      c.hintAt = time
+    }
   }
   do { c.target = note(++c.index) } while (c.target < time + 1.48)
   return success ? 'hit' : 'miss'
@@ -62,7 +70,8 @@ export function beat(c: Crossing) {
     leap: clamp(c.step === 0 ? (c.time - .28) / .57 : since / landing),
     jump: clamp(since / landing),
     caption: pause >= silence ? '……到对岸，今天就要结束了呢。'
-      : catching ? '笨死了，抓紧呀！'
-      : ready && remaining < .14 ? '跳！' : c.step === 0 ? '星光收拢时，按空格或点一下' : '',
+      : catching ? (c.hintAt === c.miss ? help[c.hints-1] : '')
+      : c.consecutiveMisses >= 2 ? ''
+      : ready && remaining < .14 ? '跳！' : c.step === 0 && !c.hints ? '星光收拢时，按空格或点一下' : '',
   }
 }
