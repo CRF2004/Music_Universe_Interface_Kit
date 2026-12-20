@@ -59,6 +59,8 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
   const stone = useMemo(pebble, [])
   const ink = useMemo(() => paint('rock','#b39f8a'), [])
   const params = useMemo(() => ({uniforms:{radius:{value:0},light:{value:0},t:{value:0}}}),[])
+  const burst = useMemo(() => ({uniforms:{radius:{value:0},light:{value:0},t:{value:0}}}),[])
+  const bloom = useRef<T.Mesh>(null!)
   const ring = useRef<T.Group>(null!)
   const drops = useRef<T.Group>(null!)
   useFrame(() => {
@@ -71,7 +73,15 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
     params.uniforms.light.value = b.ring * (reduced ? .9 : .58 + .46*b.pulse + .42*(1-b.radius))
     params.uniforms.t.value = reduced ? 0 : c.time
     const miss = b.stumble < b.since
-    const age = miss ? b.stumble : b.since
+    const age = miss ? b.stumble : b.landed
+    bloom.current.visible = !miss && age >= 0 && age < .85
+    if (bloom.current.visible) {
+      const {x,y,z} = stones[c.step - 1]
+      bloom.current.position.set(x,y+.009,z)
+      burst.uniforms.radius.value = reduced ? .55 : .12 + .72 * Math.sqrt(age/.85)
+      burst.uniforms.light.value = (1-age/.85) * (c.perfect ? 1.45 : .94)
+      burst.uniforms.t.value = reduced ? 0 : age
+    }
     drops.current.visible = !reduced && age >= 0 && age < .8
     if (!drops.current.visible) return
     const spot = stones[miss ? c.step : c.step - 1]
@@ -96,6 +106,10 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
         <shaderMaterial args={[params]} vertexShader={vertex} fragmentShader={waterRing} transparent depthWrite={false}/>
       </mesh>
     </group>)}
+    <mesh ref={bloom} rotation-x={-Math.PI/2}>
+      <planeGeometry args={[1.6,1.27]}/>
+      <shaderMaterial args={[burst]} vertexShader={vertex} fragmentShader={starlight} transparent depthWrite={false} blending={T.AdditiveBlending}/>
+    </mesh>
     <group ref={ring}>
       <mesh rotation-x={-Math.PI/2}>
         <planeGeometry args={[1.29,1.02]}/>

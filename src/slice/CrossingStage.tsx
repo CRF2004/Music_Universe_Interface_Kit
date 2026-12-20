@@ -15,7 +15,7 @@ type Props = {clock:{current:Crossing}; ready:()=>void}
 
 function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
   const [hop,reach,pause] = useTexture(urls.slice(0,3))
-  const [olive,amber,rust,stone] = useTexture(urls.slice(3))
+  const [olive,amber,rust,stone,wood] = useTexture(urls.slice(3,8))
   const girl = useRef<T.Group>(null!)
   const shadow = useRef<T.Mesh>(null!)
   const flow = useRef(newFlow())
@@ -25,19 +25,20 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
   const bloom = useMemo(() => new UnrealBloomPass(new T.Vector2(512,300),.39,.64,.87),[])
   const output = useMemo(() => new OutputPass(),[])
   useLayoutEffect(() => {
-    for (const tex of [hop,reach,pause,olive,amber,rust,stone]) {
+    for (const tex of [hop,reach,pause,olive,amber,rust,stone,wood]) {
       tex.colorSpace = T.SRGBColorSpace
       tex.anisotropy = 8
       tex.needsUpdate = true
     }
+    for (const tex of [stone,wood]) tex.wrapS = tex.wrapT = T.RepeatWrapping
     ready()
     return () => { bloom.dispose(); output.dispose() }
-  }, [hop,reach,pause,olive,amber,rust,stone,bloom,output,ready])
+  }, [hop,reach,pause,olive,amber,rust,stone,wood,bloom,output,ready])
   useFrame(({camera}) => {
     const c = clock.current
     const b = beat(c)
     flow.current.time = c.time
-    const still = ease(b.pause / 1.48)
+    const still = ease(b.pause / 2.8)
     night.value = .56 + .44 * still
     const from = stones[Math.min(c.step,stones.length-1)], to = stones[b.lead]
     const hop = ease(b.leap), arc = reduced ? 0 : 4*b.leap*(1-b.leap)
@@ -55,7 +56,7 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     const pull = reduced ? 0 : (gentle ? .18 : 1)*ease(b.stumble/.29)*(1-ease((b.stumble-.79)/.58))
     const close = Math.max(pull,still)
     const shake = reduced || gentle ? 0 : b.catching ? .052*Math.sin(b.stumble*36)*Math.exp(-b.stumble*6)
-      : b.since < .22 ? .019*Math.sin(b.since*65)*Math.exp(-b.since*17) : 0
+      : b.landed >= 0 && b.landed < .22 ? .019*Math.sin(b.landed*65)*Math.exp(-b.landed*17) : 0
     const jump = ease(b.jump), bob = reduced ? 0 : .21*4*b.jump*(1-b.jump)
     const back = stones[Math.max(0,c.step-1)]
     const center = c.step === stones.length ? from.x : lerp((back.x+from.x)/2,(from.x+to.x)/2,jump)
@@ -72,7 +73,7 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     <directionalLight position={[-3,5,-3.5]} intensity={4.5} color="#ffbf64"/>
     <directionalLight position={[4,3,2]} intensity={2.1} color="#ffebd1"/>
     <group scale={[2.6,1,1.2]}>
-      <Creek masonry={stone} leaves={[olive,amber,rust]} clock={flow} reduced={reduced} night={night}/>
+      <Creek models={urls.slice(8)} wood={wood} masonry={stone} leaves={[olive,amber,rust]} clock={flow} reduced={reduced} night={night}/>
     </group>
     <SteppingStones clock={clock} reduced={reduced}/>
     <mesh ref={shadow} rotation-x={-Math.PI/2} scale={[.33,.13,1]}>
@@ -104,8 +105,8 @@ export function CrossingStage({active,onFailure,...props}: Props & {active:boole
   const [urls,setUrls] = useState<string[]>()
   useEffect(()=>{
     loadRuntimeAssetManifest().then(manifest => setUrls(
-      ['hop','reach','pause','olive','amber','rust','masonry'].map(name =>
-        resolveRuntimeAssetUrl(findRuntimeAsset(manifest,'slice-'+name,'texture').url,import.meta.env.BASE_URL))
+      ['hop','reach','pause','olive','amber','rust','masonry','planks','hearth','orchard','split-rail'].map((name,i) =>
+        resolveRuntimeAssetUrl(findRuntimeAsset(manifest,'slice-'+name,i>=8?'model':'texture').url,import.meta.env.BASE_URL))
     )).catch(()=>{setUrls([]); onFailure?.()})
   },[onFailure])
   if (!urls) return null

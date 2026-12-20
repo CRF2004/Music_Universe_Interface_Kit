@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { beat, newCrossing, silence } from './crossing'
+import { beat, holdCaption, newCrossing, silence } from './crossing'
 import { crossingSound } from './crossingSound'
 import { loadPhrase } from './sound'
 import { CrossingStage } from './CrossingStage'
@@ -42,7 +42,7 @@ export default function AfternoonAct2({handoff}: {handoff?: Handoff}) {
           mix()
           const { caption, pause } = beat(c)
           setCaption(caption)
-          if (pause > silence + 3.5) {
+          if (pause > silence + holdCaption) {
             tap.current = () => {}
             setMode('end')
             void audio.close()

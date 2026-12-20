@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { advance, beat, landing, newCrossing, phrase, silence, stones } from './crossing'
+import { advance, beat, landing, newCrossing, phrases, silence, stones } from './crossing'
 
 test('one step per piano attack, including early or late taps', () => {
   const c = newCrossing()
-  assert.equal(c.target + phrase.start, 41.885)
+  assert.equal(c.target, 2.435)
   for (const offset of [-.42, .42, 0]) {
     const now = c.target + offset
     assert.equal(advance(c, now, true), 'hit')
@@ -25,7 +25,7 @@ test('early tap and timeout both offer the same stone on the next phrase', () =>
     advance(c, c.target - .33)
     assert.ok(beat(c).ready && beat(c).ring > 0)
   }
-  assert.equal(c.target, 41.885 - phrase.start + (phrase.end - phrase.start))
+  assert.equal(c.target, c.miss + c.interval)
   assert.equal(advance(c, c.target, true), 'hit')
 })
 
@@ -36,7 +36,7 @@ test('Xiaoman waits on the last stone through landing and the silent beat', () =
     assert.equal(c.step, i)
     assert.ok(stones[beat(c).lead])
   }
-  assert.equal(c.finish, c.hit + landing)
+  assert.equal(c.finish, c.hit + c.flight)
   assert.equal(beat(c).lead, stones.length - 1)
   assert.equal(beat(c).ring, 0)
   advance(c, c.finish + silence - .01)
@@ -51,7 +51,7 @@ test('miss guidance cools down, falls silent across loops and resets on replay',
   const c = newCrossing()
   advance(c,c.target+.46)
   assert.equal(beat(c).caption,'笨死了，抓紧呀！')
-  advance(c,c.target-.74,true)
+  advance(c,c.target-.84,true)
   assert.equal(beat(c).caption,'')
   advance(c,c.target+.46)
   assert.equal(beat(c).caption,'慢一点也没关系，看星光圈')
@@ -72,14 +72,45 @@ test('miss guidance cools down, falls silent across loops and resets on replay',
 
 test('each ring converges on its piano attack and plays the matching chime', () => {
   const c = newCrossing()
-  for (const hz of [1052,1180,988,1328,1184,788,1178,1050]) {
+  for (const hz of [1052,1050,788,878,1326,988,1180,1180]) {
     advance(c,c.target-.62)
-    assert.ok(beat(c).radius > .4 && beat(c).ring > .8)
+    assert.ok(beat(c).radius > .35 && beat(c).ring > .75)
     advance(c,c.target)
     assert.equal(beat(c).radius,0)
     assert.equal(beat(c).caption,'跳！')
     advance(c,c.target,true)
     assert.equal(c.hz,hz)
     assert.ok(c.perfect)
+  }
+})
+
+test('only landings advance the recording, even after a long wait mid-phrase', () => {
+  const c = newCrossing()
+  let offset = 40.836
+  for (const [i, phrase] of phrases.entries()) {
+    assert.equal(phrase.offset, offset)
+    assert.ok(phrase.duration >= 1.5 && phrase.duration <= 3)
+    if (i === 3) {
+      assert.equal(advance(c, c.target + 14), 'miss')
+      assert.equal(c.step, i)
+    }
+    const jump = c.target + .08
+    assert.equal(advance(c, jump, true), 'hit')
+    assert.ok(Math.abs(c.target + landing - (jump + c.flight + phrase.duration)) < 1e-10)
+    assert.equal(beat(c).landed, -c.flight)
+    advance(c, jump + c.flight)
+    assert.ok(Math.abs(beat(c).landed) < 1e-10)
+    offset += phrase.duration
+  }
+  assert.equal(offset, 59.729)
+})
+
+test('the arc absorbs early and slightly late taps without cutting or duplicating a note', () => {
+  const c = newCrossing()
+  let onset = c.target + landing
+  for (const delta of [0, -.43, .12, -.09, 0, .065, -.22, .02]) {
+    assert.equal(advance(c, c.target + delta, true), 'hit')
+    assert.ok(Math.abs(c.hit + c.flight - onset) < 1e-10)
+    onset += phrases[c.step - 1].duration
   }
 })

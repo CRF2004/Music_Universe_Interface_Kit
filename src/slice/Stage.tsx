@@ -13,7 +13,7 @@ import { cue, sunlight } from './score'
 
 async function sources(){
   const manifest=await loadRuntimeAssetManifest()
-  return ['map','crouch','portrait','release','olive','amber','rust','masonry','planks','bridge','gate','boat'].map((name,i)=>resolveRuntimeAssetUrl(
+  return ['map','crouch','portrait','release','olive','amber','rust','masonry','planks','bridge','gate','boat','hearth','orchard','split-rail'].map((name,i)=>resolveRuntimeAssetUrl(
     findRuntimeAsset(manifest,'slice-'+name,i>=9?'model':'texture').url,import.meta.env.BASE_URL))
 }
 type SceneProps = {
@@ -29,9 +29,9 @@ function spriteWidth(texture:T.Texture,height:number){
 }
 
 function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
-  const [map,crouch,portrait,release,wood]=useTexture([...urls.slice(0,4),urls[8]])
-  const [olive,amber,rust,stone]=useTexture(urls.slice(4,8))
-  const [arch,gate,{scene:boat}]=useGLTF(urls.slice(9))
+  const [map,crouch,portrait,release]=useTexture(urls.slice(0,4))
+  const [olive,amber,rust,stone,wood]=useTexture(urls.slice(4,9))
+  const [arch,gate,{scene:boat}]=useGLTF(urls.slice(9,12))
   const bridge=usePaintedModel({model:arch.scene,stone})
   const channel=usePaintedModel({model:gate.scene,stone,wood})
   const lift=channel.getObjectByName('Lift')!
@@ -133,7 +133,7 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     </group>
     <group ref={creek}>
       <directionalLight position={[4,3,2]} intensity={2.1} color="#ffebd1"/>
-      <Creek masonry={stone} leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
+      <Creek models={urls.slice(12)} wood={wood} masonry={stone} leaves={[olive,amber,rust]} clock={clock} reduced={reduced}/>
       <primitive object={bridge} position-z={crossingArch.z}/>
       <primitive object={channel} position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}/>
       <group position={[outlet.x,0,outlet.z]} rotation-y={outlet.yaw}>

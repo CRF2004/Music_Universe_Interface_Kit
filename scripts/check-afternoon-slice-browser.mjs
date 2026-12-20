@@ -7,10 +7,12 @@ import { browserLaunchEnvironment, findBrowserExecutable } from './browser-regre
 
 // Run npm run build first. Test the shipped slice using its real audio clock.
 const output = 'output/playwright';
-async function checkGauges(png) {
+async function checkGauges(png, descending = false) {
   const rgb = await sharp(png).removeAlpha().raw().toBuffer();
   // Four disjoint regions at 1280 × 800, accounting for the brief descent.
-  for (const [x,y] of [[175,476],[175,534],[336,442],[336,495]]) {
+  const regions = descending ? [[270,460],[270,510],[390,420],[390,466]]
+    : [[175,476],[175,534],[336,442],[336,495]];
+  for (const [x,y] of regions) {
     let red = 0;
     for (let row=y; row<y+40; row++) {
       for (let col=x; col<x+90; col++) {
@@ -112,7 +114,7 @@ try {
     assert.equal(opening.length, 40.35);
     assert.ok(!opening.loop && Math.abs(opening.duration - 203.802) < .1);
     if (lap === 1) {
-      await checkGauges(await screenshot('closed'));
+      await checkGauges(await screenshot('closed'), true);
       await page.keyboard.down('Space');
       await page.waitForTimeout(600);
       await page.keyboard.up('Space');
@@ -205,12 +207,18 @@ try {
   await page.keyboard.press('Enter');
   await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000});
   assert.ok(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')?.includes('溪石')));
-  for (const note of [41.885,44.21,46.685,49.155,51.59,54.065,56.35,58.425]) {
-    await at(note - .015);
+  for (let i = 0; i < 8; i++) {
+    await page.getByText('跳！',{exact:true}).waitFor({timeout:5000});
     await page.keyboard.press('Space');
     await page.getByText('跳！',{exact:true}).waitFor({state:'hidden',timeout:500});
   }
-  await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:3500});
+  await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:5500});
+  const steps = (await cues()).slice(4);
+  assert.deepEqual(steps.map(step=>step.offset),[40.836,43.739,45.805,47.747,50.232,52.257,54.835,57.094]);
+  assert.ok(steps.every(step=>!step.loop && step.length>=1.5 && step.length<=3));
+  for(const model of ['hearth','orchard','split-rail']) {
+    assert.equal(requests.filter(url=>url.includes('slice-'+model+'.')).length,1);
+  }
   assert.deepEqual(requests.slice(count),[]);
   assert.ok(await page.evaluate(()=>window.effectMeters.slice(0,2).every(m=>m.context.state==='closed')));
   console.log('Act II: 8 hits, no new requests');

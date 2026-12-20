@@ -52,6 +52,9 @@
 
 ## 4. Audio & Music Transitions
 
+- **Creek timing in Edge:** Locator polling can add hundreds of milliseconds to an otherwise on-time jump or subtitle.
+  Trigger rhythm input with frame polling and timestamp the closing line in a MutationObserver against the live audio clock.
+
 - **Checking immediate chimes:** Reading oscillator frequency at start can return the default 440 Hz until the next render quantum.
   Record the scheduled pitch on the same AudioParam and compare the oscillator start time against the live audio clock.
 

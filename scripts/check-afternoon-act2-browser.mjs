@@ -13,7 +13,7 @@ try {
     executablePath: await findBrowserExecutable('edge'),
     env: browserLaunchEnvironment(),
   })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 840 } })
+  const page = await browser.newPage({ viewport: { width: 960, height: 560 } })
   const errors = []
   const tracks = []
   page.on('response', response => {
@@ -26,6 +26,32 @@ try {
   await page.addInitScript(() => {
     const start = AudioBufferSourceNode.prototype.start
     window.laps = []
+    window.steps = []
+    window.sprays = []
+    window.peaks = []
+    const connect = GainNode.prototype.connect
+    const meters = new WeakMap()
+    GainNode.prototype.connect = function(node, ...args) {
+      const result = connect.call(this, node, ...args)
+      if (node instanceof AudioDestinationNode) {
+        const ctx = this.context
+        if (!meters.has(ctx)) {
+          const meter = ctx.createAnalyser()
+          meter.fftSize = 8192
+          meters.set(ctx, meter)
+          const data = new Float32Array(meter.fftSize)
+          function sample() {
+            if (ctx.state === 'closed') return
+            meter.getFloatTimeDomainData(data)
+            window.peaks.push(Math.max(...data), -Math.min(...data))
+            requestAnimationFrame(sample)
+          }
+          sample()
+        }
+        connect.call(this,meters.get(ctx))
+      }
+      return result
+    }
     window.chimes = []
     // AudioParam.value can still be 440 Hz until the next audio render quantum.
     const pitches = new WeakMap()
@@ -38,14 +64,18 @@ try {
     OscillatorNode.prototype.start = function (when) {
       tone.call(this,when)
       const hz = pitches.get(this.frequency)
-      if (hz >= 700 && hz < 1500) window.chimes.push({hz, delay:when-this.context.currentTime})
+      if (hz >= 700 && hz < 1500) window.chimes.push({hz, at:when})
     }
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
-      if (this.buffer?.duration < 100) return
-      const lap = { offset: args[1], clock: () => this.context.currentTime - args[0] }
-      this.onended = () => { lap.stop = lap.clock() }
-      window.laps.push(lap)
+      const [at,offset,duration] = args
+      if (this.loop && this.buffer.duration === 4) {
+        window.laps.push({clock:()=>this.context.currentTime})
+      } else if (this.buffer.duration < 1) {
+        window.sprays.push(at)
+      } else {
+        window.steps.push({at,offset,duration,loop:this.loop,lead:at-this.context.currentTime})
+      }
     }
   })
   const shot = name => page.screenshot({ path: output + '/act2_' + name + '.png' })
@@ -58,6 +88,7 @@ try {
     window.lines=[]
     new MutationObserver(()=>{
       if (caption.textContent) window.lines.push(caption.textContent)
+      if (caption.textContent.includes('今天就要结束')) window.lineAt=window.laps.at(-1).clock()
     }).observe(caption,{childList:true,subtree:true,characterData:true})
   })
   await at(1.34)
@@ -66,29 +97,52 @@ try {
   await at(3.17)
   await shot('shot2_reach')
   await page.getByText('慢一点也没关系，看星光圈').waitFor({timeout:5000})
-  await at(25.6)
+  await at(29.5)
   const guidance=await page.evaluate(()=>window.lines.filter(line=>line!=='跳！'))
   assert.deepEqual(guidance,['笨死了，抓紧呀！','慢一点也没关系，看星光圈'])
+  assert.deepEqual(await page.evaluate(()=>window.steps),[])
   console.log('10 missed beats',guidance)
-  for (const [i, note] of [66.685,69.155,71.59,74.065,76.35,78.425,81.885,84.21].entries()) {
-    await at(note - 39.45)
-    assert.equal(await page.getByText('跳！',{exact:true}).isVisible(),i>0)
+  const cuts = [40.836,43.739,45.805,47.747,50.232,52.257,54.835,57.094,59.729]
+  const ready = page.getByText('跳！',{exact:true})
+  // Repeated misses suppress text. Re-enter after ten 2.435 + .44 s retries.
+  await at(31.36)
+  let previousEnd
+  for (let i=0;i<8;i++) {
+    if (i===4) {
+      await ready.waitFor({timeout:5000})
+      await ready.waitFor({state:'hidden',timeout:1500})
+      assert.equal(await page.evaluate(()=>window.steps.length),4)
+    }
+    // Locator waitFor backs off to 500 ms, longer than the legato window.
+    if (i) await page.waitForFunction(()=>document.querySelector('p[aria-live]')?.textContent==='跳！',null,{timeout:5000})
     if (i%2) await page.mouse.click(600,400)
     else await page.keyboard.press('Space')
-    await page.getByText('跳！',{exact:true}).waitFor({state:'hidden',timeout:500})
-    if (i === 3) {
-      await at(note - 39.45 + 1)
-      await shot('middle')
+    await page.waitForFunction(n=>window.steps.length===n,i+1,{timeout:750})
+    const step = await page.evaluate(()=>window.steps.at(-1))
+    assert.equal(step.offset,cuts[i])
+    assert.equal(step.duration,cuts[i+1]-cuts[i])
+    assert.equal(step.loop,false)
+    if (i===0 || i===4) assert.ok(Math.abs(step.lead-.52)<.03, String(step.lead))
+    else assert.ok(Math.abs(step.at-previousEnd)<.001, String(step.at-previousEnd))
+    previousEnd=step.at+step.duration
+    assert.equal(await page.evaluate(()=>window.sprays.at(-1)),step.at)
+    if (i===3 || i===6) {
+      await at(step.at+.12)
+      await shot(i===3?'middle':'bank')
     }
   }
-  await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:3500})
+  await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:5500})
   const chimes = await page.evaluate(()=>window.chimes)
-  assert.deepEqual(chimes.map(c=>c.hz),[988,1328,1184,788,1178,1050,1052,1180])
-  assert.ok(chimes.every(c=>Math.abs(c.delay)<.05))
-  console.log('Chime schedule',chimes)
-  const gap = await page.evaluate(() => window.laps[0].clock() - window.laps[0].stop)
-  assert.ok(gap >= 1.6 && gap < 2, String(gap))
-  await at(47.2)
+  assert.deepEqual(chimes.map(c=>c.hz),[1052,1050,788,878,1326,988,1180,1180])
+  assert.deepEqual(chimes.map(c=>c.at),await page.evaluate(()=>window.steps.map(s=>s.at)))
+  const gap = await page.evaluate(() => {
+    const last = window.steps.at(-1)
+    return window.lineAt-last.at-last.duration
+  })
+  assert.ok(gap>=1.14 && gap<1.5,String(gap))
+  const peak = await page.evaluate(()=>Math.max(...window.peaks))
+  assert.ok(peak>.1 && peak<1,String(peak))
+  console.log('8 landing offsets, one mid-route miss, sample peak',peak)
   await shot('shot3_pause')
   const replay=page.getByRole('button', {name:'再走一次'})
   await replay.waitFor()
@@ -100,7 +154,9 @@ try {
   }
   await replay.click()
   await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000})
-  assert.deepEqual(await page.evaluate(() => window.laps.map(l => l.offset)),[39.45,39.45])
+  await ready.waitFor({timeout:4000})
+  await page.keyboard.press('Enter')
+  assert.equal(await page.evaluate(()=>window.steps[8]?.offset),cuts[0])
   assert.equal(tracks.length,1)
   console.log('Edge',browser.version(), 'silence',gap,'replayed')
   assert.deepEqual([...new Set(errors)],[])

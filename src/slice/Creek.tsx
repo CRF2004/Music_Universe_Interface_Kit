@@ -78,12 +78,13 @@ function hillside() {
   return g
 }
 
-function bank() {
+function bank(crossing:boolean) {
   let seed = 235
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
   const stones: T.Matrix4[] = [], colors: T.Color[] = [], blades: number[] = [], dust: number[] = []
   const heights:number[]=[], petals:number[]=[], rings:number[]=[]
   function tuft(x:number,y:number,z:number) {
+    if(!crossing && x>2.39 && x<3.35 && z>-2.15 && z<2.07)return
     const h=.12+random()*.23
     for(let j=0;j<7;j++){
       const lean=j===0?0:random()*.34-.17, length=j===0?h+.04:h*(.6+random()*.64)
@@ -157,11 +158,11 @@ function bank() {
   return {stones,colors,heights:new Float32Array(heights),petals:new Float32Array(petals),rings:new Float32Array(rings),blades:new Float32Array(blades),dust:new Float32Array(dust)}
 }
 
-export function Creek({clock, reduced, leaves, masonry, night}:{masonry:T.Texture;leaves:T.Texture[]; clock:{current:Flow}; reduced:boolean; night?:{value:number} }) {
+export function Creek({clock, reduced, leaves, masonry, wood, models, night}:{wood:T.Texture; models:string[]; masonry:T.Texture;leaves:T.Texture[]; clock:{current:Flow}; reduced:boolean; night?:{value:number} }) {
   const terrain=useMemo(hillside,[])
   const grass=useMemo(()=>paint('meadow','#9f9b4b'),[])
   const stone=useMemo(()=>paint('rock','white'),[])
-  const {stones,colors,blades,dust,petals,rings,heights} = useMemo(bank,[])
+  const {stones,colors,blades,dust,petals,rings,heights} = useMemo(()=>bank(!!night),[night])
   const rocks = useRef<T.InstancedMesh>(null!)
   const motes = useRef<T.Points>(null!)
   const dustLight = useRef<T.PointsMaterial>(null!)
@@ -225,7 +226,7 @@ export function Creek({clock, reduced, leaves, masonry, night}:{masonry:T.Textur
   return <>
     <mesh geometry={terrain} material={grass}/>
     {!night && <Sluice clock={clock} gate={uniforms.gate} waterTime={uniforms.waterTime} travel={uniforms.travel} stone={masonry} reduced={reduced}/>}
-    <Grove ground={ground} leaves={leaves} time={uniforms.t} crossing={!!night}/>
+    <Grove models={models} stone={masonry} wood={wood} ground={ground} leaves={leaves} time={uniforms.t} crossing={!!night}/>
     <mesh position={[0,0,-14]}>
       <planeGeometry args={[45,32]}/>
       <shaderMaterial args={[params]} vertexShader={`varying vec2 p;
@@ -241,6 +242,15 @@ export function Creek({clock, reduced, leaves, masonry, night}:{masonry:T.Textur
           float seed=fract(sin(dot(floor(cell),vec2(12.91,78.23)))*43758.);
           float star=length(fract(cell)-vec2(.2+.6*seed,fract(seed*135.)));
           c+=vec3(1.,.91,.76)*smoothstep(.81,1.,seed)*exp(-star*24.)*4.;
+          // Three valleys seen through the gaps between the trees.
+          for(int i=0;i<3;i++){
+            float k=float(i), x=p.x*(.7+.12*k);
+            float ridge=1.75-.61*k+.42*sin(x+3.*k)+.25*cos(2.4*x-k)
+                       +.05*sin(9.*x+k)-.038*p.x*p.x;
+            vec3 dusk=mix(vec3(.78,.32,.17),vec3(.24,.14,.104),k*.42);
+            vec3 blue=mix(vec3(.19,.135,.24),vec3(.04,.065,.115),k*.41);
+            c=mix(c,mix(dusk,blue,night),1.-smoothstep(ridge-.015,ridge+.015,p.y));
+          }
           gl_FragColor=vec4(c,1.);
         }`}/>
     </mesh>
