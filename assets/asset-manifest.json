@@ -242,6 +242,51 @@
       }
     },
     {
+      "id": "slice-hearth",
+      "type": "model",
+      "source": "models/slice-hearth.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original hearth mesh generated in Blender 5.2.5 with scripts/slice-grove.py.",
+        "sourceUrl": "repo:scripts/slice-grove.py",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": { "compress": "meshopt", "simplify": false, "preserveMaterials": true }
+    },
+    {
+      "id": "slice-orchard",
+      "type": "model",
+      "source": "models/slice-orchard.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original orchard mesh generated in Blender 5.2.5 with scripts/slice-grove.py.",
+        "sourceUrl": "repo:scripts/slice-grove.py",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": { "compress": "meshopt", "simplify": false, "preserveMaterials": true }
+    },
+    {
+      "id": "slice-split-rail",
+      "type": "model",
+      "source": "models/slice-split-rail.glb",
+      "license": {
+        "spdx": "MIT",
+        "author": "Music Universe",
+        "provenance": "Original split-rail mesh generated in Blender 5.2.5 with scripts/slice-grove.py.",
+        "sourceUrl": "repo:scripts/slice-grove.py",
+        "accessedAt": "2026-12-19",
+        "licenseVersion": "MIT",
+        "licenseFile": "assets/licenses/MIT.snapshot.md"
+      },
+      "build": { "compress": "meshopt", "simplify": false, "preserveMaterials": true }
+    },
+    {
       "id": "slice-gate",
       "type": "model",
       "source": "models/slice-gate.glb",
