@@ -117,9 +117,23 @@ test('the arc absorbs all successful early and late taps without cutting or dupl
 
 test('Xiaoman prepares before the window and the closing line follows the last note by 650 ms', () => {
   const c = newCrossing()
+  advance(c,c.target-.78)
+  assert.ok(beat(c).prepare > .3 && !beat(c).ready)
   advance(c,c.target-.45)
   assert.ok(beat(c).prepare > .99 && !beat(c).ready)
+  advance(c,c.target-.3)
+  assert.ok(beat(c).prepare > .99 && beat(c).ready)
   advance(c,c.target)
   assert.equal(beat(c).prepare,0)
   assert.ok(Math.abs(silence - phrases[7].duration - .65)<1e-9)
+})
+
+test('an early jump smoothly releases the held crouch', () => {
+  const c = newCrossing()
+  assert.equal(advance(c,c.target-.4,true),'hit')
+  assert.equal(beat(c).prepare,1)
+  advance(c,c.hit+.07)
+  assert.ok(Math.abs(beat(c).prepare-.5)<1e-9)
+  advance(c,c.hit+.15)
+  assert.equal(beat(c).prepare,0)
 })

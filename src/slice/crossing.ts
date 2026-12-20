@@ -19,11 +19,16 @@ const windowSize = .44
 const help = ['慢一点也没关系。', '听水声，跟我一起跳。']
 const countIn = 2.435
 
+// Sink for half a second, hold through the window opening, then spring up.
+function crouch(remaining: number) {
+  return ease((.98 - remaining) / .5) * ease(remaining / .29)
+}
+
 export function newCrossing() {
   return {
     time: 0, step: 0, interval: countIn, target: countIn,
     hit: -Infinity, flight: landing, miss: -Infinity, finish: Infinity, perfect: false, hz: 0,
-    hints: 0, hintAt: -Infinity, consecutiveMisses: 0,
+    hints: 0, hintAt: -Infinity, consecutiveMisses: 0, takeoff: 0,
   }
 }
 export type Crossing = ReturnType<typeof newCrossing>
@@ -38,6 +43,7 @@ export function advance(c: Crossing, time: number, tap = false) {
     // Every connected landing is anchored to the preceding phrase's end.
     // After a miss, restart the clock from the player's actual tap.
     const connected = c.step > 0 && !c.consecutiveMisses
+    c.takeoff = crouch(-delta)
     c.flight = connected ? landing - delta : landing
     c.hit = time
     c.consecutiveMisses = 0
@@ -68,8 +74,8 @@ export function beat(c: Crossing) {
   const remaining = c.target - c.time
   const catching = stumble < 1.04
   const ready = remaining <= windowSize && !catching && !Number.isFinite(c.finish)
-  const prepare = catching || Number.isFinite(c.finish) ? 0
-    : ease((preparation - remaining) / .33) * ease(remaining / .45)
+  const prepare = catching ? 0 : since < .14 ? c.takeoff * (1 - ease(since / .14))
+    : Number.isFinite(c.finish) ? 0 : crouch(remaining)
   const breath = c.interval * .56
   const ring = Number.isFinite(c.finish) ? 0 : ease((breath + .25 - remaining) / .3)
     * ease((stumble - 1.04) / .28) * ease((since - .56) / .32)

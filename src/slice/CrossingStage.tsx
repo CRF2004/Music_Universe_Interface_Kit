@@ -22,6 +22,7 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const night = useMemo(() => ({value:.45}), [])
   const skirt = useMemo(() => ({value:0}), [])
+  const bend = useMemo(() => ({value:0}), [])
   const bloom = useMemo(() => new UnrealBloomPass(new T.Vector2(512,300),.39,.64,.87),[])
   const output = useMemo(() => new OutputPass(),[])
   useLayoutEffect(() => {
@@ -47,9 +48,8 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     const y = lerp(from.y,to.y,hop)
     girl.current.position.set(x,y+(from === to ? 0 : .31*arc)-.003,z)
     girl.current.scale.x = !b.catching && to.x < from.x ? -1 : 1
-    const crouch = reduced ? 0 : b.prepare
-    girl.current.scale.y = 1 - .055*crouch
-    girl.current.rotation.z = -.043*crouch*girl.current.scale.x
+    bend.value = reduced ? 0 : b.prepare
+    girl.current.rotation.z = -.07*bend.value*girl.current.scale.x
     skirt.value = reduced ? 0 : .006*Math.sin(c.time*4)+arc*.027
     const pose = b.pause >= 0 ? 2 : b.catching ? 1 : 0
     girl.current.children.forEach((child,i) => { child.visible = pose === i })
@@ -91,8 +91,11 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
           <meshBasicMaterial map={map} transparent depthWrite={false} alphaTest={.025}
             onBeforeCompile={shader=>{
               shader.uniforms.flutter=skirt
-              shader.vertexShader = 'uniform float flutter;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+              shader.uniforms.bend=bend
+              shader.vertexShader = 'uniform float flutter, bend;\n'+shader.vertexShader.replace('#include <begin_vertex>',
                 `#include <begin_vertex>
+                 // Lower the hips over planted feet, keeping the face and torso in proportion.
+                 transformed.y -= .15 * bend * smoothstep(.02,.5,uv.y);
                  transformed.x += flutter * (1. - smoothstep(.03,.19,abs(uv.y-.39)));`)
             }}/>
         </mesh>

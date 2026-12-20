@@ -39,16 +39,24 @@ const starlight = `
     float a = atan(p.y,p.x);
     float ring = abs(r-radius+.009*sin(a*5.+t*4.));
     float ripple = abs(r-radius*.61+.012*sin(3.*a-t*2.));
-    float gold = exp(-ring*85.)*3.6+exp(-ring*17.)*.75+exp(-ripple*90.)*.8;
+    #ifdef GUIDE
+      const int stars = 5;
+      const vec3 tint = vec3(1.,.72,.36);
+      float gold = exp(-ring*106.)*2.8+exp(-ring*24.)*.43;
+    #else
+      const int stars = 11;
+      const vec3 tint = vec3(1.,.57,.12);
+      float gold = exp(-ring*85.)*3.6+exp(-ring*17.)*.75+exp(-ripple*90.)*.8;
+    #endif
     // Stationary inner target. The moving ring meets it at the attack.
     gold += exp(-abs(r-.1)*105.)*1.8;
     gold += .38*exp(-r*3.) + 2.*exp(-r*23.);
-    for(int i=0;i<11;i++){
+    for(int i=0;i<stars;i++){
       float s=float(i)*2.4+t*.34;
       vec2 q=p-vec2(cos(s),sin(s))*radius*(.72+.35*sin(s*4.));
       gold += 1.7*exp(-length(q)*49.) + 2.4*exp(-min(abs(q.x),abs(q.y))*166.-length(q)*21.);
     }
-    gl_FragColor=vec4(vec3(1.,.57,.12)*gold,light);
+    gl_FragColor=vec4(tint*gold,light);
   }`
 
 const vertex = `
@@ -70,7 +78,7 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
     ring.current.position.set(target.x, target.y + .006, target.z)
     ring.current.visible = b.ring > 0
     params.uniforms.radius.value = .1 + b.radius * .69
-    params.uniforms.light.value = b.ring * (reduced ? .9 : .58 + .46*b.pulse + .42*(1-b.radius))
+    params.uniforms.light.value = b.ring * (reduced ? .55 : .35 + .18*b.pulse + .21*(1-b.radius))
     params.uniforms.t.value = reduced ? 0 : c.time
     const miss = b.stumble < b.since
     const age = miss ? b.stumble : b.landed
@@ -113,7 +121,7 @@ export function SteppingStones({ clock, reduced }: {clock:{current:Crossing}; re
     <group ref={ring}>
       <mesh rotation-x={-Math.PI/2}>
         <planeGeometry args={[1.29,1.02]}/>
-        <shaderMaterial args={[params]} vertexShader={vertex} fragmentShader={starlight} transparent depthWrite={false} blending={T.AdditiveBlending}/>
+        <shaderMaterial args={[params]} defines={{GUIDE:1}} vertexShader={vertex} fragmentShader={starlight} transparent depthWrite={false} blending={T.AdditiveBlending}/>
       </mesh>
     </group>
     <group ref={drops}>{Array.from({length:32},(_,i)=><mesh key={i}>

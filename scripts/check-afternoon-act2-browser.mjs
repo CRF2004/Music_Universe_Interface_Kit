@@ -70,7 +70,7 @@ try {
       start.apply(this, args)
       const [at,offset,duration] = args
       if (this.loop && this.buffer.duration === 4) {
-        window.laps.push({clock:()=>this.context.currentTime})
+        window.laps.push({start:this.context.currentTime,clock:()=>this.context.currentTime})
       } else if (this.buffer.duration < 1) {
         window.sprays.push(at)
       } else {
@@ -93,6 +93,8 @@ try {
   })
   await at(1.34)
   await shot('shot1_hop')
+  await at(await page.evaluate(()=>window.laps.at(-1).start + 1.97))
+  await shot('prep')
   await page.getByText('慢一点也没关系。').waitFor({timeout:5000})
   await at(3.17)
   await shot('shot2_reach')
