@@ -5,19 +5,32 @@ import { Stage } from './Stage'
 import { loadPhrase, sound } from './sound'
 import { creekAt, gateMin, gateMax, newFlow } from './flow'
 import { cue } from './score'
+import AfternoonAct3 from './AfternoonAct3'
+import { act3Registration } from './act3Registration'
 
 export default function AfternoonSlice() {
+  const [run, setRun] = useState(0)
+  return <SliceRun key={run} replayAll={() => setRun(value => value + 1)}/>
+}
+
+function SliceRun({replayAll}: {replayAll: () => void}) {
   const canvas = useRef<HTMLDivElement>(null)
   const fade = useRef<HTMLDivElement>(null)
   const clock = useRef(newFlow())
   const [stageReady,setLoaded] = useState(false)
   const ready = useCallback(()=>setLoaded(true),[])
   const [crossing,setCrossing] = useState(false)
+  const [finalAct,setFinalAct] = useState(false)
+  const [startAct3,setStartAct3] = useState<() => void>()
   const [startCrossing,setStartCrossing] = useState<() => void>()
-  const loaded = stageReady && !!startCrossing
+  const loaded = stageReady && !!startCrossing && (!act3Registration || !!startAct3)
   const [failed,setFailed] = useState(false)
   const handoff = useMemo(()=>({
     ready:(start:()=>void)=>setStartCrossing(()=>start),
+    failed:()=>setFailed(true),
+  }),[])
+  const act3Handoff = useMemo(()=>({
+    ready:(start:()=>void)=>setStartAct3(()=>start),
     failed:()=>setFailed(true),
   }),[])
   const play = useRef<() => void>(() => { })
@@ -103,9 +116,12 @@ export default function AfternoonSlice() {
   }, [crossing])
   return <>
     {failed && !crossing && <button className="fixed inset-0 z-10 bg-stone-950 text-white" onClick={()=>location.reload()}>溪石画面加载失败 · 重新打开</button>}
-    <div className={crossing?'':'invisible'} inert={!crossing}>
-      <AfternoonAct2 handoff={handoff}/>
-    </div>
+    {act3Registration && <div className={finalAct?'':'invisible'} inert={!finalAct}>
+      <AfternoonAct3 handoff={act3Handoff} onReplayAll={replayAll}/>
+    </div>}
+    {!finalAct && <div className={crossing?'':'invisible'} inert={!crossing}>
+      <AfternoonAct2 handoff={handoff} onContinue={act3Registration ? () => { setFinalAct(true); startAct3?.() } : undefined}/>
+    </div>}
     {!crossing && <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#151619] text-[#fff6dc]" style={{ fontFamily: 'Georgia, SimSun, serif' }}>
     <div ref={canvas} tabIndex={0} aria-label={`${AFTERNOON_TITLE}。按住空格开闸，听到木栓扣好再松手。`} className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/50" style={{ width: 'min(100vw,171.4286vh)', aspectRatio: '12/7' }}>
       <Stage clock={clock} fade={fade} ready={ready} active={mode==='playing'||mode==='tail'}/>

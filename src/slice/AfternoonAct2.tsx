@@ -6,7 +6,7 @@ import { CrossingStage } from './CrossingStage'
 
 type Handoff = { ready: (start: () => void) => void; failed: () => void }
 
-export default function AfternoonAct2({handoff}: {handoff?: Handoff}) {
+export default function AfternoonAct2({handoff, onContinue}: {handoff?: Handoff; onContinue?: () => void}) {
   const clock = useRef(newCrossing())
   const screen = useRef<HTMLDivElement>(null)
   const tap = useRef(() => {})
@@ -87,9 +87,9 @@ export default function AfternoonAct2({handoff}: {handoff?: Handoff}) {
         {caption === quietHint ? <span className="rounded-full bg-[#111329]/60 px-4 py-1 text-sm">{caption}</span>
           : caption && <span key={caption} className="rounded-full bg-[#111329]/65 px-5 py-2 motion-safe:animate-[appear_.09s_ease-out]">{caption}</span>}
       </p>
-      : mode === 'end' ? <button autoFocus onClick={() => play.current()}
+      : mode === 'end' ? <button autoFocus onClick={onContinue ?? (() => play.current())}
           className="absolute bottom-[6%] right-[5%] cursor-pointer rounded-full border bg-black/60 px-3 py-2 text-sm tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4 sm:px-7 sm:py-3 sm:text-lg">
-          再走一次
+          {onContinue ? '走进木廊（第三幕）→' : '再走一次'}
         </button>
       : !(handoff && mode === 'waiting') && <section className="absolute inset-0 flex flex-col items-center justify-end gap-4 bg-gradient-to-t from-black/90 via-transparent pb-[6vh]">
         <button key={mode} autoFocus disabled={mode === 'waiting' || mode === 'loading'} onClick={() => play.current()}

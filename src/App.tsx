@@ -4,9 +4,10 @@ import { detectWorldStartupSupport } from './runtime/worldStartup';
 import WorldRuntimeErrorBoundary from './ui/WorldRuntimeErrorBoundary';
 import WorldStartupFallback from './ui/WorldStartupFallback';
 import { afternoonRelease, AFTERNOON_TITLE } from './project/afternoonEntry';
+import { parseSliceEntry } from './slice/sliceEntry';
 
-const play = new URLSearchParams(window.location.search).get('play');
-const afternoonPage = afternoonRelease || play === 'afternoon-slice' || play === 'afternoon-act2';
+const play = parseSliceEntry(window.location.search);
+const afternoonPage = afternoonRelease || !!play;
 if (afternoonPage) {
   document.title = AFTERNOON_TITLE;
   document.documentElement.lang = 'zh-CN';
@@ -15,6 +16,7 @@ if (afternoonPage) {
 const ExperienceRoot = lazy(() => import('./ExperienceRoot'));
 const AfternoonSlice = lazy(() => import('./slice/AfternoonSlice'));
 const AfternoonAct2 = lazy(() => import('./slice/AfternoonAct2'));
+const AfternoonAct3 = lazy(() => import('./slice/AfternoonAct3'));
 
 function E2ERuntimeFailure(): ReactNode {
   throw new Error('Intentional E2E runtime failure.');
@@ -77,7 +79,7 @@ export default function App() {
         <E2ERuntimeFailure />
       ) : (
         <Suspense fallback={<AppLoadingScreen />}>
-          {play === 'afternoon-act2' ? <AfternoonAct2 /> : play === 'afternoon-slice' ? <AfternoonSlice /> : <ExperienceRoot />}
+          {play === 'act2' ? <AfternoonAct2 /> : play === 'slice' ? <AfternoonSlice /> : play === 'act3' ? <AfternoonAct3 /> : <ExperienceRoot />}
         </Suspense>
       )}
     </WorldRuntimeErrorBoundary>
