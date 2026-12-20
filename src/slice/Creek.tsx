@@ -249,7 +249,12 @@ export function Creek({clock, reduced, leaves, masonry, wood, models, night}:{wo
                        +.05*sin(9.*x+k)-.038*p.x*p.x;
             vec3 dusk=mix(vec3(.78,.32,.17),vec3(.24,.14,.104),k*.42);
             vec3 blue=mix(vec3(.19,.135,.24),vec3(.04,.065,.115),k*.41);
-            c=mix(c,mix(dusk,blue,night),1.-smoothstep(ridge-.015,ridge+.015,p.y));
+            float depth=ridge-p.y;
+            float haze=.29*exp(-1.9*max(depth,0.));
+            vec3 slope=mix(dusk,blue,night);
+            slope=mix(slope,mix(vec3(1.,.64,.32),vec3(.38,.32,.50),night),haze);
+            float blur=.17-.032*k;
+            c=mix(c,slope,smoothstep(-blur,blur,depth));
           }
           gl_FragColor=vec4(c,1.);
         }`}/>

@@ -120,7 +120,7 @@ export function Grove(props:Scenery){
       const x=houseX+(i%2?1:-1)*(.61+.13*Math.cos(i))*sx, z=houseZ+(.68+i*.055)*sz
       const r=.17+.074*Math.cos(i*7)
       return <mesh key={i} position={[x,ground(x,z)+r*.33,z]} scale={[r*sx,r,r*sz]}>
-        <dodecahedronGeometry args={[1,1]}/><meshStandardMaterial flatShading fog={false} color={['#556626','#82822a','#415127'][i%3]}/>
+        <icosahedronGeometry args={[1,3]}/><meshStandardMaterial roughness={1} fog={false} color={['#556626','#82822a','#415127'][i%3]}/>
       </mesh>
     })}
     {trees.map(({x,z,scale},i)=>{

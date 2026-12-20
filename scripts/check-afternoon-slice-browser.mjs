@@ -7,11 +7,10 @@ import { browserLaunchEnvironment, findBrowserExecutable } from './browser-regre
 
 // Run npm run build first. Test the shipped slice using its real audio clock.
 const output = 'output/playwright';
-async function checkGauges(png, descending = false) {
+async function checkGauges(png) {
   const rgb = await sharp(png).removeAlpha().raw().toBuffer();
-  // Four disjoint regions at 1280 × 800, accounting for the brief descent.
-  const regions = descending ? [[270,460],[270,510],[390,420],[390,466]]
-    : [[175,476],[175,534],[336,442],[336,495]];
+  // Measure the same camera pose before and after raising the gate.
+  const regions = [[175,476],[175,534],[336,442],[336,495]];
   for (const [x,y] of regions) {
     let red = 0;
     for (let row=y; row<y+40; row++) {
@@ -114,7 +113,8 @@ try {
     assert.equal(opening.length, 40.35);
     assert.ok(!opening.loop && Math.abs(opening.duration - 203.802) < .1);
     if (lap === 1) {
-      await checkGauges(await screenshot('closed'), true);
+      await at(14); // Wait for the descent to finish before comparing fixed regions.
+      await checkGauges(await screenshot('closed'));
       await page.keyboard.down('Space');
       await page.waitForTimeout(600);
       await page.keyboard.up('Space');

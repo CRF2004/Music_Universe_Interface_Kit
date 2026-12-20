@@ -1,4 +1,4 @@
-import { advance, holdCaption, pedal, phrases, silence, type Crossing } from './crossing'
+import { advance, holdCaption, pedal, phrases, preparation, silence, type Crossing } from './crossing'
 
 function splash(ctx: AudioContext, at: number, hzOnBeat: number, perfect: boolean) {
   const hit = hzOnBeat > 0
@@ -77,18 +77,39 @@ function evening(ctx: AudioContext) {
     breeze.start()
     src.start(0, rate)
   }
-  return bed.gain
+  // A soft swell from the stream, peaking as the jump window opens.
+  const water = ctx.createBufferSource(), ripple = ctx.createBiquadFilter(), cue = ctx.createGain()
+  water.buffer = noise
+  water.loop = true
+  ripple.type = 'bandpass'
+  ripple.frequency.value = 1480
+  ripple.Q.value = 2.4
+  cue.gain.value = 0
+  water.connect(ripple).connect(cue).connect(bed)
+  water.start(0, 1.53)
+  return {bed: bed.gain, cue: cue.gain}
 }
 
 export function crossingSound(ctx: AudioContext, score: AudioBuffer, c: Crossing) {
   const room = resonance(ctx)
-  const bed = evening(ctx)
+  const {bed, cue} = evening(ctx)
   const start = ctx.currentTime
   bed.setValueAtTime(0, start)
   bed.linearRampToValueAtTime(1, start + .68)
+  function prepare(now: number) {
+    cue.cancelAndHoldAtTime(now)
+    cue.linearRampToValueAtTime(0, now + .06)
+    if (Number.isFinite(c.finish)) return
+    const target = start + c.target
+    cue.setValueAtTime(0, target - preparation)
+    cue.linearRampToValueAtTime(.17, target - .45)
+    cue.linearRampToValueAtTime(0, target - .06)
+  }
+  prepare(start)
   return (tap = false) => {
     const now = ctx.currentTime
     const result = advance(c, now - start, tap)
+    if (result) prepare(now)
     if (result === 'miss' && c.consecutiveMisses < 3) splash(ctx, now, 0, false)
     if (result !== 'hit') return
 

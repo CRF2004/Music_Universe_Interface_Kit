@@ -47,6 +47,9 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     const y = lerp(from.y,to.y,hop)
     girl.current.position.set(x,y+(from === to ? 0 : .31*arc)-.003,z)
     girl.current.scale.x = !b.catching && to.x < from.x ? -1 : 1
+    const crouch = reduced ? 0 : b.prepare
+    girl.current.scale.y = 1 - .055*crouch
+    girl.current.rotation.z = -.043*crouch*girl.current.scale.x
     skirt.value = reduced ? 0 : .006*Math.sin(c.time*4)+arc*.027
     const pose = b.pause >= 0 ? 2 : b.catching ? 1 : 0
     girl.current.children.forEach((child,i) => { child.visible = pose === i })
@@ -57,7 +60,7 @@ function Crossing({clock, ready, urls}: Props & {urls:string[]}) {
     const close = Math.max(pull,still)
     const shake = reduced || gentle ? 0 : b.catching ? .052*Math.sin(b.stumble*36)*Math.exp(-b.stumble*6)
       : b.landed >= 0 && b.landed < .22 ? .019*Math.sin(b.landed*65)*Math.exp(-b.landed*17) : 0
-    const jump = ease(b.jump), bob = reduced ? 0 : .21*4*b.jump*(1-b.jump)
+    const jump = ease(b.jump), bob = reduced ? 0 : .21*Math.min(1,c.flight/.52)*4*b.jump*(1-b.jump)
     const back = stones[Math.max(0,c.step-1)]
     const center = c.step === stones.length ? from.x : lerp((back.x+from.x)/2,(from.x+to.x)/2,jump)
     const aim = lerp(center,to.x,close)

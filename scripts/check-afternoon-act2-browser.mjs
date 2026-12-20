@@ -93,19 +93,19 @@ try {
   })
   await at(1.34)
   await shot('shot1_hop')
-  await page.getByText('笨死了，抓紧呀！').waitFor({timeout:5000})
+  await page.getByText('慢一点也没关系。').waitFor({timeout:5000})
   await at(3.17)
   await shot('shot2_reach')
-  await page.getByText('慢一点也没关系，看星光圈').waitFor({timeout:5000})
+  await page.getByText('听水声，跟我一起跳。').waitFor({timeout:5000})
   await at(29.5)
-  const guidance=await page.evaluate(()=>window.lines.filter(line=>line!=='跳！'))
-  assert.deepEqual(guidance,['笨死了，抓紧呀！','慢一点也没关系，看星光圈'])
+  const guidance=await page.evaluate(()=>window.lines.filter(line=>line!=='跳！' && line!=='听水声 · 空格或点按'))
+  assert.deepEqual(guidance,['慢一点也没关系。','听水声，跟我一起跳。'])
   assert.deepEqual(await page.evaluate(()=>window.steps),[])
   console.log('10 missed beats',guidance)
   const cuts = [40.836,43.739,45.805,47.747,50.232,52.257,54.835,57.094,59.729]
   const ready = page.getByText('跳！',{exact:true})
-  // Repeated misses suppress text. Re-enter after ten 2.435 + .44 s retries.
-  await at(31.36)
+  await page.getByText('听水声 · 空格或点按',{exact:true}).waitFor()
+  await ready.waitFor({timeout:5000})
   let previousEnd
   for (let i=0;i<8;i++) {
     if (i===4) {
@@ -122,7 +122,7 @@ try {
     assert.equal(step.offset,cuts[i])
     assert.equal(step.duration,cuts[i+1]-cuts[i])
     assert.equal(step.loop,false)
-    if (i===0 || i===4) assert.ok(Math.abs(step.lead-.52)<.03, String(step.lead))
+    if (i===0 || i===4) assert.ok(Math.abs(step.lead-.64)<.03, String(step.lead))
     else assert.ok(Math.abs(step.at-previousEnd)<.001, String(step.at-previousEnd))
     previousEnd=step.at+step.duration
     assert.equal(await page.evaluate(()=>window.sprays.at(-1)),step.at)
@@ -139,7 +139,7 @@ try {
     const last = window.steps.at(-1)
     return window.lineAt-last.at-last.duration
   })
-  assert.ok(gap>=1.14 && gap<1.5,String(gap))
+  assert.ok(gap>=.64 && gap<.8,String(gap))
   const peak = await page.evaluate(()=>Math.max(...window.peaks))
   assert.ok(peak>.1 && peak<1,String(peak))
   console.log('8 landing offsets, one mid-route miss, sample peak',peak)

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { beat, holdCaption, newCrossing, silence } from './crossing'
+import { beat, holdCaption, newCrossing, quietHint, silence } from './crossing'
 import { crossingSound } from './crossingSound'
 import { loadPhrase } from './sound'
 import { CrossingStage } from './CrossingStage'
@@ -83,8 +83,9 @@ export default function AfternoonAct2({handoff}: {handoff?: Handoff}) {
     </div>
     <small className="pointer-events-none absolute left-[4%] top-[4%] tracking-[.32em] drop-shadow-[0_1px_3px_black]">星落满溪 · 踩溪石过河</small>
     {mode === 'playing' ?
-      <p aria-live="polite" className="pointer-events-none absolute bottom-[3%] text-center text-lg tracking-widest">
-        {caption && <span key={caption} className="rounded-full bg-[#111329]/65 px-5 py-2 motion-safe:animate-[appear_.09s_ease-out]">{caption}</span>}
+      <p aria-live={caption === quietHint ? 'off' : 'polite'} className="pointer-events-none absolute bottom-[3%] text-center text-lg tracking-widest">
+        {caption === quietHint ? <span className="rounded-full bg-[#111329]/60 px-4 py-1 text-sm">{caption}</span>
+          : caption && <span key={caption} className="rounded-full bg-[#111329]/65 px-5 py-2 motion-safe:animate-[appear_.09s_ease-out]">{caption}</span>}
       </p>
       : mode === 'end' ? <button autoFocus onClick={() => play.current()}
           className="absolute bottom-[6%] right-[5%] cursor-pointer rounded-full border bg-black/60 px-3 py-2 text-sm tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4 sm:px-7 sm:py-3 sm:text-lg">
