@@ -4,27 +4,31 @@ import { useGLTF, useTexture } from '@react-three/drei'
 import * as T from 'three'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import type { Act3SceneProps } from './act3Registration'
-import { Desk } from './Props'
+import { Brook } from './Brook'
+import { FoldedNote } from './FoldedNote'
+import { Contact, Desk, Landing } from './Props'
 import { Boundary } from './Stage'
-import { loadPhrase } from './sound'
-import { finalePose, finaleSound, dissolve } from './finale'
+import { finalePose, finaleSound, dissolve, goodbye } from './finale'
 import { finaleModels, inkMark } from './finaleModels'
 import { valley } from './valley'
-import { ease } from './flow'
+import { ease, xiaoman } from './flow'
 
 async function sources() {
-  const [manifest,score]=await Promise.all([loadRuntimeAssetManifest(),loadPhrase()])
-  const urls=['tiptoe','wave','map','planks','porch','windchime'].map((name,i)=>
-    resolveRuntimeAssetUrl(findRuntimeAsset(manifest,'slice-'+name,i<4?'texture':'model').url,import.meta.env.BASE_URL))
-  return {urls,score}
+  const manifest=await loadRuntimeAssetManifest()
+  const urls=['tiptoe','wave','map','planks','masonry','porch','windchime','boat','lodge','alder'].map((name,i)=>
+    resolveRuntimeAssetUrl(findRuntimeAsset(manifest,'slice-'+name,i<5?'texture':'model').url,import.meta.env.BASE_URL))
+  return {urls}
 }
 
 type Assets = Awaited<ReturnType<typeof sources>>
 type Overlay = { veil:{current:HTMLDivElement|null}, caption:{current:HTMLParagraphElement|null} }
 
-function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneProps & Assets & Overlay) {
-  const [tiptoe,wave,map,wood]=useTexture(urls.slice(0,4))
-  const [house,chime]=useGLTF(urls.slice(4))
+function World({urls,ready,failed,dispatch,state,veil,caption}: Act3SceneProps & Assets & Overlay) {
+  const [tiptoe,wave,map,wood,stone]=useTexture(urls.slice(0,5))
+  const [house,chime,hull]=useGLTF(urls.slice(5,8))
+  const lift=useRef(0), clock=useRef(0)
+  const drift=useRef(0)
+  const tipHeight=xiaoman.standing/.965
   const [night,sunset,boat,bellMark]=useMemo(()=>[valley(false),valley(true),inkMark('boat'),inkMark('bell')],[])
   const model=useMemo(()=>finaleModels(house.scene,chime.scene,wood,night),[house,chime,wood,night])
   const audio=useRef<ReturnType<typeof finaleSound>|null>(null)
@@ -36,12 +40,12 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const motes=useMemo(()=>Float32Array.from({length:300},(_,i)=>Math.sin(i*17.43)*[2.7,1.3,1.05][i%3]),[])
   useLayoutEffect(()=>{
-    for(const texture of [tiptoe,wave,map,wood]){
+    for(const texture of [tiptoe,wave,map,wood,stone]){
       texture.colorSpace=T.SRGBColorSpace
       texture.anisotropy=8
       texture.needsUpdate=true
     }
-    wood.wrapS=wood.wrapT=T.RepeatWrapping
+    wood.wrapS=wood.wrapT=stone.wrapS=stone.wrapT=T.RepeatWrapping
     function visibility() {
       const ctx=audio.current?.ctx
       if(ctx && ctx.state!=='closed') void (document.hidden?ctx.suspend():ctx.resume()).catch(failed)
@@ -50,7 +54,8 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
     ready(()=>{
       try {
         const ctx=new AudioContext()
-        audio.current=finaleSound(ctx,score)
+        drift.current=0
+        audio.current=finaleSound(ctx)
         void ctx.resume().catch(failed)
       } catch { failed() }
     })
@@ -59,7 +64,7 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
       const ctx=audio.current?.ctx
       if(ctx && ctx.state!=='closed') void ctx.close()
     }
-  },[ready,failed,score,tiptoe,wave,map,wood])
+  },[ready,failed,tiptoe,wave,map,wood,stone])
   useEffect(()=>()=> {
     model.dispose()
     for(const tex of [night,sunset,boat,bellMark])tex.dispose()
@@ -72,10 +77,13 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
     if(state.rung)mix.ring()
   },[state])
 
-  useFrame(({camera,scene})=>{
+  useFrame(({camera,scene},delta)=>{
     const mix=audio.current
     const {time,sinceLatch,music,ended}=mix?.sample()??{time:0,sinceLatch:-Infinity,music:-Infinity,ended:false}
-    const p=finalePose(time,sinceLatch,music,reduced)
+    if(state.phase==='finale-card')drift.current+=Math.min(delta,.1)
+    const p=finalePose(time+drift.current,sinceLatch,music,reduced)
+    lift.current=p.raise
+    clock.current=time
     if(state.phase==='porch-enter' && time>.8)dispatch({type:'porch-arrived'})
     if(state.phase==='ring-chime' && music>=dissolve)dispatch({type:'farewell-complete'})
     if(state.phase==='return-desk' && ended && mix && mix.ctx.state!=='closed'){
@@ -85,16 +93,18 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
     if(caption.current) {
       const line=state.phase==='hang-chime'?'点一下或按空格，帮小满挂上风铃':
         sinceLatch>=0 && music<0?'再轻拨一下风铃 · 点按或空格':
-        music>1.48 && music<5.68?'下个夏天，风铃响的时候再见。':''
+        music>goodbye && music<dissolve-1.28?'下次夏天来的时候，听见风铃响，我就知道你来啦':''
+      mix?.speak(line)
       if(caption.current.textContent!==line)caption.current.textContent=line
     }
     if(veil.current)veil.current.style.opacity=String(p.veil)
     scene.background=p.desk?sunset:night
     desk.current.visible=p.desk
     girl.current.visible=!p.desk
-    model.bell.rotation.z=p.shell
-    model.tongue.rotation.z=p.tongue
-    model.paper.rotation.set(.14*p.paper,.6*p.paper,p.paper)
+    const free=music>=0?1:0
+    model.bell.rotation.z=free*p.shell
+    model.tongue.rotation.z=free*p.tongue
+    model.paper.rotation.set(.14*p.paper,1.85*p.paper,free*p.paper-.36*(1-free))
     model.glass.uniforms.sky.value=scene.background
     stars.current.visible=!reduced
     stars.current.position.set(.28*Math.sin(.4*time),1+.16*Math.sin(.65*time),-.32)
@@ -114,12 +124,12 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
       return
     }
     model.bell.scale.setScalar(1)
-    model.bell.position.set(.061*(1-p.raise),2.05+.11*p.raise,.12)
+    model.bell.position.set(0,1.92,.12)
     first.current.opacity=1-p.wave
     second.current.opacity=p.wave
     const close=p.close, push=p.push
-    camera.position.set(-.38+close*.59-push*.2,1.29+close*.28+push*.27,4.43-close*2.55-push*1.31)
-    camera.lookAt(-.28+close*.59-push*.31,1.09+close*.49+push*.27,0)
+    camera.position.set(-.42+close*.57-push*.14,1.05+close*.22+push*.14,4.68-close*2.06-push*.47)
+    camera.lookAt(-.29+close*.47-push*.08,.79+close*.26+push*.11,0)
   })
 
   return <>
@@ -129,18 +139,22 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
       <primitive object={model.porch}/>
       <pointLight position={[-1.05,1.91,.41]} intensity={3.6} color="#ffb857" distance={4}/>
       <pointLight position={[1.55,1.23,-.8]} intensity={3.4} color="#ffaf5d" distance={4}/>
-      <mesh position={[.53,.93,0]}>
-        <planeGeometry args={[.739,1.86]}/>
+      <group position={[-2.04,-.29,0]}>
+        <Brook models={urls.slice(8)} wood={wood} stone={stone} reduced={reduced}
+          stream={{night:true,sample:()=>({time:clock.current,x:1.13,z:.62,wake:0})}}/>
+        <group position={[1.09,0,.34]}><Landing/></group>
+      </group>
+      {/* Grip at (10%, 97%) of the cropped pose. The rope ends at y=1.36. */}
+      <mesh position={[.222,tipHeight/2,.12]} renderOrder={4}>
+        <planeGeometry args={[tipHeight*.397,tipHeight]}/>
         <meshBasicMaterial ref={first} map={tiptoe} transparent depthWrite={false}/>
       </mesh>
-      <mesh position={[.58,.9,0]}>
-        <planeGeometry args={[.753,1.8]}/>
+      <mesh position={[.271,xiaoman.standing/2,.12]} renderOrder={4}>
+        <planeGeometry args={[.565,xiaoman.standing]}/>
         <meshBasicMaterial ref={second} map={wave} transparent depthWrite={false}/>
       </mesh>
-      <mesh position={[.57,.005,.02]} rotation-x={-Math.PI/2} scale={[.32,.11,1]}>
-        <circleGeometry/><meshBasicMaterial color="#341611" transparent opacity={.47}/>
-      </mesh>
-      <points ref={burst} position={[0,2.16,.15]}>
+      <group position={[.26,0,.12]}><Contact/></group>
+      <points ref={burst} position={[0,1.36,.15]}>
         <bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry>
         <pointsMaterial ref={spark} size={.012} color="#fffcb6" transparent depthWrite={false}/>
       </points>
@@ -160,6 +174,7 @@ function World({urls,score,ready,failed,dispatch,state,veil,caption}: Act3SceneP
       </mesh>
     </group>
     <primitive object={model.bell}/>
+    <FoldedNote boat={hull.scene} pivot={model.paper} progress={lift}/>
     <points ref={stars}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry>
       <pointsMaterial size={.009} color="#fff4ad" transparent opacity={.76} depthWrite={false}/>
@@ -179,7 +194,7 @@ export function FinaleStage(props:Act3SceneProps) {
   if(!assets)return null
   return <Boundary onFailure={failed}>
     <Canvas flat dpr={[1,1.5]} camera={{fov:32,near:.025,far:35}}
-      frameloop={props.active && props.state.phase!=='finale-card'?'always':'demand'}>
+      frameloop={props.active?'always':'demand'}>
       <Suspense fallback={null}><World {...props} {...assets} veil={veil} caption={caption}/></Suspense>
     </Canvas>
     <div ref={veil} className="pointer-events-none absolute inset-0 bg-[#fff0c9] opacity-0"/>

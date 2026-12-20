@@ -1,13 +1,21 @@
+import { motif, pitch } from './musicBox'
 import { clamp, ease } from './flow'
 
 // Production Ogg seconds. The 20 ms lead includes the soft hammer onset.
 const cuts = [40.836, 43.739, 45.805, 47.747, 50.232, 52.257, 54.835, 57.094, 59.729]
-export const phrases = [1052, 1050, 788, 878, 1326, 988, 1180, 1180].map((hz, i) => ({
+export const phrases = motif.map(pitch).map((hz, i) => ({
   hz, offset: cuts[i], duration: cuts[i + 1] - cuts[i],
 }))
-export const stones = [-.94, .22, -.68, -1.49, -.7, .28, -.42, .61].map((x, i) => ({
+export const stones = [-1.32, -.54, -1.31, -1.74, -.92, -.46, -1.15, -.49].map((x, i) => ({
   x, y: .145 + .023 * Math.sin(i * 4), z: 5.2 - 1.35 * i,
 }))
+export function chase(c:Crossing) {
+  const progress=c.step===0?0:c.step-1+ease((c.time-c.hit)/c.flight)
+  const bend=ease((progress-6)/2)
+  return {time:c.time,x:.65+.17*Math.sin(progress*1.5)+.815*bend,
+    z:5.14-1.35*progress,wake:1-ease(progress-7)}
+}
+
 // Even the last accepted tap leaves 200 ms for a short hop.
 export const landing = .64
 export const preparation = .78
@@ -76,14 +84,9 @@ export function beat(c: Crossing) {
   const ready = remaining <= windowSize && !catching && !Number.isFinite(c.finish)
   const prepare = catching ? 0 : since < .14 ? c.takeoff * (1 - ease(since / .14))
     : Number.isFinite(c.finish) ? 0 : crouch(remaining)
-  const breath = c.interval * .56
-  const ring = Number.isFinite(c.finish) ? 0 : ease((breath + .25 - remaining) / .3)
-    * ease((stumble - 1.04) / .28) * ease((since - .56) / .32)
   return {
-    since, landed: since - c.flight, stumble, pause, catching, ready, ring, prepare,
-    pulse: .5 + .5 * Math.cos(remaining * Math.PI * 8 / c.interval),
+    since, landed: since - c.flight, stumble, pause, catching, ready, prepare,
     lead: Math.min(c.step + 1, stones.length - 1),
-    radius: clamp(remaining / breath),
     // She starts on the player's first target, then always leads by one.
     leap: clamp(c.step === 0 ? (c.time - .28) / .57 : since / (c.interval * .22)),
     jump: clamp(since / c.flight),
@@ -91,6 +94,6 @@ export function beat(c: Crossing) {
       : catching && c.hintAt === c.miss ? help[c.hints-1]
       : ready && remaining < .14 ? '跳！'
       : c.consecutiveMisses >= 2 ? quietHint
-      : c.step === 0 && !c.hints ? '星光收拢时，按空格或点一下' : '',
+      : c.step === 0 && !c.hints ? '听两拍水滴，跟小满跳 · 空格或点按' : '',
   }
 }

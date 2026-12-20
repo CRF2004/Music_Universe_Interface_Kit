@@ -9,12 +9,34 @@ export function Timber({ at, size, color = '#77432a' }: { at: XYZ; size: XYZ; co
   </mesh>
 }
 
+export function Contact({width=.49}:{width?:number}){
+  return <mesh rotation-x={-Math.PI/2} position-y={.004} renderOrder={2}>
+    <planeGeometry args={[width,.27]}/>
+    <shaderMaterial transparent depthWrite={false}
+      vertexShader={`varying vec2 q; void main(){
+        q=2.*uv-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`}
+      fragmentShader={`varying vec2 q; void main(){
+        float d=dot(q,q);
+        gl_FragColor=vec4(.031,.012,.019,.66*exp(-3.*d)+.22*exp(-14.*d));
+      }`}/>
+  </mesh>
+}
+
+export function Landing(){
+  return <group>
+    <mesh position={[.56,-.17,0]}><boxGeometry args={[1,.44,1.6]}/><meshStandardMaterial color="#9d8c79"/></mesh>
+    <mesh position={[.81,-.08,0]}><boxGeometry args={[.78,.51,1.56]}/><meshStandardMaterial color="#b7a087"/></mesh>
+    <Timber at={[1.96,.21,0]} size={[1.56,.1,1.65]}/>
+  </group>
+}
+
 export function Boat({ model, ink=false }: {model:T.Group; ink?: boolean}) {
   const boat = usePaintedModel({model,ink})
   const star=useMemo(()=>{
     const shape=new T.Shape()
     for(let i=0;i<10;i++){
-      const a=i*Math.PI/5+.98,r=i%2?.028:i===2?.08:.065
+      const a=i*Math.PI/5+.98,r=i%2?.037:i===2?.093:.076
       const x=r*Math.cos(a),y=r*Math.sin(a)
       if(i===0)shape.moveTo(x,y)
       else shape.lineTo(x,y)
@@ -23,7 +45,7 @@ export function Boat({ model, ink=false }: {model:T.Group; ink?: boolean}) {
   },[])
   return <>
     <primitive object={boat}/>
-    {!ink && [-1,1].map(side=><mesh key={side} position={[.045,.105,side*.182]} rotation-x={side*.48}>
+    {!ink && [-1,1].map(side=><mesh key={side} position={[.045,.105,side*.19]} rotation-x={side*.48}>
       <shapeGeometry args={[star]}/><meshBasicMaterial color="#ea9422" side={T.DoubleSide}/>
     </mesh>)}
   </>
@@ -43,7 +65,7 @@ export function Desk({ map, wood, sunset }: { map: T.Texture; wood:T.Texture; su
     }
     // The grid diagonals run along x+z. Remove whole triangles so the
     // missing corner reveals the desktop and casts no folded-paper shadow.
-    if(!sunset && g.index){
+    if(g.index){
       const kept:number[]=[]
       for(let i=0;i<g.index.count;i+=3){
         const a=g.index.getX(i), b=g.index.getX(i+1), c=g.index.getX(i+2)

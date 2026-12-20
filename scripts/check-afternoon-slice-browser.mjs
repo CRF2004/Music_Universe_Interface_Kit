@@ -65,10 +65,16 @@ try {
       return result;
     };
     window.seatTones = 0;
+    window.gatePitches = new WeakSet();
+    const setPitch=AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime=function(value,time){
+      if([138,327,920,368,184].includes(value))window.gatePitches.add(this);
+      return setPitch.call(this,value,time);
+    };
     const startTone = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
       startTone.apply(this, args);
-      window.seatTones++;
+      if (args[0] !== undefined && this.type==='sine' && window.gatePitches.has(this.frequency)) window.seatTones++;
     };
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
@@ -175,26 +181,26 @@ try {
     const crossing = await page.evaluate(() => performance.getEntriesByName('slice:arch-exit').at(-1).detail);
     assert.ok(Math.abs(crossing - 169.13) < .15, String(crossing));
     await screenshot(`crossing-${lap}`);
-    const question = page.getByText('……明天真要走啊？', { exact: true });
+    const question = page.getByText('快追！它在前面拐弯处要卡住啦！', { exact: true });
     if (lap === 1) {
       await at(172.49);
       await screenshot('gold');
       await at(174.82);
       await still('04_trees_water_closeup');
-      await at(179.37);
+      await at(177.2);
       assert.equal(await question.isVisible(), false);
       await screenshot('look');
     }
     await question.waitFor();
     const line = await page.evaluate(() => window.scoreTime());
-    assert.ok(line >= 180.6 && line < 181.3, String(line));
+    assert.ok(line >= 178.37 && line < 179.2, String(line));
     await screenshot('shot3_framing');
     assert.ok(await effects() < .0001);
-    await at(189.4);
-    await screenshot('before-ink');
+    await at(183.4);
+    await screenshot('beckon');
     await next.waitFor({timeout:5000});
     const available = await page.evaluate(()=>window.scoreTime());
-    assert.ok(available >= 192.85 && available < 193.45,String(available));
+    assert.ok(available >= 184.65 && available < 185.35,String(available));
     assert.ok(await next.evaluate(button=>button===document.activeElement));
     if (lap===1) {
       let previous;
@@ -206,7 +212,7 @@ try {
         if (previous) changes.push(pixels.reduce((sum,x,i)=>sum+Math.abs(x-previous[i]),0)/pixels.length);
         previous = pixels;
       }
-      console.log('Map RGB changes',changes);
+      console.log('Brook RGB changes',changes);
       assert.ok(changes.every(d=>d>0));
       await page.waitForFunction(() => window.effectMeters.every(m => m.context.state === 'closed'));
     }
@@ -222,7 +228,7 @@ try {
   assert.equal(tracks.length, 1);
   const count = requests.length;
   await page.keyboard.press('Enter');
-  await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000});
+  await page.getByText('听两拍水滴，跟小满跳 · 空格或点按',{exact:true}).waitFor({timeout:2000});
   assert.ok(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')?.includes('溪石')));
   for (let i = 0; i < 8; i++) {
     await page.getByText('跳！',{exact:true}).waitFor({timeout:5000});
@@ -233,7 +239,7 @@ try {
   const steps = (await cues()).slice(4);
   assert.deepEqual(steps.map(step=>step.offset),[40.836,43.739,45.805,47.747,50.232,52.257,54.835,57.094]);
   assert.ok(steps.every(step=>!step.loop && step.length>=1.5 && step.length<=3));
-  for(const model of ['hearth','orchard','split-rail']) {
+  for(const model of ['lodge','alder','boat']) {
     assert.equal(requests.filter(url=>url.includes('slice-'+model+'.')).length,1);
   }
   assert.deepEqual(requests.slice(count),[]);

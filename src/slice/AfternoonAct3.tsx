@@ -44,7 +44,7 @@ export default function AfternoonAct3({ handoff, onReplayAll }: { handoff?: Act3
         <Scene state={state} active={active} dispatch={dispatch} ready={ready} failed={fail}/>
       </div>
       {finale && <Act3FinaleOverlay onReplayAct={start} onReplayAll={onReplayAll ?? (() => { const url = new URL(location.href); url.searchParams.set('play', 'afternoon-slice'); location.assign(url) })}/>}
-      {!active && !handoff && <button autoFocus disabled={!loaded || !preloaded} onClick={start} className="absolute bottom-[5%] left-1/2 -translate-x-1/2 rounded-full border bg-black/70 px-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-4">{loaded && preloaded ? '走进木廊' : '正在准备画面…'}</button>}
+      {!active && !handoff && <button key={String(loaded && preloaded)} autoFocus disabled={!loaded || !preloaded} onClick={start} className="absolute bottom-[5%] left-1/2 -translate-x-1/2 rounded-full border bg-black/70 px-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-4">{loaded && preloaded ? '走进木廊' : '正在准备画面…'}</button>}
     </div>
   </main>
 }

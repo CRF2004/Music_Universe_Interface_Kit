@@ -25,5 +25,5 @@ test('reduced effects retain the farewell and marks without the moving glass clo
   assert.equal(frame.push,0)
   assert.equal(frame.shell,0)
   assert.equal(frame.tongue,0)
-  assert.equal(finalePose(16,15,12,true).chime,1)
+  assert.equal(finalePose(20,19,echo+1,true).chime,1)
 })

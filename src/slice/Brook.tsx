@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
+import { Planet } from './Planet'
 import { Sluice } from './Sluice'
 import { Footing, Village, landscape } from './Village'
 import { fallTime, launch, outlet, waveTime, type Flow } from './flow'
@@ -9,6 +10,7 @@ import { sunlight } from './score'
 const surface = `
   varying vec2 p;
   varying float d;
+  uniform float twilight, wake;
   uniform float waterTime, ripple, front, gate, gold, travel;
   uniform vec2 source, stone, boat;
   float noise(vec2 cell){return fract(sin(dot(cell,vec2(72.12,34.74)))*424.08);}
@@ -47,19 +49,25 @@ const surface = `
       foam+=.18*exp(-860.*pow(abs(abs(offset.x)-.06-.34*offset.y),2.))*smoothstep(-.09,.1,offset.y)*(1.-smoothstep(.12,.67,offset.y));
     }
     c=mix(c,vec3(.63,.82,.68),clamp(foam,0.,.63));
+    c=mix(c,c*vec3(.054,.14,.31)+vec3(.01,.034,.082)+vec3(.22,.35,.59)*flicker,twilight);
+    vec2 trail=p-boat;
+    c+=wake*vec3(1.,.63,.14)*exp(-10.*abs(trail.x+.04*sin(trail.y*12.+t))-2.3*abs(trail.y))*smoothstep(-.03,.12,trail.y);
     gl_FragColor=vec4(c,.34+.54*deep+.08*fresnel);
   }`
 
-export function Brook({clock,reduced,models,wood,stone}:{
-  clock:{current:Flow};reduced:boolean;models:string[];wood:T.Texture;stone:T.Texture
+type Environment={reduced:boolean;models:string[];wood:T.Texture;stone:T.Texture}
+export function Brook({clock,reduced,models,wood,stone,stream}:Environment & {
+  clock?:{current:Flow}
+  stream?:{night:boolean; sample:()=>{time:number;x:number;z:number;wake:number}}
 }){
-  const {bed,water,stones,tints,grass,pollen}=useMemo(landscape,[])
+  const downstream=!!stream
+  const {bed,water,stones,tints,grass,pollen}=useMemo(()=>landscape(downstream,stream?.night),[downstream,stream?.night])
   const rocks=useRef<T.InstancedMesh>(null!)
   const params=useMemo(()=>({uniforms:{
-    waterTime:{value:0},gate:{value:0},travel:{value:0},ripple:{value:-1},gold:{value:0},
+    twilight:{value:stream?.night?1:stream?.35:0},wake:{value:0},waterTime:{value:0},gate:{value:0},travel:{value:0},ripple:{value:-1},gold:{value:0},
     stone:{value:new T.Vector2(launch.x,launch.z)},boat:{value:new T.Vector2()},
     front:{value:-1},source:{value:new T.Vector2(outlet.x+Math.sin(outlet.yaw)*.83,outlet.z+Math.cos(outlet.yaw)*.83)}
-  }}),[])
+  }}),[stream?.night])
   const u=params.uniforms
   useLayoutEffect(()=>{
     stones.forEach((m,i)=>{
@@ -68,6 +76,15 @@ export function Brook({clock,reduced,models,wood,stone}:{
     })
   },[stones,tints])
   useFrame(()=>{
+    if(stream){
+      const {time,x,z,wake}=stream.sample()
+      u.waterTime.value=reduced?0:time
+      u.travel.value=reduced?0:time*.34
+      u.boat.value.set(x,z)
+      u.wake.value=wake
+      return
+    }
+    if(!clock)return
     const f=clock.current
     u.waterTime.value=reduced?0:f.time
     u.travel.value=reduced?0:f.travel
@@ -78,10 +95,10 @@ export function Brook({clock,reduced,models,wood,stone}:{
     u.boat.value.set(f.boat.x,f.boat.z)
   })
   return <>
-    <Village models={models} wood={wood} stone={stone}/>
-    <Footing/>
-    <Sluice clock={clock} gate={u.gate} travel={u.travel} waterTime={u.waterTime} stone={stone} reduced={reduced}/>
-    <mesh geometry={bed}><meshStandardMaterial vertexColors roughness={1}/></mesh>
+    <Village models={models} wood={wood} stone={stone} downstream={downstream} night={stream?.night}/>
+    {clock && <><Planet/><Footing/>
+    <Sluice clock={clock} gate={u.gate} travel={u.travel} waterTime={u.waterTime} stone={stone} reduced={reduced}/></>}
+    <mesh geometry={bed}><meshStandardMaterial vertexColors color={stream?.night?"#446189":"white"} roughness={1}/></mesh>
     <instancedMesh ref={rocks} args={[undefined,undefined,stones.length]}>
       <icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={.93}/>
     </instancedMesh>
@@ -91,22 +108,23 @@ export function Brook({clock,reduced,models,wood,stone}:{
         void main(){
           p=position.xz; d=depth;
           vec3 v=position;
-          v.y=.006*sin(6.*p.y+waterTime+sin(p.x*5.));
+          v.y+=.006*sin(6.*p.y+waterTime+sin(p.x*5.));
           gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
         }`} fragmentShader={surface}/>
     </mesh>
     <mesh>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[grass,3]}/></bufferGeometry>
       <shaderMaterial side={T.DoubleSide} args={[params]}
-        vertexShader={`uniform float waterTime; varying float h; varying vec3 w;
+        vertexShader={`uniform float twilight,waterTime; varying float h; varying vec3 w;
           void main(){
             h=float(gl_VertexID%3==2); w=position;
             w.x+=h*.044*sin(2.*waterTime+w.x*3.+w.z);
             gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
           }`}
-        fragmentShader={`varying float h; varying vec3 w;
+        fragmentShader={`uniform float twilight; varying float h; varying vec3 w;
           void main(){
             vec3 c=mix(vec3(.057,.109,.041),vec3(.65,.51,.105),h*(.84+.24*sin(5.*w.x+w.z)));
+            c*=mix(vec3(1.),vec3(.08,.14,.32),twilight*twilight);
             gl_FragColor=vec4(mix(c,vec3(.94,.54,.26),.34*smoothstep(5.,22.,length(cameraPosition-w))),1.);
           }`}/>
     </mesh>
@@ -121,27 +139,6 @@ export function Brook({clock,reduced,models,wood,stone}:{
           }`}
         fragmentShader={`void main(){gl_FragColor=vec4(1.,.84,.39,.85*(1.-smoothstep(.08,.49,length(gl_PointCoord-.5))));}`}/>
     </points>
-    <mesh position={[0,0,-33]}>
-      <planeGeometry args={[120,72]}/>
-      <shaderMaterial vertexShader={`varying vec2 p;
-        void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-        fragmentShader={`varying vec2 p;
-          void main(){
-            float h=p.y+.009*p.x*p.x;
-            vec3 c=mix(vec3(1.,.53,.23),vec3(.24,.12,.25),smoothstep(3.,13.,h));
-            c=mix(c,vec3(.023,.041,.116),smoothstep(10.,18.,h));
-            float d=length(p-vec2(-4.,5.1));
-            c+=vec3(1.,.61,.24)*(2.*exp(-d*.37)+2.*(1.-smoothstep(1.21,1.25,d)));
-            vec2 cell=p*1.58;
-            float seed=fract(sin(dot(floor(cell),vec2(4.23,27.84)))*319.14);
-            c+=smoothstep(.87,.99,seed)*exp(-length(fract(cell)-.5)*23.)*4.;
-            for(int i=0;i<3;i++){
-              float k=float(i);
-              float ridge=4.2-1.3*k+.71*sin(.45*p.x+k*2.)+.39*cos(1.17*p.x+k)+.074*sin(8.*p.x-k);
-              c=mix(c,mix(vec3(.82,.37,.21),vec3(.146,.096,.113),k*.48),1.-smoothstep(ridge-.1,ridge+.1,p.y));
-            }
-            gl_FragColor=vec4(c,1.);
-          }`}/>
-    </mesh>
+
   </>
 }

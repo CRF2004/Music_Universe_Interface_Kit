@@ -18,6 +18,21 @@
   },
   "assets": [
     {
+      "id": "slice-beckon",
+      "type": "texture",
+      "source": "textures/slice-beckon.png",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_sprite_beckon_ghibli_1797764119893.jpg processed with scripts/key-afternoon.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "quality": 96 }
+    },
+    {
       "id": "slice-tiptoe",
       "type": "texture",
       "source": "textures/slice-tiptoe.png",

@@ -22,6 +22,7 @@ crossing = [
 if source.is_file():
     poses += crossing
     poses += [
+        ("beckon", "xiaoman_sprite_beckon_ghibli_1797764119893.jpg"),
         ("tiptoe", "xiaoman_tiptoe_windchime_sprite_1797743145087.jpg"),
         ("wave", "xiaoman_farewell_wave_sprite_1797743281652.jpg"),
     ]
@@ -40,7 +41,7 @@ for name, original in poses:
     g[:] = np.minimum(g, .72 * r + .28 * b + 5)
     cutout = Image.fromarray(np.uint8(rgb))
     cutout.putalpha(matte)
-    if name == "hold":
+    if name in ("hold", "beckon"):
         # Drop isolated JPEG speckles before measuring the actual sole row.
         solid = matte.filter(ImageFilter.MedianFilter(5)).point(lambda a: 255 if a > 96 else 0)
         bounds = solid.getbbox()

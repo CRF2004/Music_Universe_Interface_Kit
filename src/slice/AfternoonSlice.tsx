@@ -4,6 +4,7 @@ import { AFTERNOON_TITLE } from '../project/afternoonEntry'
 import { Stage } from './Stage'
 import { loadPhrase, sound } from './sound'
 import { creekAt, gateMin, newFlow } from './flow'
+import { whisper } from './musicBox'
 import { cue } from './score'
 import AfternoonAct3 from './AfternoonAct3'
 import { act3Registration } from './act3Registration'
@@ -48,7 +49,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
       const audio = ctx
       ctx = undefined
       if (!audio || audio.state === 'closed') return
-      if (tail && clock.current.scoreTime >= cue.crest && audio.state === 'running') {
+      if (tail && clock.current.scoreTime >= cue.silence && audio.state === 'running') {
         const now = audio.currentTime
         tail.gain.setValueAtTime(1,now)
         tail.gain.linearRampToValueAtTime(0,now+.16)
@@ -70,7 +71,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
       if (ctx && ctx.state !== 'closed') void (document.hidden ? ctx.suspend() : ctx.resume())
     }
     play.current = async () => {
-      if (clock.current.scoreTime >= cue.crest) leaveMap()
+      if (clock.current.scoreTime >= cue.silence) leaveMap()
       if (ctx && ctx.state !== 'closed') return
       setMode('loading'); release()
       try {
@@ -80,16 +81,19 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
         if (!live) return
         const f = clock.current = newFlow()
         tail = audio.createGain()
+        const speak = whisper(audio)
         const mix = sound(audio, buffer, f, tail)
         setMode('playing'); screen.focus()
         function tick() {
           const passed = f.passed, lastScore = f.scoreTime
           mix(held)
           if (!passed && f.passed) performance.mark('slice:arch-exit', { detail: f.scoreTime })
-          if (lastScore < cue.crest && f.scoreTime >= cue.crest) setMode('tail')
+          if (lastScore < cue.silence && f.scoreTime >= cue.silence) setMode('tail')
           const hint = f.time < creekAt ? '' : f.latched ? (f.time-f.latchTime<1.8?'闸已扣好，可以松手了':'') :
             f.gate < gateMin ? '按住空格 / 拖动木闸，直到木栓咔嗒扣稳' : '继续按住，等木栓扣好'
-          setCaption(f.scoreTime >= cue.question && f.scoreTime < cue.silence ? '……明天真要走啊？' : hint)
+          const line=f.scoreTime>=cue.look && f.scoreTime<cue.silence ? '快追！它在前面拐弯处要卡住啦！' : hint
+          speak(line)
+          setCaption(line)
           if (f.scoreTime >= buffer.duration + .25) { setMode('end'); void audio.close(); return }
           frame = requestAnimationFrame(tick)
         }
@@ -139,7 +143,7 @@ function SliceRun({replayAll}: {replayAll: () => void}) {
         setCrossing(true)
         startCrossing?.()
       }}>继续过溪（第二幕）→</button>}
-      <button autoFocus={!finished} className={finished
+      <button key={loaded?mode:"loading"} autoFocus={!finished} className={finished
         ? 'cursor-pointer px-4 py-1 text-sm underline underline-offset-4 focus-visible:outline-2'
         : 'cursor-pointer rounded-full border bg-black/60 px-8 py-3 text-xl tracking-widest focus-visible:outline-2 focus-visible:outline-offset-4'}
         disabled={!loaded || mode === 'loading'} onClick={() => play.current()}>{!loaded ? '正在准备画面…' : mode === 'start' ? `${AFTERNOON_TITLE} · 翻开地图` : finished ? '再翻一次' : mode === 'error' ? '音乐加载失败 · 重试' : '正在打开…'}</button>

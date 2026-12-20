@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { advance, beat, landing, newCrossing, phrases, quietHint, silence, stones } from './crossing'
+import { advance, beat, chase, landing, newCrossing, phrases, quietHint, silence, stones } from './crossing'
 
 test('one step per piano attack, including early or late taps', () => {
   const c = newCrossing()
@@ -20,10 +20,9 @@ test('early tap and timeout both offer the same stone on the next phrase', () =>
     const early = i % 2 === 0
     assert.equal(advance(c, c.target + (early ? -.6 : .46), early), 'miss')
     assert.equal(beat(c).caption, ['慢一点也没关系。','听水声，跟我一起跳。'][i] ?? quietHint)
-    assert.equal(beat(c).ring, 0)
     assert.equal(c.step, 0)
     advance(c, c.target - .33)
-    assert.ok(beat(c).ready && beat(c).ring > 0)
+    assert.ok(beat(c).ready)
   }
   assert.equal(c.target, c.miss + c.interval)
   assert.equal(advance(c, c.target, true), 'hit')
@@ -38,7 +37,6 @@ test('Xiaoman waits on the last stone through landing and the silent beat', () =
   }
   assert.equal(c.finish, c.hit + c.flight)
   assert.equal(beat(c).lead, stones.length - 1)
-  assert.equal(beat(c).ring, 0)
   advance(c, c.finish + silence - .01)
   assert.equal(beat(c).caption, '')
   advance(c, c.finish + silence + .01, true)
@@ -57,7 +55,7 @@ test('miss guidance cools down, keeps a quiet prompt across retries and resets o
   assert.equal(beat(c).caption,'听水声，跟我一起跳。')
   for (let i=0;i<12;i++) {
     advance(c,c.target)
-    assert.ok(beat(c).ready && beat(c).ring > 0)
+    assert.ok(beat(c).ready)
     assert.equal(beat(c).caption,'跳！')
     advance(c,c.target+.46)
     assert.ok(beat(c).catching)
@@ -70,18 +68,22 @@ test('miss guidance cools down, keeps a quiet prompt across retries and resets o
   assert.equal(newCrossing().hints,0)
 })
 
-test('each ring converges on its piano attack and plays the matching chime', () => {
-  const c = newCrossing()
-  for (const hz of [1052,1050,788,878,1326,988,1180,1180]) {
-    advance(c,c.target-.62)
-    assert.ok(beat(c).radius > .35 && beat(c).ring > .75)
-    advance(c,c.target)
-    assert.equal(beat(c).radius,0)
-    assert.equal(beat(c).caption,'跳！')
+test('the boat reaches the landing only on the eighth attack, and waits through misses',()=>{
+  const c=newCrossing()
+  const notes=[84,84,79,81,88,83,86,86]
+  for(const note of notes){
+    const prior=chase(c)
+    advance(c,c.target+.45)
+    assert.equal(chase(c).z,prior.z)
     advance(c,c.target,true)
-    assert.equal(c.hz,hz)
-    assert.ok(c.perfect)
+    assert.equal(c.hz,440*2**((note-69)/12))
+    assert.equal(chase(c).z,prior.z)
+    advance(c,c.hit+c.flight)
+    assert.ok(chase(c).z<prior.z)
+    assert.equal(chase(c).wake,c.step<8?1:0)
   }
+  assert.ok(Math.abs(chase(c).z+5.66)<1e-9)
+  assert.ok(Math.abs(chase(c).x-1.374)<.002)
 })
 
 test('only landings advance the recording, even after a long wait mid-phrase', () => {

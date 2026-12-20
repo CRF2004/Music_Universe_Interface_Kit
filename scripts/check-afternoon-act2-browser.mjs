@@ -27,7 +27,10 @@ try {
     const start = AudioBufferSourceNode.prototype.start
     window.laps = []
     window.steps = []
-    window.sprays = []
+    let tap
+    for(const event of ["pointerdown","keydown"])addEventListener(event,()=>{
+      tap=window.laps.at(-1)?.clock()
+    },true)
     window.peaks = []
     const connect = GainNode.prototype.connect
     const meters = new WeakMap()
@@ -64,15 +67,16 @@ try {
     OscillatorNode.prototype.start = function (when) {
       tone.call(this,when)
       const hz = pitches.get(this.frequency)
-      if (hz >= 700 && hz < 1500) window.chimes.push({hz, at:when})
+      if(tap!==undefined && hz>=700 && hz<1500){
+        window.chimes.push({hz, at:when,tap})
+        tap=undefined
+      }
     }
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
       const [at,offset,duration] = args
       if (this.loop && this.buffer.duration === 4) {
         window.laps.push({start:this.context.currentTime,clock:()=>this.context.currentTime})
-      } else if (this.buffer.duration < 1) {
-        window.sprays.push(at)
       } else {
         window.steps.push({at,offset,duration,loop:this.loop,lead:at-this.context.currentTime})
       }
@@ -83,7 +87,7 @@ try {
   const address = server.httpServer.address()
   await page.goto('http://127.0.0.1:' + address.port + '/?play=afternoon-act2')
   await page.getByRole('button', {name:'跟小满过河'}).click()
-  await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor()
+  await page.getByText('听两拍水滴，跟小满跳 · 空格或点按',{exact:true}).waitFor()
   await page.locator('p[aria-live]').evaluate(caption=>{
     window.lines=[]
     new MutationObserver(()=>{
@@ -127,7 +131,6 @@ try {
     if (i===0 || i===4) assert.ok(Math.abs(step.lead-.64)<.03, String(step.lead))
     else assert.ok(Math.abs(step.at-previousEnd)<.001, String(step.at-previousEnd))
     previousEnd=step.at+step.duration
-    assert.equal(await page.evaluate(()=>window.sprays.at(-1)),step.at)
     if (i===3 || i===6) {
       await at(step.at+.12)
       await shot(i===3?'middle':'bank')
@@ -135,8 +138,8 @@ try {
   }
   await page.getByText('……到对岸，今天就要结束了呢。').waitFor({timeout:5500})
   const chimes = await page.evaluate(()=>window.chimes)
-  assert.deepEqual(chimes.map(c=>c.hz),[1052,1050,788,878,1326,988,1180,1180])
-  assert.deepEqual(chimes.map(c=>c.at),await page.evaluate(()=>window.steps.map(s=>s.at)))
+  assert.deepEqual(chimes.map(c=>Math.round(c.hz)),[1047,1047,784,880,1319,988,1175,1175])
+  assert.ok(chimes.every(c=>Math.abs(c.at-c.tap)<.008))
   const gap = await page.evaluate(() => {
     const last = window.steps.at(-1)
     return window.lineAt-last.at-last.duration
@@ -155,7 +158,7 @@ try {
     assert.ok(box.x>size.width*.64)
   }
   await replay.click()
-  await page.getByText('星光收拢时，按空格或点一下',{exact:true}).waitFor({timeout:2000})
+  await page.getByText('听两拍水滴，跟小满跳 · 空格或点按',{exact:true}).waitFor({timeout:2000})
   await ready.waitFor({timeout:4000})
   await page.keyboard.press('Enter')
   assert.equal(await page.evaluate(()=>window.steps[8]?.offset),cuts[0])

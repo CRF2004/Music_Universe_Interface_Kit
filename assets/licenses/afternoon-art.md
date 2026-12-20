@@ -26,6 +26,9 @@ On 2026-12-20 the project supplied pose C (holding the paper boat) from
 this batch for keying, inclusion in Act I and push to the benchmark branch.
 Rebuild by passing its single JPEG path to scripts/key-afternoon.py.
 
+The 2026-12-20 V2 request covers the same batch's standing beckon pose C,
+keyed from its single JPEG for the three-act slice and its feature branch.
+
 This records project instructions only. Individual artist, generation terms
 and wider commercial redistribution rights were not supplied. Verify these
 before public release or reuse outside this project.

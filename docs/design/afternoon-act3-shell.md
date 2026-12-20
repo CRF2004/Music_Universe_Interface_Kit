@@ -43,8 +43,12 @@ Use `npm run build` then `node scripts/check-afternoon-act3-browser.mjs output/p
 for the Edge journey, late requests, audio scheduling, replay and stills.
 Omit `--full` for the standalone check.
 
-The last phrase starts at 186.11 s of the shared demo recording. The
-AudioContext clock drives the pendulums, dissolve, ink and return chime.
-The map already contains the star. The boat appears first and the bell
-follows on the echo. Listen separately for the balance between piano and
-glass before release. See the project art and recording notes in assets/licenses.
+V2 uses the eight crossing pitches as a slow music-box ostinato at one onset
+every 1.94 s. The porch starts its own synthesis and reuses the creek sound.
+The boat unfolds over 1.72 s and meets the Streamer pivot 56 cm below the
+1.92 m seat. The glass rings for 3.6 s. Farewell starts at 3.8 s, the desk
+dissolve centres on 10.8 s, and the echo at 14.1 s reveals the bell mark.
+At 19 s the audio closes. The visible card keeps the render loop active
+and advances the wind with frame deltas. Reduced motion holds the glass still.
+Check the final listening balance and the project art and recording terms in
+assets/licenses before public release.

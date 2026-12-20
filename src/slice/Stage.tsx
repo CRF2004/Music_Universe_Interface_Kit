@@ -6,14 +6,14 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import * as T from 'three'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import { arch as crossingArch, boatLength, clamp, ease, groundY, launch, outlet, releasePose, xiaoman, type Flow } from './flow'
-import { Boat, Desk } from './Props'
+import { Boat, Contact, Desk } from './Props'
 import { usePaintedModel } from './Paint'
 import { Brook } from './Brook'
 import { cue, sunlight } from './score'
 
 async function sources(){
   const manifest=await loadRuntimeAssetManifest()
-  return ['map','hold','portrait','release','masonry','planks','bridge','gate','boat','lodge','alder'].map((name,i)=>resolveRuntimeAssetUrl(
+  return ['map','hold','beckon','release','masonry','planks','bridge','gate','boat','lodge','alder'].map((name,i)=>resolveRuntimeAssetUrl(
     findRuntimeAsset(manifest,'slice-'+name,i>=6?'model':'texture').url,import.meta.env.BASE_URL))
 }
 type SceneProps = {
@@ -29,7 +29,7 @@ function spriteWidth(texture:T.Texture,height:number){
 }
 
 function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
-  const [map,crouch,portrait,release]=useTexture(urls.slice(0,4))
+  const [map,crouch,beckon,release]=useTexture(urls.slice(0,4))
   const [stone,wood]=useTexture(urls.slice(4,6))
   const [arch,gate,{scene:boat}]=useGLTF(urls.slice(6,9))
   const bridge=usePaintedModel({model:arch.scene,stone})
@@ -37,19 +37,16 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
   const lift=channel.getObjectByName('Lift')!
   const closed=useRef(lift.position.y)
   const room=useRef<T.Group>(null!), creek=useRef<T.Group>(null!)
-  const ship=useRef<T.Group>(null!), mark=useRef<T.Group>(null!)
-  const edge=useRef<T.Mesh>(null!), dust=useRef<T.Points>(null!)
-  const motes=useMemo(()=>Float32Array.from({length:48*3},(_,i)=>{
-    const seed=(Math.sin(i*137.3)+1)*.5
-    return i%3===0 ? -.3+2.5*seed : i%3===1 ? .1+.72*seed : -.85+1.62*seed
-  }),[])
+  const feet=useRef<T.Group>(null!)
+  const ship=useRef<T.Group>(null!)
+  const edge=useRef<T.Mesh>(null!)
   const smile=useRef<T.MeshBasicMaterial>(null!), low=useRef<T.MeshBasicMaterial>(null!), high=useRef<T.MeshBasicMaterial>(null!)
   const key=useRef<T.DirectionalLight>(null!), fill=useRef<T.HemisphereLight>(null!)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const bloom=useMemo(()=>new UnrealBloomPass(new T.Vector2(512,300),.32,.7,.87),[])
   const output=useMemo(()=>new OutputPass(),[])
   useLayoutEffect(()=>{
-    for(const tex of [map,crouch,portrait,release,stone,wood]){
+    for(const tex of [map,crouch,beckon,release,stone,wood]){
       tex.colorSpace=T.SRGBColorSpace
       tex.anisotropy=8
       tex.needsUpdate=true
@@ -57,17 +54,17 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     for(const tex of [stone,wood])tex.wrapS=tex.wrapT=T.RepeatWrapping
     ready()
     return ()=>{bloom.dispose();output.dispose()}
-  },[map,crouch,portrait,release,stone,wood,ready,bloom,output])
+  },[map,crouch,beckon,release,stone,wood,ready,bloom,output])
   useFrame(({camera,scene})=>{
     const f=clock.current
     const score=f.scoreTime
-    const home=score<cue.dream || score>=cue.home
+    const home=score<cue.dream
     room.current.visible=home
     creek.current.visible=!home
     const t=reduced?0:f.time
     const gold=sunlight(score)
     if(fade.current)fade.current.style.opacity=String(Math.max(
-      1-ease(Math.abs(score-cue.dream)/1.15),1-ease(Math.abs(score-cue.home)/1.42), 1-ease(Math.abs(score-176.34)/.68)))
+      1-ease(Math.abs(score-cue.dream)/1.15),1-ease(Math.abs(score-176.34)/.68)))
     fill.current.color.set(home?'#c9ddff':'#fff2e5')
     fill.current.intensity=home?1.75:1.23
     key.current.color.set(home?'#c2d6ef':'#ffbf64')
@@ -76,18 +73,9 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
     bloom.strength=home?.08:.19+gold*.092
     if(scene.fog instanceof T.FogExp2)scene.fog.density=home?.016:.027
     if(home){
-      const elapsed=Math.max(0,score-cue.home)
-      dust.current.visible=f.passed && !reduced
-      if(f.passed && !reduced){
-        key.current.position.x+=.27*Math.sin(elapsed*.36)
-        key.current.intensity+=.13*Math.sin(elapsed*.68)
-        dust.current.position.set(.12*Math.sin(elapsed*.42),.05*Math.cos(elapsed*.54),.023*elapsed)
-      }
-      const push=f.passed?1:ease(t/11)
+      const push=ease(t/11)
       camera.position.set(-.3+push*1.32,4.14-push*2.06,3.96-push*2.59)
       camera.lookAt(.86*push,0,-.18+.21*push)
-      mark.current.visible=f.passed
-      mark.current.scale.setScalar(.24*ease((score-cue.ink)/(cue.crest-cue.ink)))
       return
     }
     const {boat: hull}=f
@@ -101,30 +89,36 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       ship.current.position.set(paper.x,paper.y+.004*Math.sin(t*3),paper.z)
       ship.current.rotation.set(.035*Math.sin(t*2),paper.yaw,.033*Math.cos(t*2),'YXZ')
     }
-    const pose=ease((score-cue.look)/.62)
+    const pose=score>=176.34?1:0
     low.current.visible=!f.released
     smile.current.visible=f.released && pose<1
     smile.current.opacity=1-pose
+    feet.current.visible=pose>0
     high.current.visible=pose>0
     high.current.opacity=pose
 
-    // Establish the two hands and the entire gate, widen for scale, then
-    // descend to the bow. Cut back through a dip to black for the question.
-    const wide=reduced?0:ease((age-.8)/3.6)
-    const follow=reduced?0:ease((progress-.43)/.42)
+    // Travel from the tangent patch to orbit and back to the bow.
+    const wide=reduced?0:ease((age-.7)/3.65)
+    const follow=reduced?0:ease((progress-.49)/.38)
     const descent=reduced?0:1-ease((t-cue.dream)/2.52)
     const mix=T.MathUtils.lerp
     const back=score>=176.34
     const bankView=reduced?0:ease((score-171.25)/3.6)
+    const panorama=wide*(1-follow)
+    if(camera instanceof T.PerspectiveCamera){
+      camera.fov=32+16*panorama
+      camera.updateProjectionMatrix()
+    }
+    if(scene.fog instanceof T.FogExp2)scene.fog.density=.024-.016*panorama
     if(back){
-      camera.position.set(.38,.72,2.43)
-      camera.lookAt(.36,.526,.24)
+      camera.position.set(.31,1.01,3.87)
+      camera.lookAt(.39,.77,.24)
     }else{
       camera.position.set(mix(-.48,hull.x+.49,follow)+.46*bankView,
-        mix(1.04+2.46*wide,.41+.13*gold,follow)+.3*bankView+descent*1.7,
-        mix(3.85+6.64*wide,hull.z+1.58,follow)+1.57*bankView+descent*3)
+        mix(1.04+20*wide,.41+.13*gold,follow)+.3*bankView+descent*1.7,
+        mix(3.85+26*wide,hull.z+1.58,follow)+1.57*bankView+descent*3)
       camera.lookAt(mix(-.47,hull.x-.14,follow)-1.14*bankView,
-        mix(.68+1.28*wide,.135+.052*gold,follow)+.51*bankView,mix(-.16-1.63*wide,hull.z-.91,follow)-1.62*bankView)
+        mix(.68-4.86*wide,.135+.052*gold,follow)+.51*bankView,mix(-.16-5*wide,hull.z-.91,follow)-1.62*bankView)
     }
   })
   return <>
@@ -136,11 +130,6 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
       shadow-normalBias={.012} />
     <group ref={room}>
       <Desk map={map} wood={wood}/>
-      <points ref={dust}>
-        <bufferGeometry><bufferAttribute attach="attributes-position" args={[motes,3]}/></bufferGeometry>
-        <pointsMaterial size={.009} color="#fff4bd" transparent opacity={.48} depthWrite={false} blending={T.AdditiveBlending}/>
-      </points>
-      <group ref={mark} position={[1.19,.067,-.08]} rotation-x={-.92}><Boat model={boat} ink/></group>
     </group>
     <group ref={creek}>
       <directionalLight position={[4,3,2]} intensity={.85} color="#ffebd1"/>
@@ -163,9 +152,10 @@ function World({clock,ready,fade,urls}: SceneProps & {urls:string[]}) {
           <planeGeometry args={[spriteWidth(release,xiaoman.crouched),xiaoman.crouched]}/>
           <meshBasicMaterial ref={smile} transparent depthWrite={false} map={release} alphaTest={.03}/>
         </mesh>
-        <mesh position={[-.005,xiaoman.crouched/2,0]} renderOrder={5}>
-          <planeGeometry args={[spriteWidth(portrait,xiaoman.crouched),xiaoman.crouched]}/>
-          <meshBasicMaterial ref={high} transparent depthWrite={false} map={portrait} alphaTest={.03}/>
+        <group ref={feet} position-x={.13}><Contact width={.68}/></group>
+        <mesh position={[.15,xiaoman.standing/2,0]} renderOrder={5}>
+          <planeGeometry args={[spriteWidth(beckon,xiaoman.standing),xiaoman.standing]}/>
+          <meshBasicMaterial ref={high} transparent depthWrite={false} map={beckon} alphaTest={.03}/>
         </mesh>
       </group>
     </group>
@@ -191,7 +181,7 @@ export function Stage(props:SceneProps & {active:boolean}){
   },[])
   if(!urls)return null
   if(!urls.length)return <button className="absolute inset-0 z-10" onClick={()=>location.reload()}>素材清单加载失败 · 重试</button>
-  return <Boundary><Canvas shadows="percentage" flat dpr={[1,1.5]} frameloop={props.active?'always':'demand'} camera={{fov:32,near:.04,far:76}}>
+  return <Boundary><Canvas shadows="percentage" flat dpr={[1,1.5]} frameloop={props.active?'always':'demand'} camera={{fov:32,near:.04,far:150}}>
     <Suspense fallback={null}><World {...props} urls={urls}/></Suspense>
   </Canvas></Boundary>
 }

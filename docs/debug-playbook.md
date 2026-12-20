@@ -35,6 +35,9 @@
 
 ## 2. Input, UI & Browser Focus
 
+- **Disabled entry buttons in the slice.** React applies autofocus at mount, when the loading button is disabled.
+  Remount with a ready-state key and check Enter without first clicking the screen.
+
 - **Cold-load checks during asset builds:** The asset build rewrites the generated directory. Let it finish before browser checks so the initial manifest and model fetches see a complete set.
   A failed manifest fetch drops the cached promise. Mounted consumers need an explicit retry to request it again.
 
@@ -57,6 +60,9 @@
 - **Fixed-time gait & velocity telemetry:** Report the velocity applied in the *current* frame (not one frame stale) and allow a bounded animation window in browser regressions.
 
 ## 4. Audio & Music Transitions
+
+- **The desk bell stops when the coda ends.** A closed AudioContext freezes currentTime.
+  Keep the visible finale canvas rendering and add frame deltas to the wind phase after closing the context. Check a crop of the window independently of the card.
 
 - **Creek timing in Edge:** Locator polling can add hundreds of milliseconds to an otherwise on-time jump or subtitle.
   Trigger rhythm input with frame polling and timestamp the closing line in a MutationObserver against the live audio clock.

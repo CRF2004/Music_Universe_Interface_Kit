@@ -1,5 +1,5 @@
 """Blender 5.2.5 -b --factory-startup -P scripts/slice-finale.py
-Authoring coordinates are in metres, Y up. The hook seat is (0, 2.16, .12).
+Authoring coordinates are in metres, Y up. The hook seat is (0, 1.92, .12).
 """
 from pathlib import Path
 from math import pi, sin, cos
@@ -78,16 +78,16 @@ def export(name):
 # Engawa, fascia, deep joints and recessed sliding panels
 for i in range(28):
     box(.67, -.049, 1.22-i*.22, 2.72, .098, .217, 'Cedar')
-    box(.55, 2.59, 1.22-i*.22, 4.3, .09, .217, 'Beam')
+    box(.55, 2.96, 1.22-i*.22, 4.3, .09, .217, 'Beam')
     if i % 3 == 0:
-        box(.51, 2.46, 1.22-i*.22, 4.26, .17, .115)
+        box(.51, 2.83, 1.22-i*.22, 4.26, .17, .115)
 box(-.67, -.105, -1.74, .12, .21, 6.16, 'Trim')
 for x in (-.59, 1.87):
-    box(x, 2.36, -1.74, .18, .2, 6.16)
+    box(x, 2.6, -1.74, .18, .2, 6.16)
     for z in (-.59, -2.64, -4.64):
-        box(x, 1.18, z, .16, 2.36, .16)
+        box(x, 1.45, z, .16, 2.9, .16)
         box(x, .085, z, .19, .17, .19, 'Trim')
-        box(x, 2.2, z, .22, .13, .26, 'Trim')
+        box(x, 2.46, z, .22, .13, .26, 'Trim')
 for y in (.1, .79):
     box(-.59, y, -2.6, .115, .092, 4.1, 'Cedar')
     box(.65, y, -4.64, 2.5, .092, .115, 'Cedar')
@@ -95,18 +95,18 @@ for i in range(20):
     box(-.59, .44, -.7-i*.2, .05, .68, .046)
 for i in range(12):
     box(-.5+i*.2, .44, -4.64, .046, .68, .05)
-box(1.88, 1.27, -1.74, .045, 2.23, 6.2, 'Paper')
+box(1.88, 1.45, -1.74, .045, 2.9, 6.2, 'Paper')
 box(1.82, .22, -1.74, .1, .44, 6.2)
 for i in range(31):
-    box(1.83, 1.32, 1.35-i*.2, .068, 1.92, .07 if i % 5 == 0 else .023, 'Trim')
-for i in range(8):
+    box(1.83, 1.6, 1.35-i*.2, .068, 2.41, .07 if i % 5 == 0 else .023, 'Trim')
+for i in range(10):
     box(1.81, .44+i*.26, -1.74, .045, .031, 6.18, 'Trim')
 
 # Low hook and suspended ribbed lantern
-box(0, 2.31, .12, .054, .16, .052, 'Iron')
-ring(0, 2.197, .12, .037, .007, 'Brass', True)
+box(0, 2.39, .12, .013, .81, .013, 'Iron')
+ring(0, 1.957, .12, .037, .007, 'Brass', True)
 x = -1.06
-box(x, 2.29, .12, .021, .24, .021, 'Iron')
+box(x, 2.49, .12, .021, .64, .021, 'Iron')
 ring(x, 2.15, .12, .041, .008, 'Brass', True)
 turned(x, 2.1, .12, [(-.06,.19),(-.04,.17),(.008,.06),(.03,.024),(.035,.001)], 'Brass')
 turned(x, 2.1, .12, [(-.34,.077),(-.28,.12),(-.21,.135),(-.13,.13),(-.05,.086)], 'Wick')
@@ -126,25 +126,12 @@ ring(0, -.376, 0, .09, .0015, 'Brass')
 bpy.ops.object.empty_add(location=(0, 0, -.20))
 tongue = bpy.context.object
 tongue.name = 'Tongue'
-turned(0, 0, 0, [(-.265,.0023),(0,.0023)], 'Cord', tongue, 10)
+turned(0, 0, 0, [(-.365,.0023),(0,.0023)], 'Cord', tongue, 10)
 turned(0, 0, 0, [(-.211,.002),(-.203,.012),(-.154,.013),(-.143,.004)], 'Clapper', tongue)
-bpy.ops.object.empty_add(location=(0, 0, -.26))
+bpy.ops.object.empty_add(location=(0, 0, -.36))
 strip = bpy.context.object
 strip.name = 'Streamer'
 strip.parent = tongue
 ring(0, -.009, 0, .008, .003, 'Iron', True, strip)
-verts, faces = [], []
-for i in range(25):
-    t = i/24
-    for side in [-1, 1]:
-        verts.append((side*.049+.04*t*t, .016*sin(7*t)+side*.014*sin(5*t), -.32*t-.014))
-    if i:
-        j = i*2
-        faces.append((j-2, j, j+1, j-1))
-mesh = bpy.data.meshes.new('Note')
-mesh.from_pydata(verts, [], faces)
-obj = bpy.data.objects.new('Note', mesh)
-bpy.context.collection.objects.link(obj)
-obj.data.materials.append(mats['Rice'])
-obj.parent = strip
+# The folding paper is animated from the hull to this pivot in R3F.
 export('windchime')

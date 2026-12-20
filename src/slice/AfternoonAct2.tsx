@@ -20,21 +20,29 @@ export default function AfternoonAct2({handoff, onContinue}: {handoff?: Handoff;
 
   useEffect(() => {
     let ctx: AudioContext | undefined
+    let release: (()=>void) | undefined
     let live = true, frame = 0
     function visibility() {
       if (ctx && ctx.state !== 'closed') void (document.hidden ? ctx.suspend() : ctx.resume())
     }
     play.current = async () => {
+      release?.()
       if (ctx && ctx.state !== 'closed') return
       setMode(handoff ? 'playing' : 'loading')
       setCaption('')
       try {
-        const audio = ctx = new AudioContext()
+        const audio = ctx = new AudioContext({latencyHint:'interactive'})
         await audio.resume()
         const score = await loadPhrase()
         if (!live) return
         const c = clock.current = newCrossing()
         const mix = crossingSound(audio, score, c)
+        release = () => {
+          release=undefined
+          ctx=undefined
+          mix.fade()
+          window.setTimeout(()=>void audio.close(),490)
+        }
         tap.current = () => { if (audio.state === 'running') mix(true) }
         setMode('playing')
         screen.current?.focus()
@@ -45,7 +53,6 @@ export default function AfternoonAct2({handoff, onContinue}: {handoff?: Handoff;
           if (pause > silence + holdCaption) {
             tap.current = () => {}
             setMode('end')
-            void audio.close()
             return
           }
           frame = requestAnimationFrame(tick)
@@ -58,9 +65,18 @@ export default function AfternoonAct2({handoff, onContinue}: {handoff?: Handoff;
         }
       }
     }
+    // Dispatch directly from native keyboard input before React reconciliation.
+    function keydown(event:KeyboardEvent){
+      if(event.target!==screen.current || (event.code!=='Space' && event.key!=='Enter'))return
+      event.preventDefault()
+      if(!event.repeat)tap.current()
+    }
+    window.addEventListener('keydown',keydown,true)
     document.addEventListener('visibilitychange', visibility)
     return () => {
+      window.removeEventListener('keydown',keydown,true)
       live = false
+      release?.()
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', visibility)
       if (ctx && ctx.state !== 'closed') void ctx.close()
@@ -69,14 +85,8 @@ export default function AfternoonAct2({handoff, onContinue}: {handoff?: Handoff;
 
   return <main lang="zh-CN" className="fixed inset-0 grid place-items-center bg-[#101322] text-[#fff6dc]" style={{fontFamily:'Georgia, SimSun, serif'}}>
     <style>{'@keyframes appear {from{opacity:0}to{opacity:1}}'}</style>
-    <div ref={screen} tabIndex={mode === 'playing' ? 0 : -1} role="button" aria-label="星光收拢时，按空格或点一下跳上溪石"
+    <div ref={screen} tabIndex={mode === 'playing' ? 0 : -1} role="button" aria-label="听到两拍提示后，按空格或点一下跳上溪石"
       onPointerDown={e => { if (e.button === 0) { e.currentTarget.focus(); tap.current() } }}
-      onKeyDown={e => {
-        if (e.code === 'Space' || e.key === 'Enter') {
-          e.preventDefault()
-          if (!e.repeat) tap.current()
-        }
-      }}
       className="relative touch-none focus-visible:outline-1 focus-visible:outline-amber-100/40"
       style={{ width:'min(100vw,171.4286vh)', aspectRatio:'12/7' }}>
       <CrossingStage clock={clock} ready={ready} onFailure={handoff?.failed} active={mode === 'playing'}/>
