@@ -66,6 +66,11 @@ export function Village({models,stone,wood,downstream=false,night=false}:{models
   const scene=useMemo(()=>{
     const placements=downstream ? trees.map(([x,z,h],i)=>[x*1.18,z+6,h*(.88+.16*Math.sin(i))]) : trees
     if(downstream){
+      if(night){
+        // The Act 3 porch reaches back to z = -4.84. Keep both wide crowns behind it.
+        placements[6]=[-5.9,-11.7,placements[6][2]]
+        placements[9]=[placements[9][0],-12.5,placements[9][2]]
+      }
       for(let i=0;i<11;i++){
         const z=-21-1.6*Math.sin(i)
         const x=(i-5)*2.5
