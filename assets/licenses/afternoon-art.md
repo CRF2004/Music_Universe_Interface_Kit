@@ -29,6 +29,12 @@ Rebuild by passing its single JPEG path to scripts/key-afternoon.py.
 The 2026-12-20 V2 request covers the same batch's standing beckon pose C,
 keyed from its single JPEG for the three-act slice and its feature branch.
 
+On 2026-12-20 the project supplied the creek background, four Xiaoman
+keyframes and boat from this batch for the golden-slice feature branch
+including processing and push to origin. Rebuild the six public masters
+with `python scripts/key-golden.py ORIGINAL_DIRECTORY` (WebP quality 96).
+The asset build publishes byte-identical hashed copies for manifest loading.
+
 This records project instructions only. Individual artist, generation terms
 and wider commercial redistribution rights were not supplied. Verify these
 before public release or reuse outside this project.

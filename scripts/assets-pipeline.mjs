@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +44,12 @@ function formatBytes(bytes) {
   return `${value.toFixed(2)} ${unit}`;
 }
 
+function isGoldenMaster(asset) {
+  return asset.type === 'texture' && /^golden-slice\/[a-z]+\.webp$/.test(asset.source);
+}
+
 function sourcePathFor(asset) {
+  if (isGoldenMaster(asset)) return path.join(repositoryRoot, 'public', 'assets', asset.source);
   const resolved = path.resolve(sourceRoot, asset.source);
   if (resolved !== sourceRoot && !resolved.startsWith(`${sourceRoot}${path.sep}`)) {
     throw new Error(`Asset "${asset.id ?? '<unknown>'}" escapes assets/source.`);
@@ -237,6 +242,11 @@ async function buildTexture(asset, sourcePath, destination) {
   if (format !== 'webp') throw new Error(`Texture "${asset.id}" currently supports format "webp".`);
 
   const outputPath = path.join(destination, `${asset.id}.webp`);
+  // Already keyed and encoded. Preserve the matte through manifest publication.
+  if (isGoldenMaster(asset)) {
+    await copyFile(sourcePath, outputPath);
+    return outputPath;
+  }
   await sharp(sourcePath)
     .rotate()
     .resize({

@@ -18,6 +18,96 @@
   },
   "assets": [
     {
+      "id": "golden-creek",
+      "type": "texture",
+      "source": "golden-slice/creek.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_twilight_creek_background_1797820672743.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-reach",
+      "type": "texture",
+      "source": "golden-slice/reach.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_keyframe1_sprite_1797820677878.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-crouch",
+      "type": "texture",
+      "source": "golden-slice/crouch.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_keyframe2_crouch_v2_1797820778911.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-leap",
+      "type": "texture",
+      "source": "golden-slice/leap.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_keyframe3_leap_v2_1797820765739.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-scoop",
+      "type": "texture",
+      "source": "golden-slice/scoop.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_keyframe4_scoop_boat_1797820877114.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-boat",
+      "type": "texture",
+      "source": "golden-slice/boat.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided origami_paper_boat_sprite_1797820860423.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
       "id": "slice-beckon",
       "type": "texture",
       "source": "textures/slice-beckon.png",
