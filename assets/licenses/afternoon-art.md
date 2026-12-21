@@ -36,6 +36,11 @@ additional empty-handed reach (3.5) supplied that day. Rebuild the seven public 
 with `python scripts/key-golden.py ORIGINAL_DIRECTORY` (WebP quality 96).
 The asset build publishes byte-identical hashed copies for manifest loading.
 
+The 2026-12-20 five-shot request authorizes the same processing and push
+to the three-act branch for four new backgrounds and four additional
+poses from that batch. Rebuild just those eight with
+`python scripts/key-golden.py ORIGINAL_DIRECTORY planet bridge porch desk cradle beckon tiptoe wave`.
+
 This records project instructions only. Individual artist, generation terms
 and wider commercial redistribution rights were not supplied. Verify these
 before public release or reuse outside this project.

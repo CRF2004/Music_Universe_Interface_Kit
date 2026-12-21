@@ -18,6 +18,126 @@
   },
   "assets": [
     {
+      "id": "golden-planet",
+      "type": "texture",
+      "source": "golden-slice/planet.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided twilight_music_planet_ghibli_v2_1797833482521.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-bridge",
+      "type": "texture",
+      "source": "golden-slice/bridge.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided act1_creek_sluice_bridge_bg_1797833485926.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-porch",
+      "type": "texture",
+      "source": "golden-slice/porch.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided act3_summer_night_veranda_1797833567401.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-desk",
+      "type": "texture",
+      "source": "golden-slice/desk.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided epilogue_twilight_study_desk_window_1797833611935.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-cradle",
+      "type": "texture",
+      "source": "golden-slice/cradle.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_crouching_paper_boat_sprite_1797755493793.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-beckon",
+      "type": "texture",
+      "source": "golden-slice/beckon.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_sprite_beckon_ghibli_1797764119893.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-tiptoe",
+      "type": "texture",
+      "source": "golden-slice/tiptoe.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_tiptoe_windchime_sprite_1797743145087.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-wave",
+      "type": "texture",
+      "source": "golden-slice/wave.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_farewell_wave_sprite_1797743281652.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
       "id": "golden-creek",
       "type": "texture",
       "source": "golden-slice/creek.webp",
