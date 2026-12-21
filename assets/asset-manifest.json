@@ -78,6 +78,21 @@
       "build": { "format": "webp" }
     },
     {
+      "id": "golden-dip",
+      "type": "texture",
+      "source": "golden-slice/dip.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided xiaoman_keyframe_3_5_reach_water_1797823507802.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-20",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-20",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
       "id": "golden-scoop",
       "type": "texture",
       "source": "golden-slice/scoop.webp",

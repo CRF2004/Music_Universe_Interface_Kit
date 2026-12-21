@@ -1,4 +1,4 @@
-import { driftTime } from './timeline'
+import { driftTime, fadeTime, touchTime } from './timeline'
 
 export const sampleRate = 24000
 const { exp, sin, PI } = Math
@@ -41,7 +41,7 @@ export function renderScore() {
     bed[i] = (fast - slow) * (.215 + .006 * sin(t * PI / 3))
     if (t < .6) {
       jump[i] = (white - slow) * .051 * exp(-8 * t)
-      scoop[i] = (fast - slow) * .13 * exp(-5 * t)
+      scoop[i + touchTime * sampleRate] = (fast - slow) * .13 * exp(-5 * t)
     }
   }
   for (let i = 0; i < 110; i++) {
@@ -53,7 +53,7 @@ export function renderScore() {
   tone(ticks, .135, 988, .018, .053)
   for (let i = 0; i < 16; i++) {
     tone(jump, .012 * i, 690 + random() * 1400, .014, .025, 3100)
-    tone(scoop, .003 * i * i, 520 + random() * 780, .026, .042, 2300)
+    tone(scoop, touchTime + .003 * i * i, 520 + random() * 780, .026, .042, 2300)
   }
   for (const note of [50, 57, 64, 66, 73]) key(jump, 0, note, .039)
   tone(jump, .52, 143, .056, .055, -135)
@@ -61,7 +61,7 @@ export function renderScore() {
     key(scoop, at, note, .049)
   }
   for (const [ratio, level, decay] of [[1, .022, .53], [1.003, .014, .4], [2.68, .009, .24], [4.54, .006, .075]]) {
-    tone(scoop, 5.12, 1318 * ratio, level, decay)
+    tone(scoop, 2.58, 1318 * ratio, level, decay)
   }
   for (const accent of [jump, scoop]) {
     for (let i = 0; i < accent.length; i++) accent[i] *= .68
@@ -74,6 +74,8 @@ export function openScore(pcm: ReturnType<typeof renderScore>, muted: boolean) {
   const output = ctx.createGain()
   output.gain.value = muted ? 0 : 1
   output.connect(ctx.destination)
+  const scene = ctx.createGain()
+  scene.connect(output)
   const active = new Set<AudioBufferSourceNode>()
   function play(data: Float32Array, at: number) {
     const node = ctx.createBufferSource()
@@ -81,7 +83,7 @@ export function openScore(pcm: ReturnType<typeof renderScore>, muted: boolean) {
     buffer.getChannelData(0).set(data)
     node.buffer = buffer
     node.loop = data === pcm.bed
-    node.connect(output)
+    node.connect(scene)
     active.add(node)
     node.onended = () => { active.delete(node); node.disconnect() }
     node.start(at)
@@ -89,7 +91,12 @@ export function openScore(pcm: ReturnType<typeof renderScore>, muted: boolean) {
   return {
     ctx,
     mute: (muted: boolean) => output.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, .012),
-    start(at: number) {
+    start(at: number, replay = false) {
+      if (replay) {
+        scene.gain.setValueAtTime(1, at - fadeTime)
+        scene.gain.linearRampToValueAtTime(0, at)
+        scene.gain.linearRampToValueAtTime(1, at + fadeTime)
+      }
       for (const voice of active) voice.stop(at)
       play(pcm.bed, at)
       play(pcm.ticks, at + driftTime - .95)

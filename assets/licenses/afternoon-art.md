@@ -31,7 +31,8 @@ keyed from its single JPEG for the three-act slice and its feature branch.
 
 On 2026-12-20 the project supplied the creek background, four Xiaoman
 keyframes and boat from this batch for the golden-slice feature branch
-including processing and push to origin. Rebuild the six public masters
+including processing and push to origin. The same instructions cover the
+additional empty-handed reach (3.5) supplied that day. Rebuild the seven public masters
 with `python scripts/key-golden.py ORIGINAL_DIRECTORY` (WebP quality 96).
 The asset build publishes byte-identical hashed copies for manifest loading.
 

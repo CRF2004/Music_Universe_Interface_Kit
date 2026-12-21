@@ -89,6 +89,7 @@
   animation-duration: 1s;
 }
 .film[data-stage="scoop"] .line { bottom: 6% }
+.film[data-stage="end"] .hint { animation-duration: .55s }
 @keyframes golden-appear {
   from { opacity: 0 }
   to { opacity: 1 }

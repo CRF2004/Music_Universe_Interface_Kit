@@ -10,6 +10,7 @@ originals = {
     "reach": "xiaoman_keyframe1_sprite_1797820677878.jpg",
     "crouch": "xiaoman_keyframe2_crouch_v2_1797820778911.jpg",
     "leap": "xiaoman_keyframe3_leap_v2_1797820765739.jpg",
+    "dip": "xiaoman_keyframe_3_5_reach_water_1797823507802.jpg",
     "scoop": "xiaoman_keyframe4_scoop_boat_1797820877114.jpg",
     "boat": "origami_paper_boat_sprite_1797820860423.jpg"
 }
@@ -32,6 +33,8 @@ def key(image):
 
 
 for name, filename in originals.items():
+    if len(sys.argv) > 2 and name != sys.argv[2]:
+        continue
     image = Image.open(Path(sys.argv[1]) / filename).convert("RGB")
     if name != "creek":
         image = key(image)

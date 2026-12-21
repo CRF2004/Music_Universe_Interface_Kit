@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { loadArt, paint } from './paint'
 import { openScore, renderScore } from './score'
-import { driftTime, phaseAt, type Phase, type Take } from './timeline'
+import { driftTime, fadeTime, phaseAt, type Phase, type Take } from './timeline'
 import './golden.css'
 
 const prompts: Partial<Record<Phase, string>> = {
   title: '点击或按 Enter 进入',
-  wait: '按空格或点击，一起跳上岸',
+  wait: '按空格或点击起跳',
   land: '按空格或点击，一起捞起纸船',
-  end: '重温这十五秒',
+  end: '再陪她捞一次',
 }
 
 type View = Phase | 'loading' | 'retry' | 'call'
@@ -53,12 +53,16 @@ export default function GoldenSlice() {
       let previous: View = 'loading'
       const draw = () => {
         const now = score.current?.ctx.currentTime ?? performance.now() / 1000
+        if (take?.replay !== undefined && now >= take.replay + fadeTime) {
+          take = { start: take.replay + fadeTime }
+        }
         const phase = phaseAt(take, now)
         const next = phase === 'drift' && take && now >= take.start + driftTime - .95 ? 'call' : phase
         if (previous !== next) show(next)
         previous = next
-        paint(c, art, take, now, reduced.matches)
+        paint(c, art, take, now, reduced.matches, take?.start === restartAt)
       }
+      let restartAt = -1
       const tick = () => {
         draw()
         frame = requestAnimationFrame(tick)
@@ -69,7 +73,11 @@ export default function GoldenSlice() {
           if (sound.ctx.state !== 'running') void sound.ctx.resume().catch(fail)
           const at = sound.ctx.currentTime
           const phase = phaseAt(take, at)
-          if (phase === 'title' || phase === 'end') {
+          if (take && phase === 'end') {
+            take.replay = at
+            restartAt = at + fadeTime
+            sound.start(restartAt, true)
+          } else if (phase === 'title') {
             take = { start: at }
             sound.start(at)
           } else if (take && phase === 'wait') {
@@ -103,7 +111,7 @@ export default function GoldenSlice() {
       <div className="film" data-stage={view}>
         <canvas ref={canvas} width={1920} height={1080} aria-hidden />
         <button ref={action} className="shot" aria-live="polite"
-          aria-label={prompt || line || (view === 'jump' ? '跳上石阶' : '纸船漂向石阶')}
+          aria-label={prompt || line || (view === 'jump' ? '跳上石阶' : view === 'pickup' ? '正捞起纸船' : '纸船漂向石阶')}
           aria-disabled={!prompt || view === 'loading'}
           onPointerDown={e => {
             if (e.isPrimary && e.button === 0) activate()
