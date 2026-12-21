@@ -5,6 +5,7 @@ import WorldRuntimeErrorBoundary from './ui/WorldRuntimeErrorBoundary';
 import WorldStartupFallback from './ui/WorldStartupFallback';
 import { afternoonRelease, AFTERNOON_TITLE } from './project/afternoonEntry';
 import { parseSliceEntry } from './slice/sliceEntry';
+import './index.css';
 
 const play = parseSliceEntry(window.location.search);
 const afternoonPage = afternoonRelease || !!play;

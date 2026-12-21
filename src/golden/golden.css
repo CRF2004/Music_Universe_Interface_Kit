@@ -1,0 +1,101 @@
+.golden {
+  position: fixed;
+  inset: 0;
+  background: #0e121b;
+  display: grid;
+  place-items: center;
+  color: #fff4d5;
+  font-family: "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+}
+
+.film {
+  position: relative;
+  width: min(100vw, 177.77778dvh);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+}
+
+.film canvas, .film .shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.film button {
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.film button:focus-visible {
+  outline: 1px solid #ffe5ad99;
+  outline-offset: -4px;
+}
+.film .shot[aria-disabled=true] { cursor: default }
+.film .shot {
+  text-shadow: 0 1px 6px #140d20, 0 2px 3px #100c17;
+  background: linear-gradient(0deg, #101320bd, transparent 18%);
+}
+.film[data-stage="title"] .shot {
+  background: linear-gradient(0deg, #121523ae, transparent 24%), radial-gradient(ellipse at 34% 35%, #34243b52, transparent 55%);
+}
+.film .sound {
+  position: absolute;
+  top: 2%;
+  right: 1.4%;
+  width: max(32px, 3.4cqw);
+  aspect-ratio: 1;
+  background: #17203370;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.film .sound svg { width: 53%; height: auto; stroke-width: 1.6 }
+.film .shot span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  animation: golden-appear .45s ease both;
+}
+.film .shot .name {
+  top: 26%;
+  left: 34%;
+  font-size: 5.2cqw;
+  letter-spacing: .21em;
+  text-shadow: 0 2px 9px #543528, 0 3px 22px #562920;
+}
+.film .line {
+  bottom: 8.7%;
+  font-size: max(13px, 1.86cqw);
+  letter-spacing: .08em;
+}
+.film .hint {
+  bottom: 3.6%;
+  font: max(11px, 1.16cqw) "Microsoft YaHei", sans-serif;
+  letter-spacing: .12em;
+  color: #ffe1ad;
+}
+.film[data-stage="end"] .hint, .film[data-stage="title"] .hint {
+  bottom: 7%;
+  border: 1px solid #f6dcac99;
+  padding: .82em 1.9em;
+  background: #221a24a8;
+  border-radius: 3em;
+  animation-duration: 1s;
+}
+.film[data-stage="scoop"] .line { bottom: 6% }
+@keyframes golden-appear {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film .shot span { animation: none }
+}
+@media (max-width: 600px) {
+  .film .line { bottom: 11% }
+}

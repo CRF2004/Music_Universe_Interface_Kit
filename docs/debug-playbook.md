@@ -35,6 +35,9 @@
 
 ## 2. Input, UI & Browser Focus
 
+- **Unexpected request during the first Edge playthrough.** Edge fetched the external favicon after the title was ready.
+  Inline the icon for the golden slice and count every request from title readiness through the next replay.
+
 - **Disabled entry buttons in the slice.** React applies autofocus at mount, when the loading button is disabled.
   Remount with a ready-state key and check Enter without first clicking the screen.
 
