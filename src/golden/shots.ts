@@ -1,5 +1,5 @@
 import type { Art } from './paint'
-import { chaseTime, clamp, hangTime, launchTime, latchTime, smooth, type Take } from './timeline'
+import { beckonTime, chaseTime, clamp, hangTime, launchTime, latchTime, smooth, type Take } from './timeline'
 
 type Ctx = CanvasRenderingContext2D
 const { sin, cos, PI } = Math
@@ -186,7 +186,7 @@ export function bridge(c: Ctx, art: Art, take: Take, now: number, t: number) {
   const y = trace(u, 1) - 94 * (1 - launch) + sin(t * 3) * .7
   const size = 1 - .78 * u
   function child() {
-    if (age >= chaseTime) {
+    if (age >= beckonTime) {
       cel(c, art.beckon, 679, 448, 275, .48, t)
     } else if (away < .8) {
       glow(c, 644, 444, 59, 10, '#291e1a9c')
@@ -244,11 +244,9 @@ function paper(c: Ctx, spread: number) {
 }
 
 // Both scenes use this same glass, cord and folded paper. Only the suspension point changes.
-function bell(c: Ctx, angle: number, tail: number, drop = 1) {
+function bell(c: Ctx, angle: number, tail: number, paperSpread?: number) {
   c.save()
   c.rotate(angle)
-  c.save()
-  c.scale(1, drop)
   stroke(c, 'M-3 4 Q0 -7 3 4 L0 27 V72', '#512f2d', 2.1)
   stroke(c, 'M0 3 V70', '#e0a462', .9)
   const glass = new Path2D('M-19 56 C-22 15 22 15 19 56 Q0 63 -19 56Z')
@@ -270,11 +268,10 @@ function bell(c: Ctx, angle: number, tail: number, drop = 1) {
   c.rotate(tail)
   stroke(c, 'M0 0 V25', '#a14e36', 1.7)
   glow(c, 0, 6, 6, 8, '#ffd769')
-  c.restore()
-  c.translate(0, 53 * drop)
-  c.rotate(tail)
-  c.translate(0, 24 * drop)
-  paper(c, 1)
+  if (paperSpread !== undefined) {
+    c.translate(0, 24)
+    paper(c, paperSpread)
+  }
   c.restore()
 }
 
@@ -288,29 +285,23 @@ export function porch(c: Ctx, art: Art, take: Take, now: number, t: number, redu
   }
   const age = take.hang === undefined ? -1 : now - take.hang
   const ring = take.ring === undefined ? -1 : now - take.ring
-  if (age < 0) {
-    cel(c, art.scoop, 464, 524, 223, .53, t)
-    glow(c, 365, 133, 47 + 5 * sin(t * 3), 48, '#ffe287bd')
-    return
-  }
-  if (ring >= 2) cel(c, art.wave, 461, 526, 338, .5, t)
-  else cel(c, art.tiptoe, 437, 533, 401, .57, 0)
+  if (age < 0) cel(c, art.scoop, 464, 524, 223, .53, t)
+  else if (age < hangTime) cel(c, art.tiptoe, 437, 533, 401, .57, 0)
+  else if (ring >= 2) cel(c, art.wave, 461, 526, 338, .5, t)
+  else cel(c, art.reach, 461, 526, 338, .61, t)
 
-  const join = smooth((age - 3) / (hangTime - 3))
+  const attach = age < 0 ? 0 : smooth(age / hangTime)
+  const nudge = age >= 0 && age < hangTime && !reduced ? .055 * sin(PI * attach) : 0
   const swing = ring < 0 || reduced ? 0 : .34 * Math.exp(-.6 * ring) * sin(6 * ring)
   c.save()
   c.translate(364, 135)
-  glow(c, 0, 44, 58, 65, ring < 0 ? '#ffdf8c69' : '#ffe18740')
-  if (age < .75) {
-    const fold = smooth(age / .75)
-    c.drawImage(art.boat, -22 + 5 * fold, -6 + 6 * fold, 44 - 10 * fold, 24 - 9 * fold)
-  } else if (age < 3) {
-    const spread = smooth((age - .75) / 2.25)
-    c.rotate(-.18 * sin(PI * spread))
-    paper(c, spread)
-  } else {
-    bell(c, swing + .035 * sin(t * 2), .08 * sin(t * 3) - swing * 1.4, Math.max(.001, join))
-  }
+  glow(c, 0, 44, 58 + (age < 0 ? 5 * sin(t * 3) : 0), 65, age < 0 ? '#ffe28799' : ring < 0 ? '#ffdf8c69' : '#ffe18740')
+  bell(
+    c,
+    swing + nudge + .035 * sin(t * 2),
+    .08 * sin(t * 3) - swing * 1.4 - nudge * 1.2,
+    age < 0 ? undefined : attach,
+  )
   c.restore()
 }
 
@@ -318,5 +309,5 @@ export function desk(c: Ctx, art: Art, t: number) {
   c.drawImage(art.desk, 0, 0, 960, 540)
   c.translate(480, -4)
   c.scale(1.43, 1.43)
-  bell(c, .09 * sin(t * 2.25) + .032 * sin(t * 3), .14 * sin(t * 3.5 - .8))
+  bell(c, .09 * sin(t * 2.25) + .032 * sin(t * 3), .14 * sin(t * 3.5 - .8), 1)
 }

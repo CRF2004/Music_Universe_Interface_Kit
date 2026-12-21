@@ -10,7 +10,7 @@ const prompts: Partial<Record<View, string>> = {
   sluice: '按住木闸或空格，抬起闸板',
   wait: '点击小满、苔石或石阶，或按空格起跳',
   land: '点击纸船、石阶水边，或按空格捞船',
-  hook: '点击铁钩或按空格，挂起风铃',
+  hook: '点击风铃或按空格，挂上短册',
   chime: '点击风铃或按空格，听听夏天的声音',
 }
 const lines: Partial<Record<View, string>> = {
@@ -26,7 +26,7 @@ const targets: Partial<Record<View, number[][]>> = {
   sluice: [[143, 224, 136, 207]],
   wait: [[511, 285, 94, 150], [490, 398, 151, 58], [572, 340, 193, 68], [340, 423, 169, 64]],
   land: [[540, 363, 102, 52], [606, 360, 148, 56]],
-  hook: [[325, 68, 80, 102]],
+  hook: [[324, 68, 84, 175]],
   chime: [[324, 128, 84, 151]],
 }
 

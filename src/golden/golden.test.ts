@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { boatAt, driftTime, hangTime, initialAct, input, jumpPose, jumpTime, nextCut, phaseAt, step, stone, updateGate, type Take } from './timeline'
+import { beckonTime, boatAt, driftTime, hangTime, initialAct, input, jumpPose, jumpTime, launchTime, nextCut, phaseAt, step, stone, updateGate, type Take } from './timeline'
 import { renderScore, sampleRate } from './score'
 
 test('debug entry selects a fresh act, unknown values return to the gate', () => {
@@ -18,6 +18,9 @@ test('five shots follow the audio clock at three reading speeds', () => {
     input(gate, 1 + wait)
     assert.ok(updateGate(gate, 2.11 + wait))
     assert.equal(updateGate(gate, 5 + wait), false)
+    assert.equal(phaseAt(gate, gate.latch! + beckonTime - .01), 'stream')
+    assert.equal(phaseAt(gate, gate.latch! + beckonTime), 'chase')
+    assert.ok(beckonTime - launchTime >= 1.6 && beckonTime - launchTime <= 2.0)
     const creek: Take = { act: 2, start: nextCut(gate)!.at + .6 }
     const jump = creek.start + driftTime + wait
     assert.equal(input(creek, creek.start + driftTime - .01), undefined)
@@ -27,6 +30,9 @@ test('five shots follow the audio clock at three reading speeds', () => {
     assert.equal(phaseAt(creek, creek.scoop! + .54), 'scoop')
     const porch: Take = { act: 3, start: nextCut(creek)!.at + .6 }
     assert.equal(input(porch, porch.start + wait), 'hang')
+    assert.ok(hangTime >= .95 && hangTime <= 1.1)
+    assert.equal(phaseAt(porch, porch.hang! + hangTime - .01), 'unfold')
+    assert.equal(phaseAt(porch, porch.hang! + hangTime), 'chime')
     assert.equal(input(porch, porch.hang! + hangTime + wait), 'ring')
     assert.equal(phaseAt(porch, porch.ring! + 2), 'wave')
     assert.equal(nextCut(porch)?.to, 'end')

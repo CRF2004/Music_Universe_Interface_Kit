@@ -19,9 +19,10 @@ export type Phase = 'title' | 'sluice' | 'stream' | 'chase' | 'drift' | 'wait' |
   | 'pickup' | 'scoop' | 'hook' | 'unfold' | 'chime' | 'listen' | 'wave' | 'end' | 'transition'
 export const latchTime = 1.1
 export const launchTime = 3.4
+export const beckonTime = launchTime + 1.8
 export const chaseTime = launchTime + 16
 export const driftTime = 14
-export const hangTime = 6.5
+export const hangTime = 1.05
 export const jumpTime = .85
 export const touchTime = .14
 export const liftTime = .26
@@ -37,7 +38,7 @@ export function phaseAt(take: Take | undefined, now: number): Phase {
   if (!take) return 'title'
   if (take.act === 1) {
     if (take.latch === undefined) return 'sluice'
-    return now < take.latch + chaseTime ? 'stream' : 'chase'
+    return now < take.latch + beckonTime ? 'stream' : 'chase'
   }
   if (take.act === 3) {
     if (take.hang === undefined) return 'hook'

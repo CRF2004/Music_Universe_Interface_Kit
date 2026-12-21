@@ -47,7 +47,7 @@ export function paint(c: Ctx, art: Art, shot: Take | 'title' | 'end', now: numbe
   if (fade > 0) {
     c.save()
     c.globalAlpha = fade
-    c.fillStyle = dark ? '#251a24' : '#ffe7be'
+    c.fillStyle = dark ? '#100e16' : '#17141e'
     c.fillRect(0, 0, c.canvas.width, c.canvas.height)
     c.restore()
   }

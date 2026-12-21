@@ -39,6 +39,7 @@
   position: absolute;
   top: 2%;
   right: 1.4%;
+  z-index: 2;
   width: max(32px, 3.4cqw);
   aspect-ratio: 1;
   background: #17203370;
@@ -78,14 +79,20 @@
   left: 3%;
   gap: .8cqw;
   justify-items: start;
+  z-index: 2;
 }
-.film[data-stage=end] .card h1 { font-size: 3.4cqw }
+.film[data-stage=end] .card h1 {
+  font-size: 3.4cqw;
+  text-shadow: 0 2px 14px rgba(14, 10, 18, 0.96), 0 1px 4px rgba(14, 10, 18, 0.92);
+}
 .film[data-stage=end] .card button { font-size: max(12px,1.36cqw) }
 .film[data-stage=end]::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 40% 58% at bottom left, #170f16ee, #2c181a9e 52%, transparent);
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 52% at 14% 92%, rgba(16, 12, 18, 0.88), rgba(22, 16, 22, 0.56) 54%, transparent 100%);
 }
 .film .caption, .film > .hint {
   position: absolute;
