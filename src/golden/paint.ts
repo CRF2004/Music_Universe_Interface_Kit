@@ -1,5 +1,7 @@
-import { boatAt, fadeTime, holdTime, liftTime, touchTime, clamp, jumpPose, smooth, step, stone, type Take } from './timeline'
+import { boatAt, holdTime, liftTime, touchTime, clamp, jumpPose, smooth, step, stone, type Take } from './timeline'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
+
+import { reachForBoat, glow, bridge, porch, planet, desk } from './shots'
 
 export async function loadArt() {
   const manifest = await loadRuntimeAssetManifest()
@@ -10,29 +12,17 @@ export async function loadArt() {
     await img.decode()
     return img
   }
-  const [creek, reach, crouch, leap, dip, scoop, boat] = await Promise.all(
-    ['creek', 'reach', 'crouch', 'leap', 'dip', 'scoop', 'boat'].map(decode))
-  return { creek, reach, crouch, leap, dip, scoop, boat }
+  const [creek, reach, crouch, leap, dip, scoop, boat, planet, bridge, porch, desk, cradle, beckon, tiptoe, wave] = await Promise.all(
+    ['creek', 'reach', 'crouch', 'leap', 'dip', 'scoop', 'boat', 'planet', 'bridge', 'porch', 'desk', 'cradle', 'beckon', 'tiptoe', 'wave'].map(decode))
+  return { creek, reach, crouch, leap, dip, scoop, boat, planet, bridge, porch, desk, cradle, beckon, tiptoe, wave }
 }
-type Art = Awaited<ReturnType<typeof loadArt>>
+export type Art = Awaited<ReturnType<typeof loadArt>>
 type Ctx = CanvasRenderingContext2D
 const tau = 2 * Math.PI
 const { sin, cos } = Math
 
 // Trace the waterline in painting space. Leave both stone silhouettes dry.
 const water = new Path2D('M203 308 L264 303 278 317 344 324 388 355 440 365 577 395 718 426 747 426 820 452 903 484 960 485 960 540 350 540 324 503 295 473 265 440 282 399 210 402 184 371 Z M340 464 Q339 424 426 425 Q506 425 510 473 Q425 510 340 464 Z M497 426 Q512 398 567 402 Q638 409 639 441 Q574 474 497 426 Z')
-
-function glow(c: Ctx, x: number, y: number, rx: number, ry: number, color: string) {
-  c.save()
-  c.translate(x, y)
-  c.scale(rx, ry)
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
-  g.addColorStop(0, color)
-  g.addColorStop(1, 'transparent')
-  c.fillStyle = g
-  c.fillRect(-1, -1, 2, 2)
-  c.restore()
-}
 
 // On equal 280px-high proofs the crown-to-chin distances are 60, 86,
 // 70 and 100px. Pivot over the planted foot pair or the flying pelvis.
@@ -44,17 +34,30 @@ const poses = {
   scoop: { h: 72, pivot: .53 },
 }
 
-export function paint(c: Ctx, art: Art, take: Take | undefined, now: number, reduced: boolean, restarting: boolean) {
-  const t = take ? now - take.start : 0
-  const jump = take?.jump === undefined ? -1 : now - take.jump
-  const scoop = take?.scoop === undefined ? -1 : now - take.scoop
-  const motion = reduced ? 0 : take ? t : now
-  const warmth = smooth((scoop - holdTime) / 3.9)
-  const zoom = reduced ? 1 : 1 + warmth * .03
+export function paint(c: Ctx, art: Art, shot: Take | 'title' | 'end', now: number, reduced: boolean, fade: number, dark: boolean) {
+  const motion = reduced ? 0 : typeof shot === 'string' ? now : now - shot.start
   c.save()
   c.scale(c.canvas.width / 960, c.canvas.height / 540)
-  c.translate(640 * (1 - zoom), 332 * (1 - zoom))
-  c.scale(zoom, zoom)
+  if (shot === 'title') planet(c, art, motion)
+  else if (shot === 'end') desk(c, art, motion)
+  else if (shot.act === 1) bridge(c, art, shot, now, motion)
+  else if (shot.act === 2) bay(c, art, shot, now, reduced, motion)
+  else porch(c, art, shot, now, motion, reduced)
+  c.restore()
+  if (fade > 0) {
+    c.save()
+    c.globalAlpha = fade
+    c.fillStyle = dark ? '#251a24' : '#ffe7be'
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height)
+    c.restore()
+  }
+}
+
+function bay(c: Ctx, art: Art, take: Take, now: number, reduced: boolean, motion: number) {
+  const t = now - take.start
+  const jump = take.jump === undefined ? -1 : now - take.jump
+  const scoop = take.scoop === undefined ? -1 : now - take.scoop
+  const warmth = smooth((scoop - holdTime) / 3.9)
   c.drawImage(art.creek, 0, 0, 960, 540)
   creek(c, motion)
   if (scoop < 1) surface(c, art.boat, t, motion, scoop, reduced)
@@ -83,7 +86,9 @@ export function paint(c: Ctx, art: Art, take: Take | undefined, now: number, red
     c.rotate(.19 * (pose.u - .5))
     c.translate(0, h / 2)
   } else if (cel === 'dip') {
-    pickup(c, img, scoop, t)
+    const { x, y, lift } = grip(t, scoop)
+    const lean = (.42 + .58 * smooth(scoop / touchTime)) * (1 - lift)
+    reachForBoat(c, img, x, y - 13 * (1 - smooth(scoop / touchTime)), lift, lean)
   } else {
     if (jump >= .68 && cel === 'reach') {
       c.scale(-1, 1)
@@ -107,17 +112,6 @@ export function paint(c: Ctx, art: Art, take: Take | undefined, now: number, red
   }
   c.globalAlpha = .17 * warmth
   glow(c, 687, 286, 515, 380, '#ff9935')
-  c.restore()
-  // Keep the reset covered for a frame on either side of the cut.
-  const fade = take?.replay !== undefined ? smooth((now - take.replay) / (fadeTime - .025))
-    : restarting ? 1 - smooth((t - .025) / (fadeTime - .025)) : 0
-  if (fade) {
-    c.save()
-    c.globalAlpha = fade
-    c.fillStyle = '#35242a'
-    c.fillRect(0, 0, c.canvas.width, c.canvas.height)
-    c.restore()
-  }
 }
 
 function creek(c: Ctx, t: number) {
@@ -160,54 +154,6 @@ function grip(t: number, elapsed: number) {
     y: (dock.y - step.y) * (1 - lift) - 38 * lift,
     lift, nudge,
   }
-}
-
-// Keep the legs planted. Separate the arms along the dress and knee contours
-// in the 382 × 480 keyed proof, then bend both elbows towards the same grip.
-const body = new Path2D('M0 0 H382 V480 H126 L126 356 L110 337 Q93 299 131 274 L177 274 L192 247 L173 212 L158 177 L120 169 H0 Z')
-const hands = new Path2D('M0 355 L40 336 L64 354 L83 351 L104 372 L80 421 H0 Z')
-function pickup(c: Ctx, img: HTMLImageElement, elapsed: number, t: number) {
-  const { x, y, lift } = grip(t, elapsed)
-  const lean = (.42 + .58 * smooth(elapsed / touchTime)) * (1 - lift)
-  c.save()
-  c.rotate(-.23 * lean)
-  c.scale(.15, .15)
-  c.translate(-214, -480)
-  c.clip(body)
-  c.drawImage(img, 0, 0, 382, 480)
-  // Restore the small patch of knee hidden under the original forearm.
-  c.fillStyle = '#f1bf96'
-  c.beginPath()
-  c.moveTo(104, 337)
-  c.quadraticCurveTo(134, 242, 187, 290)
-  c.lineTo(210, 302)
-  c.quadraticCurveTo(161, 297, 158, 348)
-  c.lineTo(127, 362)
-  c.fill()
-  c.restore()
-  const handY = y - 13 * (1 - smooth(elapsed / touchTime))
-  const wristX = x + 5, wristY = handY - 5
-  for (const front of [false, true]) {
-    const shoulder = (front ? 7 : -9) - 10 * lean
-    const elbowX = (shoulder + wristX) / 2 + lift * 10
-    const elbowY = (-43 + wristY) / 2 + lift * 11 + lean * 2
-    c.lineJoin = 'round'
-    c.lineCap = 'round'
-    for (const [width, color] of [[.65, '#80503b'], [0, '#e8b290'], [-1.55, front ? '#ffdfbe' : '#f3c09a']] as const) {
-      c.strokeStyle = color
-      c.lineWidth = (front ? 6 : 5) + width
-      c.beginPath()
-      c.moveTo(shoulder, -43 + (front ? 0 : 3) * lean)
-      c.lineTo(elbowX, elbowY)
-      c.lineTo(wristX + (front ? 2 : -3), wristY)
-      c.stroke()
-    }
-  }
-  c.translate(x, handY)
-  c.scale(.15, .15)
-  c.translate(-34, -405)
-  c.clip(hands)
-  c.drawImage(img, 0, 0, 382, 480)
 }
 
 function liftedBoat(c: Ctx, boat: HTMLImageElement, t: number, elapsed: number) {

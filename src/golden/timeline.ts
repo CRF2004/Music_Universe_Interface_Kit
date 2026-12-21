@@ -1,11 +1,31 @@
-export type Take = { start: number; jump?: number; scoop?: number; replay?: number }
-export type Phase = 'title' | 'drift' | 'wait' | 'jump' | 'land' | 'pickup' | 'scoop' | 'end' | 'replay'
-export const driftTime = 5.25
+export type Act = 1 | 2 | 3
+export function initialAct(search: string): Act {
+  const act = new URLSearchParams(search).get('act')
+  return act === '2' ? 2 : act === '3' ? 3 : 1
+}
+
+export type Take = {
+  act: Act
+  start: number
+  press?: number
+  latch?: number
+  jump?: number
+  scoop?: number
+  hang?: number
+  ring?: number
+}
+
+export type Phase = 'title' | 'sluice' | 'stream' | 'chase' | 'drift' | 'wait' | 'jump' | 'land'
+  | 'pickup' | 'scoop' | 'hook' | 'unfold' | 'chime' | 'listen' | 'wave' | 'end' | 'transition'
+export const latchTime = 1.1
+export const launchTime = 3.4
+export const chaseTime = launchTime + 16
+export const driftTime = 14
+export const hangTime = 6.5
 export const jumpTime = .85
 export const touchTime = .14
 export const liftTime = .26
 export const holdTime = .54
-export const endingTime = holdTime + 4
 export const fadeTime = .175
 export const clamp = (t: number) => Math.max(0, Math.min(1, t))
 export function smooth(t: number) {
@@ -15,13 +35,46 @@ export function smooth(t: number) {
 
 export function phaseAt(take: Take | undefined, now: number): Phase {
   if (!take) return 'title'
-  if (take.replay !== undefined) return 'replay'
-  if (take.scoop !== undefined) {
-    if (now < take.scoop + holdTime) return 'pickup'
-    return now >= take.scoop + endingTime ? 'end' : 'scoop'
+  if (take.act === 1) {
+    if (take.latch === undefined) return 'sluice'
+    return now < take.latch + chaseTime ? 'stream' : 'chase'
   }
+  if (take.act === 3) {
+    if (take.hang === undefined) return 'hook'
+    if (now < take.hang + hangTime) return 'unfold'
+    if (take.ring === undefined) return 'chime'
+    return now < take.ring + 2 ? 'listen' : 'wave'
+  }
+  if (take.scoop !== undefined) return now < take.scoop + holdTime ? 'pickup' : 'scoop'
   if (take.jump !== undefined) return now >= take.jump + jumpTime ? 'land' : 'jump'
   return now >= take.start + driftTime ? 'wait' : 'drift'
+}
+
+export type Cut = { to: Act | 'end'; at: number; duration: number; dark?: boolean }
+export function nextCut(take: Take): Cut | undefined {
+  if (take.latch !== undefined) return { to: 2, at: take.latch + chaseTime + 1.6, duration: .6 }
+  if (take.scoop !== undefined) return { to: 3, at: take.scoop + holdTime + 2.4, duration: .6 }
+  if (take.ring !== undefined) return { to: 'end', at: take.ring + 5.2, duration: .7 }
+}
+
+export function input(take: Take, now: number) {
+  switch (phaseAt(take, now)) {
+    case 'sluice': take.press ??= now; return
+    case 'wait': take.jump = now; return 'jump'
+    case 'land': take.scoop = now; return 'scoop'
+    case 'hook': take.hang = now; return 'hang'
+    case 'chime': take.ring = now; return 'ring'
+  }
+}
+
+export function updateGate(take: Take, now: number, released = false) {
+  if (take.press === undefined || take.latch !== undefined) return false
+  if (now >= take.press + latchTime) {
+    take.latch = take.press + latchTime
+    return true
+  }
+  if (released) take.press = undefined
+  return false
 }
 
 export const stone = { x: 557, y: 419 }
