@@ -8,6 +8,7 @@ export type Take = {
   act: Act
   start: number
   press?: number
+  release?: { at: number; height: number }
   latch?: number
   jump?: number
   scoop?: number
@@ -18,10 +19,11 @@ export type Take = {
 export type Phase = 'title' | 'sluice' | 'stream' | 'chase' | 'drift' | 'wait' | 'jump' | 'land'
   | 'pickup' | 'scoop' | 'hook' | 'unfold' | 'chime' | 'listen' | 'wave' | 'end' | 'transition'
 export const latchTime = 1.1
-export const launchTime = 3.4
-export const beckonTime = launchTime + 1.8
-export const chaseTime = launchTime + 16
-export const driftTime = 14
+export const launchTime = 2.8
+export const beckonTime = launchTime + 4.8
+export const driftTime = 6.5
+export const landingTime = .52
+export const dropTime = .34
 export const hangTime = 1.05
 export const jumpTime = .85
 export const touchTime = .14
@@ -53,7 +55,7 @@ export function phaseAt(take: Take | undefined, now: number): Phase {
 
 export type Cut = { to: Act | 'end'; at: number; duration: number; dark?: boolean }
 export function nextCut(take: Take): Cut | undefined {
-  if (take.latch !== undefined) return { to: 2, at: take.latch + chaseTime + 1.6, duration: .6 }
+  if (take.latch !== undefined) return { to: 2, at: take.latch + beckonTime + 1.6, duration: .6 }
   if (take.scoop !== undefined) return { to: 3, at: take.scoop + holdTime + 2.4, duration: .6 }
   if (take.ring !== undefined) return { to: 'end', at: take.ring + 5.2, duration: .7 }
 }
@@ -74,8 +76,18 @@ export function updateGate(take: Take, now: number, released = false) {
     take.latch = take.press + latchTime
     return true
   }
-  if (released) take.press = undefined
+  if (released) {
+    take.release = { at: now, height: gateHeight(take, now) }
+    take.press = undefined
+  }
   return false
+}
+
+export function gateHeight(take: Take, now: number) {
+  if (take.latch !== undefined) return 1
+  const rest = take.release
+  const remaining = rest ? rest.height * (1 - smooth(((take.press ?? now) - rest.at) / .5)) : 0
+  return take.press === undefined ? remaining : remaining + (1 - remaining) * clamp((now - take.press) / latchTime)
 }
 
 export const stone = { x: 557, y: 419 }
@@ -87,9 +99,9 @@ export function jumpPose(t: number) {
   const lift = 4 * u * (1 - u)
   const x = stone.x + (step.x - stone.x) * u
   const ground = stone.y + (step.y - stone.y) * u
-  const cel = t < 0 || t >= .68 ? 'reach' : t < .14 || t >= .52 ? 'crouch' : 'leap'
+  const cel = t < 0 || t >= .68 ? 'reach' : t < .14 || t >= landingTime ? 'crouch' : 'leap'
   const load = t < 0 ? 0 : t < .14 ? Math.sin(Math.PI * t / .14)
-    : t < .52 ? 0 : t < .68 ? Math.sin(Math.PI * (t - .52) / .16)
+    : t < landingTime ? 0 : t < .68 ? Math.sin(Math.PI * (t - landingTime) / .16)
     : -Math.sin(Math.PI * clamp((t - .68) / .17)) * .3
   return { cel, x, ground, y: ground - 53 * lift, lift, load, u }
 }

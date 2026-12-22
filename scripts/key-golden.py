@@ -6,6 +6,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 originals = {
+    "gate": "japanese_wooden_sluice_gate_board_1797868291169.jpg",
+    "falls": "ghibli_creek_sluice_waterfall_sprite_1797868294016.jpg",
     "planet": "twilight_music_planet_ghibli_v2_1797833482521.jpg",
     "bridge": "act1_creek_sluice_bridge_bg_1797833485926.jpg",
     "porch": "act3_summer_night_veranda_1797833567401.jpg",
@@ -40,12 +42,25 @@ def key(image):
     return cut.crop(solid.getbbox())
 
 
+def water(image):
+    # Recover straight colour from black-backed washes. Keep the brightest
+    # channel's hue and suppress JPEG noise in the clear margins.
+    rgb = np.array(image, dtype=np.float32)
+    peak = rgb.max(axis=2)
+    alpha = np.clip((peak - 9) / 225, 0, 1)
+    rgb /= np.maximum(.14, peak / 240)[:, :, None]
+    cut = Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
+    matte = Image.fromarray(np.uint8(255 * alpha)).filter(ImageFilter.GaussianBlur(.7))
+    cut.putalpha(matte)
+    return cut.crop(matte.point(lambda a: 255 if a > 30 else 0).getbbox())
+
+
 for name, filename in originals.items():
     if len(sys.argv) > 2 and name not in sys.argv[2:]:
         continue
     image = Image.open(Path(sys.argv[1]) / filename).convert("RGB")
     if name not in {"creek", "planet", "bridge", "porch", "desk"}:
-        image = key(image)
+        image = water(image) if name == "falls" else key(image)
         image.thumbnail((800, 800), Image.Resampling.LANCZOS)
     print(name, image.size)
     image.save(target / f"{name}.webp", quality=96, method=6)

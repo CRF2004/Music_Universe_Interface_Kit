@@ -2,10 +2,36 @@ import { useEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { loadArt, paint } from './paint'
 import { openScore, renderScore } from './score'
-import { fadeTime, initialAct, input, nextCut, phaseAt, smooth, updateGate, type Act, type Cut, type Phase, type Take } from './timeline'
+import { fadeTime, gateHeight, initialAct, input, nextCut, phaseAt, smooth, updateGate, type Act, type Cut, type Phase, type Take } from './timeline'
+import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import './golden.css'
 
 type View = Phase | 'loading' | 'retry'
+
+async function loadPiano() {
+  const manifest = await loadRuntimeAssetManifest()
+  const track = findRuntimeAsset(manifest, 'slice-one-summers-day', 'audio')
+  const url = resolveRuntimeAssetUrl(track.url, import.meta.env.BASE_URL)
+  const response = await fetch(url, { signal: AbortSignal.timeout(30000) })
+  if (!response.ok) throw new Error('Piano unavailable')
+  return new OfflineAudioContext(2, 1, 48000).decodeAudioData(await response.arrayBuffer())
+}
+
+const poems = {
+  title: ['童年的夏天再热也热不进心里。', '《读者》2020年第16期 · 朱德庸'],
+  bridge: ['泉涌成溪，溪汇成河……\n或许是重力使然，\n或许是因为某种向往。', '《读者》2026年第21期'],
+  bay: ['溪水匆匆流过，我不追赶，\n只把叶尖垂向水面，\n承接路过的风。', '《读者校园版》2026年第5期'],
+  porch: ['我相信，萤火虫的身体里住着夏天……\n有一盏小小的灯笼，\n在夜色中缓缓前行。', '《读者校园版》2026年第7期'],
+  end: ['时光是一串风铃……\n聆听池水轻抚尘埃落定的风声，\n铃声环绕过来。', '《读者》2026年第18期'],
+}
+function poemFor(view: View) {
+  switch (view) {
+    case 'title': case 'end': return view
+    case 'stream': case 'chase': return 'bridge'
+    case 'drift': case 'wait': case 'jump': case 'land': case 'pickup': case 'scoop': return 'bay'
+    case 'hook': case 'unfold': case 'chime': case 'listen': case 'wave': return 'porch'
+  }
+}
 const prompts: Partial<Record<View, string>> = {
   sluice: '按住木闸或空格，抬起闸板',
   wait: '点击小满、苔石或石阶，或按空格起跳',
@@ -34,6 +60,7 @@ export default function GoldenSlice() {
   const [view, show] = useState<View>('loading')
   const [muted, mute] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const controls = useRef<HTMLDivElement>(null)
   const action = useRef<HTMLButtonElement>(null)
   const advance = useRef<(act?: Act) => void>(() => {})
   const release = useRef(() => {})
@@ -70,20 +97,25 @@ export default function GoldenSlice() {
     function keyUp(e: KeyboardEvent) {
       if (e.key === ' ' || e.key === 'Enter') release.current()
     }
-    loadArt().then(art => {
+    Promise.all([loadArt(), loadPiano().catch(error => {
+      console.warn('钢琴录音无法加载，使用本地合成伴奏。', error)
+      return undefined
+    })]).then(([art, recording]) => {
       if (cancelled) return
       if (!c) return fail()
       const pcm = renderScore()
+      const sound = score.current = openScore(pcm, isMuted.current, recording)
+      const titleStart = performance.now()
+      let endStart = 0
       let previous: View = 'loading'
       const gate = (released: boolean) => {
-        const sound = score.current
-        if (typeof shot === 'string' || !sound) return
+        if (typeof shot === 'string' || shot.act !== 1) return
         if (updateGate(shot, sound.ctx.currentTime, released)) sound.cue('latch', sound.ctx.currentTime)
+        sound.gate(gateHeight(shot, sound.ctx.currentTime))
       }
       release.current = () => gate(true)
       const draw = () => {
-        const sound = score.current
-        const now = sound?.ctx.currentTime ?? performance.now() / 1000
+        const now = sound.ctx.currentTime
         gate(false)
         if (!cut && typeof shot !== 'string') cut = nextCut(shot)
         let fade = 0
@@ -91,17 +123,24 @@ export default function GoldenSlice() {
           const progress = (now - cut.at) / cut.duration
           fade = smooth((1 - Math.abs(2 * progress - 1)) * 1.12)
           if (progress >= .5 && (typeof shot === 'string' ? shot : shot.act) !== cut.to) {
+            if (cut.to === 'end') endStart = cut.at + cut.duration
             shot = cut.to === 'end' ? 'end' : { act: cut.to, start: cut.at + cut.duration }
           }
           if (progress >= 1) cut = undefined
         }
         const phase = fade > 0 ? 'transition' : typeof shot === 'string' ? shot : phaseAt(shot, now)
         if (previous !== phase) {
-          if (lines[phase]) sound?.cue('ticks', now)
+          if (lines[phase]) sound.cue('ticks', now)
           previous = phase
           show(phase)
         }
-        paint(c, art, shot, now, reduced.matches, fade, !!cut?.dark)
+        const time = shot === 'title' ? (performance.now() - titleStart) / 1000 : shot === 'end' ? now - endStart : now
+        const energy = reduced.matches ? 0 : sound.energy()
+        const { x, y, zoom } = paint(c, art, shot, time, reduced.matches, fade, !!cut?.dark, energy)
+        if (controls.current) {
+          controls.current.style.transformOrigin = x / 9.6 + '% ' + y / 5.4 + '%'
+          controls.current.style.transform = 'scale(' + zoom + ')'
+        }
       }
       const tick = () => {
         draw()
@@ -109,14 +148,13 @@ export default function GoldenSlice() {
       }
       advance.current = act => {
         try {
-          const sound = score.current ??= openScore(pcm, isMuted.current)
           if (sound.ctx.state !== 'running') void sound.ctx.resume().catch(fail)
           const now = sound.ctx.currentTime
           if (cut || previous === 'transition') return
           if (typeof shot === 'string') {
             const replay = shot === 'end'
             cut = { to: act ?? initialAct(location.search), at: now, duration: replay ? 2 * fadeTime : .5, dark: replay }
-            sound.start(replay ? now + fadeTime : now, replay)
+            sound.start(replay ? now + fadeTime : now, replay, cut.to === 1)
           } else {
             const cue = input(shot, now)
             if (cue) sound.cue(cue, now)
@@ -139,10 +177,15 @@ export default function GoldenSlice() {
   useEffect(() => { action.current?.focus({ preventScroll: true }) }, [view])
   const prompt = prompts[view]
   const line = lines[view]
+  const poem = poemFor(view)
   return (
     <main className="golden">
       <div className="film" data-stage={view}>
         <canvas ref={canvas} width={1920} height={1080} aria-hidden />
+        {poem && <aside key={poem} className={'thought ' + poem} aria-label="我的独白">
+          <span>{poems[poem][0]}</span>
+          <small>{poems[poem][1]}</small>
+        </aside>}
         {view === 'loading' && <span className="hint">正在铺开画卷…</span>}
         {view === 'retry' && <button className="hint" ref={action} onClick={() => location.reload()}>加载失败，点击重试</button>}
         {(view === 'title' || view === 'end') && <div className="card">
@@ -156,7 +199,8 @@ export default function GoldenSlice() {
           {line && <span className="line">{line}</span>}
           {prompt && <span className="hint">{prompt}</span>}
         </div>
-        {targets[view]?.map(([x,y,w,h], i) => (
+        <div ref={controls} className="controls">
+          {targets[view]?.map(([x,y,w,h], i) => (
           <button key={i} className="target" ref={i ? undefined : action} tabIndex={i ? -1 : 0}
             style={{ left: x / 9.6 + '%', top: y / 5.4 + '%', width: w / 9.6 + '%', height: h / 5.4 + '%' }}
             aria-label={prompt}
@@ -172,7 +216,8 @@ export default function GoldenSlice() {
               e.preventDefault()
               if (!e.repeat) advance.current()
             }} />
-        ))}
+          ))}
+        </div>
         <button className="sound" aria-label={muted ? '开启声音' : '静音'}
           onClick={() => {
             isMuted.current = !muted

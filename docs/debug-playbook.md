@@ -35,6 +35,9 @@
 
 ## 2. Input, UI & Browser Focus
 
+- **Edge smoke checks after resizing the home canvas.** Changing viewport and motion settings can reload the home models and sound.
+  Let the page reach network idle before navigating to the next entry to avoid aborting these requests on unload.
+
 - **Unexpected request during the first Edge playthrough.** Edge fetched the external favicon after the title was ready.
   Inline the icon for the golden slice and count every request from title readiness through the next replay.
 

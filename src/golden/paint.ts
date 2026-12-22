@@ -1,4 +1,5 @@
-import { boatAt, holdTime, liftTime, touchTime, clamp, jumpPose, smooth, step, stone, type Take } from './timeline'
+import { boatAt, dropTime, holdTime, landingTime, liftTime, touchTime, clamp, jumpPose, smooth, step, stone, type Take } from './timeline'
+import { cameraAt } from './camera'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 
 import { reachForBoat, glow, bridge, porch, planet, desk } from './shots'
@@ -12,9 +13,9 @@ export async function loadArt() {
     await img.decode()
     return img
   }
-  const [creek, reach, crouch, leap, dip, scoop, boat, planet, bridge, porch, desk, cradle, beckon, tiptoe, wave] = await Promise.all(
-    ['creek', 'reach', 'crouch', 'leap', 'dip', 'scoop', 'boat', 'planet', 'bridge', 'porch', 'desk', 'cradle', 'beckon', 'tiptoe', 'wave'].map(decode))
-  return { creek, reach, crouch, leap, dip, scoop, boat, planet, bridge, porch, desk, cradle, beckon, tiptoe, wave }
+  const [creek, reach, crouch, leap, dip, scoop, boat, planet, bridge, porch, desk, cradle, beckon, tiptoe, wave, gate, falls] = await Promise.all(
+    ['creek', 'reach', 'crouch', 'leap', 'dip', 'scoop', 'boat', 'planet', 'bridge', 'porch', 'desk', 'cradle', 'beckon', 'tiptoe', 'wave', 'gate', 'falls'].map(decode))
+  return { creek, reach, crouch, leap, dip, scoop, boat, planet, bridge, porch, desk, cradle, beckon, tiptoe, wave, gate, falls }
 }
 export type Art = Awaited<ReturnType<typeof loadArt>>
 type Ctx = CanvasRenderingContext2D
@@ -34,15 +35,18 @@ const poses = {
   scoop: { h: 72, pivot: .53 },
 }
 
-export function paint(c: Ctx, art: Art, shot: Take | 'title' | 'end', now: number, reduced: boolean, fade: number, dark: boolean) {
+export function paint(c: Ctx, art: Art, shot: Take | 'title' | 'end', now: number, reduced: boolean, fade: number, dark: boolean, energy: number) {
   const motion = reduced ? 0 : typeof shot === 'string' ? now : now - shot.start
+  const camera = cameraAt(shot, now, reduced)
+  const { zoom, x, y } = camera
   c.save()
   c.scale(c.canvas.width / 960, c.canvas.height / 540)
-  if (shot === 'title') planet(c, art, motion)
-  else if (shot === 'end') desk(c, art, motion)
-  else if (shot.act === 1) bridge(c, art, shot, now, motion)
-  else if (shot.act === 2) bay(c, art, shot, now, reduced, motion)
-  else porch(c, art, shot, now, motion, reduced)
+  c.transform(zoom, 0, 0, zoom, x * (1 - zoom), y * (1 - zoom))
+  if (shot === 'title') planet(c, art, motion, energy)
+  else if (shot === 'end') desk(c, art, motion, energy)
+  else if (shot.act === 1) bridge(c, art, shot, now, motion, energy)
+  else if (shot.act === 2) bay(c, art, shot, now, reduced, motion, energy)
+  else porch(c, art, shot, now, motion, reduced, energy)
   c.restore()
   if (fade > 0) {
     c.save()
@@ -51,15 +55,16 @@ export function paint(c: Ctx, art: Art, shot: Take | 'title' | 'end', now: numbe
     c.fillRect(0, 0, c.canvas.width, c.canvas.height)
     c.restore()
   }
+  return camera
 }
 
-function bay(c: Ctx, art: Art, take: Take, now: number, reduced: boolean, motion: number) {
+function bay(c: Ctx, art: Art, take: Take, now: number, reduced: boolean, motion: number, energy: number) {
   const t = now - take.start
   const jump = take.jump === undefined ? -1 : now - take.jump
   const scoop = take.scoop === undefined ? -1 : now - take.scoop
   const warmth = smooth((scoop - holdTime) / 3.9)
   c.drawImage(art.creek, 0, 0, 960, 540)
-  creek(c, motion)
+  creek(c, motion, energy)
   if (scoop < 1) surface(c, art.boat, t, motion, scoop, reduced)
 
   const pose = jumpPose(jump)
@@ -101,10 +106,10 @@ function bay(c: Ctx, art: Art, take: Take, now: number, reduced: boolean, motion
   if (cel === 'dip') liftedBoat(c, art.boat, t, scoop)
   if (!reduced) {
     spray(c, stone.x + 28, stone.y - 16, jump - .14)
-    spray(c, step.x, step.y, jump - .52, .32)
+    spray(c, step.x, step.y, jump - landingTime, .32)
   }
   c.globalCompositeOperation = 'screen'
-  c.globalAlpha = .2 + .26 * warmth + .026 * sin(motion * 2)
+  c.globalAlpha = .17 + .26 * warmth + .026 * sin(motion * 2) + .15 * energy
   glow(c, 612, 169, 89, 95, '#ffa03a')
   if (cel === 'scoop') {
     c.globalAlpha = .36 * smooth((scoop - holdTime) / .24)
@@ -114,11 +119,11 @@ function bay(c: Ctx, art: Art, take: Take, now: number, reduced: boolean, motion
   glow(c, 687, 286, 515, 380, '#ff9935')
 }
 
-function creek(c: Ctx, t: number) {
+function creek(c: Ctx, t: number, energy: number) {
   c.save()
   c.clip(water, 'evenodd')
   c.globalCompositeOperation = 'screen'
-  c.globalAlpha = .36 + .14 * sin(2 * t)
+  c.globalAlpha = .32 + .14 * sin(2 * t) + .16 * energy
   glow(c, 614, 493, 42, 54, '#ffab38')
   glow(c, 735, 483, 100, 82, '#f79b43')
   for (let i = 0; i < 138; i++) {
@@ -126,7 +131,7 @@ function creek(c: Ctx, t: number) {
     const phase = i * 2.39 + t * (1.3 + i % 3 * .24)
     const x = (lantern ? 612 + 6 * sin(i * 5) : 172 + (i * 127) % 714) + 4 * sin(phase)
     const y = (lantern ? 471 + i * 3.1 : 322 + (i * 71) % 215) + cos(phase)
-    c.globalAlpha = (.5 + .5 * sin(phase)) ** 3 * (lantern ? .55 : .29)
+    c.globalAlpha = (.5 + .5 * sin(phase)) ** 3 * (lantern ? .55 : .29) * (.8 + .5 * energy)
     c.fillStyle = lantern || x < 261 ? '#ffe2a4' : '#d3eafa'
     c.beginPath()
     c.ellipse(x, y, 2 + i % 9, .35 + i % 4 * .16, 0, 0, tau)
@@ -137,7 +142,7 @@ function creek(c: Ctx, t: number) {
   for (let i = 1; i <= 21; i++) {
     const x = 81 + i * 113 % 809 + 13 * sin(t * .61 + i)
     const y = 201 + i * 79 % 154 + 8 * cos(t * .85 + i * 7)
-    c.globalAlpha = (.5 + .5 * sin(t * 1.8 + i * 1.33)) ** 2
+    c.globalAlpha = (.5 + .5 * sin(t * 1.8 + i * 1.33)) ** 2 * (.68 + .32 * energy)
     glow(c, x, y, 6, 6, '#e2f26a99')
     glow(c, x, y, 1.7, 1.7, '#ffffbd')
   }
@@ -207,7 +212,7 @@ function surface(c: Ctx, boat: HTMLImageElement, t: number, motion: number, elap
   }
   if (!reduced) {
     for (let i = 0; i < 3; i++) {
-      const release = .34 + i * .063
+      const release = dropTime + i * .063
       const u = (elapsed - release) / (.16 + i * .04)
       if (u < 0 || u > 1) continue
       const drop = grip(t - elapsed + release, release)

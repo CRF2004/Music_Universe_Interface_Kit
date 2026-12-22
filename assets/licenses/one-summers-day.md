@@ -7,6 +7,7 @@ Recording credit follows the supplied filename. The source SHA-256 is
 
 The owner requested reuse of this recording for the Act II demo on 2026-12-19.
 The same request covers the closing phrase for the Act III demo on 2026-12-19.
+On 2026-12-21 the owner requested the same recording for the five-shot 2.5D demo.
 
 This records the owner's demo instruction only. Original download page and
 rightsholder licensing terms were not supplied. Commercial use and further

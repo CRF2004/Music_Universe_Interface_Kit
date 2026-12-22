@@ -41,6 +41,10 @@ to the three-act branch for four new backgrounds and four additional
 poses from that batch. Rebuild just those eight with
 `python scripts/key-golden.py ORIGINAL_DIRECTORY planet bridge porch desk cradle beckon tiptoe wave`.
 
+On 2026-12-21 the owner supplied the sluice board and waterfall from that
+batch for processing and push to the art/music feature branch. Rebuild with
+`python scripts/key-golden.py ORIGINAL_DIRECTORY gate falls` (WebP quality 96).
+
 This records project instructions only. Individual artist, generation terms
 and wider commercial redistribution rights were not supplied. Verify these
 before public release or reuse outside this project.

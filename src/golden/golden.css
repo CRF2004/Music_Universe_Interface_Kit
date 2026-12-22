@@ -10,6 +10,7 @@
 
 .film {
   position: relative;
+  overflow: hidden;
   width: min(100vw, 177.77778dvh);
   aspect-ratio: 16 / 9;
   container-type: inline-size;
@@ -122,7 +123,48 @@
   letter-spacing: .12em;
   color: #ffe1ad;
 }
-.film .target { position: absolute }
+.film .controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.film .target { position: absolute; pointer-events: auto }
+.film .thought {
+  position: absolute;
+  left: 4%;
+  top: 8%;
+  writing-mode: vertical-rl;
+  white-space: pre;
+  pointer-events: none;
+  font: max(13px, 1.58cqw)/1.85 "Songti SC", "SimSun", serif;
+  letter-spacing: .12em;
+  color: #fff2d7;
+  text-shadow: 0 1px 4px #14101a, 0 0 10px #14101a;
+  animation: thought-in 1.3s ease both;
+}
+.film .thought::before {
+  content: "";
+  position: absolute;
+  inset: -6cqw -5cqw;
+  background: radial-gradient(ellipse, #13182791 20%, transparent 72%);
+}
+.film .thought span, .film .thought small { position: relative; display: block }
+.film .thought small {
+  font-size: max(10px, .94cqw);
+  opacity: .77;
+  margin-right: .65em;
+  letter-spacing: .06em;
+}
+.film .thought.title, .film .thought.end { left: auto; right: 7%; top: 12% }
+.film .thought.bridge { left: 2.6%; top: 4% }
+.film .thought.end { right: 3.6%; top: 14% }
+@keyframes thought-in {
+  from { opacity: 0; transform: translateY(.5em) }
+  to { opacity: 1; transform: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film .thought { animation: none }
+}
 .film .target:focus-visible { outline: none }
 .film .target:focus-visible:first-of-type::after {
   content: "";

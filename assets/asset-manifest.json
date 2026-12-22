@@ -18,6 +18,36 @@
   },
   "assets": [
     {
+      "id": "golden-gate",
+      "type": "texture",
+      "source": "golden-slice/gate.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided japanese_wooden_sluice_gate_board_1797868291169.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-21",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-21",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
+      "id": "golden-falls",
+      "type": "texture",
+      "source": "golden-slice/falls.webp",
+      "license": {
+        "spdx": "LicenseRef-Afternoon-Project-Art",
+        "author": "Music Universe project (supplied artwork)",
+        "provenance": "Project-provided ghibli_creek_sluice_waterfall_sprite_1797868294016.jpg processed with scripts/key-golden.py.",
+        "sourceUrl": "repo:assets/licenses/afternoon-art.md",
+        "accessedAt": "2026-12-21",
+        "licenseVersion": "Project-supplied slice artwork, 2026-12-21",
+        "licenseFile": "assets/licenses/afternoon-art.md"
+      },
+      "build": { "format": "webp" }
+    },
+    {
       "id": "golden-planet",
       "type": "texture",
       "source": "golden-slice/planet.webp",

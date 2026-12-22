@@ -1,7 +1,33 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { beckonTime, boatAt, driftTime, hangTime, initialAct, input, jumpPose, jumpTime, launchTime, nextCut, phaseAt, step, stone, updateGate, type Take } from './timeline'
-import { renderScore, sampleRate } from './score'
+import { cutoff, renderScore, sampleRate } from './score'
+import { cameraAt } from './camera'
+import { gateHeight } from './timeline'
+
+test('camera always covers the frame and respects reduced motion', () => {
+  for (const shot of ['title', {act: 1, start: 0, press: 1, latch: 2.1}, {act: 2, start: 0, jump: 7, scoop: 8},
+    {act: 3, start: 0, hang: 1, ring: 2.1}, 'end'] as const) {
+    for (let now = 0; now < 40; now += .05) {
+      const {zoom, x, y} = cameraAt(shot, now, false)
+      assert.ok(zoom >= 1 && zoom <= 1.08)
+      assert.ok(x >= 0 && x <= 960 && y >= 0 && y <= 540)
+      assert.equal(cameraAt(shot, now, true).zoom, 1)
+    }
+  }
+})
+
+test('the filter follows a released gate back to its closed position', () => {
+  const take: Take = {act: 1, start: 0}
+  input(take, 0)
+  updateGate(take, .55, true)
+  assert.equal(gateHeight(take, .55), .5)
+  assert.ok(cutoff(gateHeight(take, .8)) > 420)
+  assert.equal(cutoff(gateHeight(take, 1.1)), 420)
+  input(take, 2)
+  updateGate(take, 3.1)
+  assert.equal(cutoff(gateHeight(take, 4)), 18000)
+})
 
 test('debug entry selects a fresh act, unknown values return to the gate', () => {
   assert.deepEqual(['1','2','3','4',''].map(act => initialAct('?act=' + act)), [1,2,3,1,1])
@@ -20,7 +46,8 @@ test('five shots follow the audio clock at three reading speeds', () => {
     assert.equal(updateGate(gate, 5 + wait), false)
     assert.equal(phaseAt(gate, gate.latch! + beckonTime - .01), 'stream')
     assert.equal(phaseAt(gate, gate.latch! + beckonTime), 'chase')
-    assert.ok(beckonTime - launchTime >= 1.6 && beckonTime - launchTime <= 2.0)
+    assert.equal(beckonTime - launchTime, 4.8)
+    assert.equal(nextCut(gate)!.at, gate.latch! + beckonTime + 1.6)
     const creek: Take = { act: 2, start: nextCut(gate)!.at + .6 }
     const jump = creek.start + driftTime + wait
     assert.equal(input(creek, creek.start + driftTime - .01), undefined)
@@ -58,7 +85,8 @@ test('mix stays inside a 6 dB range including instant cues and a late pickup', (
     for (let start = 0; start < (scoop + 4) * sampleRate; start += window) {
       let sum = 0
       for (let i = start; i < start + window; i++) {
-        const v = score.bed[i % score.bed.length] + (score.jump[i - jump * sampleRate] ?? 0)
+        const v = score.bed[i % score.bed.length] + score.stream[i % score.stream.length]
+          + (score.jump[i - jump * sampleRate] ?? 0)
           + (score.scoop[i - scoop * sampleRate] ?? 0) + (score.ticks[i - driftTime * sampleRate] ?? 0)
         sum += v * v
         assert.ok(Math.abs(v) < .95)

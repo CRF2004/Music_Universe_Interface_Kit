@@ -1,5 +1,5 @@
 import type { Art } from './paint'
-import { beckonTime, chaseTime, clamp, hangTime, launchTime, latchTime, smooth, type Take } from './timeline'
+import { beckonTime, clamp, gateHeight, hangTime, launchTime, smooth, type Take } from './timeline'
 
 type Ctx = CanvasRenderingContext2D
 const { sin, cos, PI } = Math
@@ -22,23 +22,23 @@ function stroke(c: Ctx, path: string, ink: string, width = 1) {
   c.stroke(new Path2D(path))
 }
 
-function dust(c: Ctx, t: number, sky: boolean) {
+function dust(c: Ctx, t: number, sky: boolean, energy: number) {
   c.save()
   c.globalCompositeOperation = 'lighter'
   for (let i = 0; i < (sky ? 92 : 26); i++) {
     const a = i * 7 + t * .55
     const x = (sky ? 30 + i * 167 % 900 : 50 + i * 103 % 420) + 20 * sin(a)
     const y = (sky ? 40 + i * 71 % 460 : 240 + i * 49 % 135) + 10 * cos(a * 1.35)
-    c.globalAlpha = (.5 + .5 * sin(i + t * 1.4)) ** 2
+    c.globalAlpha = (.68 + .32 * energy) * (.5 + .5 * sin(i + t * 1.4)) ** 2
     glow(c, x, y, 7, 7, sky ? '#ffb95277' : '#c3ef6888')
     glow(c, x, y, 1.7, 1.7, '#fff8aa')
   }
   c.restore()
 }
 
-export function planet(c: Ctx, art: Art, t: number) {
-  c.drawImage(art.planet, -5, -3 + 3 * sin(t), 970, 546)
-  dust(c, t, true)
+export function planet(c: Ctx, art: Art, t: number, energy: number) {
+  c.drawImage(art.planet, 0, 0, 960, 540)
+  dust(c, t, true, energy)
 }
 
 function cel(c: Ctx, img: HTMLImageElement, x: number, floor: number, h: number, pivot: number, t: number) {
@@ -49,68 +49,54 @@ function cel(c: Ctx, img: HTMLImageElement, x: number, floor: number, h: number,
   c.drawImage(img, x - pivot * w, floor - height, w, height)
 }
 
-function sluice(c: Ctx, progress: number, t: number, locked: boolean) {
+// Soft broken reflections shared by the falling water and the wake.
+function wash(c: Ctx, x: number, y: number, radius: number, t: number, strength: number) {
   c.save()
-  // Occlude the left edge with the existing masonry, and the top with the lintel.
-  c.clip(new Path2D('M176 230 L254 235 V421 L196 407 L186 346 L176 344Z'))
-  c.transform(1, .12, 0, 1, 175, 312 - 79 * progress)
-  const stain = c.createLinearGradient(0, 0, 79, 0)
-  stain.addColorStop(0, '#423024')
-  stain.addColorStop(.33, '#97643b')
-  stain.addColorStop(.8, '#765034')
-  stain.addColorStop(1, '#39281e')
-  for (let i = 0; i < 5; i++) {
-    const y = i * 19
-    c.fillStyle = stain
-    c.fillRect(0, y, 80, 19)
-    stroke(c, 'M0 ' + y + 'h80', '#302323', 2)
-    stroke(c, 'M0 ' + (y + 1) + 'h80', '#ffd69699')
+  c.globalCompositeOperation = 'screen'
+  for (let i = 0; i < 3; i++) {
+    const u = (t * .55 + i / 3) % 1
+    c.globalAlpha = strength * (1 - u) * smooth(u * 6)
     for (let j = 0; j < 6; j++) {
-      const x = (i * 9 + j * 23) % 65
-      stroke(c, 'M' + x + ' ' + (y + 3 + j * 2.4) + 'q14 -2 35 1', j % 2 ? '#351f1890' : '#ffc9815c', .65)
-    }
-  }
-  for (const x of [15, 63]) {
-    c.fillStyle = '#3c3330'
-    c.fillRect(x, 3, 6, 90)
-    for (let i = 0; i < 5; i++) {
-      c.fillStyle = '#bc956b'
-      c.fillRect(x + 2, 8 + i * 19, 2, 2)
+      const a = j * 1.05 + i
+      const r = radius * (.4 + u)
+      glow(c, x + r * (.45 * u + cos(a)), y + r * .19 * sin(a),
+        r * .52, 1 + r * .06, j % 2 ? '#ffe7b097' : '#b1e2dbad')
     }
   }
   c.restore()
-  if (!locked) {
-    glow(c, 217, 358 - 79 * progress, 68, 72, '#ffbf4da1')
+}
+
+const slot = new Path2D('M176 230 L254 235 V422 L199 413 L186 346 L176 344Z')
+const spill = new Path2D('M176 310 H254 V392 C251 416 263 412 272 402 L323 391 V485 H203 L186 346 H176Z')
+function sluice(c: Ctx, art: Art, progress: number, t: number, locked: boolean, energy: number) {
+  const rise = 79 * progress
+  if (progress > 0) {
     c.save()
-    c.translate(217, 364 - 79 * progress + 2 * sin(4 * t))
+    c.clip(spill)
+    // Hide the head of the sheet behind the moving board. Keep the foam planted.
+    for (let i = 0; i < 2; i++) {
+      const u = (t * .85 + i * .5) % 1
+      const weight = .12 + .76 * sin(PI * u) ** 2
+      const h = 60 + rise
+      c.globalAlpha = progress * weight * (.74 + .04 * sin(t * 2.1) + .09 * energy)
+      c.drawImage(art.falls, 157 + 2 * i, 469 - h + 6 * u, 157, h)
+    }
+    c.restore()
+    wash(c, 249, 453, 66, t, progress * (.65 + .22 * energy))
+  }
+  c.save()
+  c.clip(slot)
+  c.drawImage(art.gate, 171, 312 - rise, 88, 111)
+  glow(c, 176, 361 - rise, 24, 93, '#291c1bac')
+  glow(c, 255, 363 - rise, 19, 95, '#291c1bac')
+  c.restore()
+  if (!locked) {
+    c.save()
+    c.translate(217, 364 - rise + 2 * sin(4 * t))
+    glow(c, 0, 0, 31, 38, '#452915a0')
     stroke(c, 'M-7 1 L0 -6 L7 1 M-7 8 L0 1 L7 8', '#fff4bf', 1.8)
     c.restore()
   }
-  if (!progress) return
-  c.save()
-  c.globalAlpha = progress
-  const water = c.createLinearGradient(220, 410 - 79 * progress, 215, 446)
-  water.addColorStop(0, '#304150ce')
-  water.addColorStop(.68, '#a4e5e88c')
-  water.addColorStop(1, '#ffefd180')
-  c.fillStyle = water
-  c.fill(new Path2D('M196 ' + (407 - 79 * progress) + 'l57 9 Q251 422 288 439 L212 457 Q197 414 196 407Z'))
-  for (let i = 0; i < 38; i++) {
-    const u = i / 38, v = (t * 2 + i * .41) % 1
-    const x = 198 + 54 * u + (12 + 20 * u) * v ** 4
-    const y = 409 + 9 * u - progress * 79 * (1 - v) + (32 - 20 * u) * v
-    stroke(c, 'M' + x + ' ' + y + 'q0 5 ' + (v ** 3 * 7) + ' 9', '#fff9e960', .65)
-    glow(c, 210 + 77 * u, 453 - 15 * u + 4 * sin(5 * i + t * 6), 6, 3, '#fffee699')
-  }
-  for (let i = 0; i < 5; i++) {
-    const u = (t * .43 + i * .2) % 1
-    c.globalAlpha = progress * (1 - u) * .7
-    c.strokeStyle = '#ffefce'
-    c.beginPath()
-    c.ellipse(251 + 143 * u, 446 + 18 * u, 35 + 100 * u, 8 + 27 * u, -.1, -1.6, 2.3)
-    c.stroke()
-  }
-  c.restore()
 }
 
 // Keep the legs planted. Separate the arms along the dress and knee contours
@@ -169,18 +155,23 @@ function trace(u: number, axis: number) {
   return b + .5 * t * (d - a + t * (2*a - 5*b + 4*d - e + t * (3*b - a - 3*d + e)))
 }
 
-export function bridge(c: Ctx, art: Art, take: Take, now: number, t: number) {
+export function bridge(c: Ctx, art: Art, take: Take, now: number, t: number, energy: number) {
   c.drawImage(art.bridge, 0, 0, 960, 540)
   const age = take.latch === undefined ? -1 : now - take.latch
-  const progress = take.press === undefined ? 0 : clamp((now - take.press) / latchTime)
-  sluice(c, progress, t, age >= 0)
-  glow(c, 834, 136, 69, 77, '#ffc14d50')
+  sluice(c, art, gateHeight(take, now), t, age >= 0, energy)
+  c.save()
+  c.globalAlpha = .6 + .4 * energy
+  glow(c, 834, 136, 69, 77, '#ffc14d80')
+  for (let i = 0; i < 22; i++) {
+    glow(c, 495 + i * 37 % 121, 380 + i * 13 % 38 + sin(t + i), 10, 1.4, '#ffe0a96b')
+  }
+  c.restore()
   if (age < launchTime - .8) {
     cel(c, art.cradle, 644, 448, 176, .53, t)
     return
   }
   const away = age - launchTime
-  const u = clamp(away / (chaseTime - launchTime))
+  const u = clamp(away / (beckonTime - launchTime))
   const launch = smooth((away + .8) / .8)
   const x = trace(u, 0) + 43 * (1 - launch)
   const y = trace(u, 1) - 94 * (1 - launch) + sin(t * 3) * .7
@@ -212,14 +203,7 @@ export function bridge(c: Ctx, art: Art, take: Take, now: number, t: number) {
     c.globalAlpha = .34
     c.drawImage(art.boat, -18, -18, 36, 20)
     c.restore()
-    for (let i = 0; i < 3; i++) {
-      const v = (i / 3 + t * .82) % 1
-      c.globalAlpha = .85 * (1 - v)
-      c.strokeStyle = '#fff0c6'
-      c.beginPath()
-      c.ellipse(v * 12 * cos(2 * PI * u), 1 + 9 * v, 16 + 13 * v, 2 + 4 * v, 0, 0, PI)
-      c.stroke()
-    }
+    wash(c, 0, 2, 19, t, .84)
   }
   c.globalAlpha = 1
   c.rotate(.045 * sin(3 * t))
@@ -275,14 +259,17 @@ function bell(c: Ctx, angle: number, tail: number, paperSpread?: number) {
   c.restore()
 }
 
-export function porch(c: Ctx, art: Art, take: Take, now: number, t: number, reduced: boolean) {
+export function porch(c: Ctx, art: Art, take: Take, now: number, t: number, reduced: boolean, energy: number) {
   c.drawImage(art.porch, 0, 0, 960, 540)
-  dust(c, t, false)
-  glow(c, 875, 167, 98 + 10 * sin(t), 105, '#ffaa4659')
+  dust(c, t, false, energy)
+  c.save()
+  c.globalAlpha = .57 + .43 * energy
+  glow(c, 875, 167, 98 + 10 * sin(t), 105, '#ffaa4685')
   for (let i = 0; i < 45; i++) {
     const x = 100 + i * 67 % 300
     glow(c, x, 415 - x * .17 + 8 * sin(i) + sin(t + i), 11, .9, '#9ae4fb55')
   }
+  c.restore()
   const age = take.hang === undefined ? -1 : now - take.hang
   const ring = take.ring === undefined ? -1 : now - take.ring
   if (age < 0) cel(c, art.scoop, 464, 524, 223, .53, t)
@@ -305,8 +292,15 @@ export function porch(c: Ctx, art: Art, take: Take, now: number, t: number, redu
   c.restore()
 }
 
-export function desk(c: Ctx, art: Art, t: number) {
+export function desk(c: Ctx, art: Art, t: number, energy: number) {
   c.drawImage(art.desk, 0, 0, 960, 540)
+  c.save()
+  c.globalAlpha = .45 + .55 * energy
+  glow(c, 480, 90, 110, 134, '#ffdb8777')
+  for (let i = 0; i < 16; i++) {
+    glow(c, 321 + i * 67 % 323 + 5 * sin(t + i), 50 + i * 37 % 161 + 7 * cos(t + i), 2, 2, '#fff8c4')
+  }
+  c.restore()
   c.translate(480, -4)
   c.scale(1.43, 1.43)
   bell(c, .09 * sin(t * 2.25) + .032 * sin(t * 3), .14 * sin(t * 3.5 - .8), 1)

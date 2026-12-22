@@ -34,6 +34,9 @@ try {
     }
     await page.setViewportSize({width: 800, height: 720})
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    // Resizing the home canvas can start a fresh model/audio load. Finish
+    // those requests before navigating, so Edge doesn't abort them on unload.
+    await page.waitForLoadState('networkidle')
     for (const [i, shot] of ['sluice', 'drift', 'hook'].entries()) {
       await page.goto(server.resolvedUrls.local[0] + '?play=starfall-25d&act=' + (i+1))
       await page.locator('[data-stage=title]').waitFor()
@@ -43,6 +46,7 @@ try {
       await page.keyboard.press('Enter')
       await page.locator('[data-stage=' + shot + ']').waitFor()
       assert.equal((await page.locator('.film').boundingBox()).height, 450)
+      assert.equal(await page.locator('.film .controls').evaluate(el => el.style.transform), 'scale(1)')
       console.log('alias', i+1, shot)
     }
     assert.deepEqual(errors, [])
@@ -53,8 +57,15 @@ try {
     await page.addInitScript(() => {
       const {start} = AudioBufferSourceNode.prototype
       const connect = AudioNode.prototype.connect
-      window.stats = { starts: [], levels: [] }
+      window.stats = { starts: [], levels: [], cutoffs: [], energies: [] }
+      const read = AnalyserNode.prototype.getFloatTimeDomainData
+      AnalyserNode.prototype.getFloatTimeDomainData = function(samples) {
+        read.call(this, samples)
+        if (window.filter) window.stats.cutoffs.push(window.filter.frequency.value)
+        window.stats.energies.push(samples.reduce((s,v) => s + v*v, 0) / samples.length)
+      }
       AudioNode.prototype.connect = function(to, ...args) {
+        if (this instanceof BiquadFilterNode && this.type === 'lowpass') window.filter = this
         if (to === this.context.destination) {
           const tap = this.context.createScriptProcessor(4096, 1, 1)
           let sum = 0, n = 0
@@ -111,8 +122,10 @@ try {
       assert.equal(await page.locator('.film').getAttribute('data-stage'), phase)
     }
     const start = Date.now()
+    await wait(1600)
     await snap('00_planet')
-    await wait(3500)
+    await wait(1900)
+    assert.equal(await page.evaluate(() => window.stats.starts.some(([d]) => d > 100)), false)
     await page.keyboard.press('Enter')
     await stage('sluice')
     await snap('01_act1_sluice')
@@ -120,15 +133,21 @@ try {
     await wait(1200)
     await miss('sluice')
     await wait(3500)
+    await snap('01_sluice_closed_closeup')
+    assert.ok(Math.abs(await page.evaluate(() => window.filter.frequency.value) - 420) < 1)
+    const gateStart = await page.evaluate(() => window.stats.cutoffs.length)
     await page.mouse.move(287, 466)
     await page.mouse.down()
     await stage('stream')
     await page.mouse.up()
-    await wait(2680)
+    await wait(1400)
+    await snap('02_sluice_open_waterfall')
+    assert.ok(await page.evaluate(() => window.filter.frequency.value) > 17995)
+    await wait(720)
     await snap('release')
     await wait(1100)
     await snap('afloat')
-    await wait(10500)
+    await wait(2030)
     await snap('arch')
     await stage('chase')
     await snap('beckoning')
@@ -138,7 +157,9 @@ try {
     await click(558, 350)
     await stage('land')
     await miss('land')
-    await wait(4800)
+    await wait(1200)
+    await snap('03_act2_poetry_camera')
+    await wait(3600)
     await click(574, 389)
     await stage('scoop')
     await wait(550)
@@ -164,7 +185,8 @@ try {
     await stage('wave')
     await snap('goodbye')
     await stage('end')
-    await snap('04_epilogue_desk')
+    await wait(1500)
+    await snap('04_epilogue_poetry_chime')
     console.log('Reading lap seconds', (Date.now() - start)/1000)
     const windowCrop = () => page.screenshot({clip: {x:550,y:0,width:180,height:280}})
     const a = await windowCrop()
@@ -187,13 +209,24 @@ try {
       await page.keyboard.press('Space')
     }
     await stage('end')
-    const {levels, starts} = await page.evaluate(() => window.stats)
-    const rms = levels.slice(3)
+    const {levels, starts, cutoffs, energies} = await page.evaluate(() => window.stats)
+    const first = starts.find(([duration]) => duration > 100)
+    assert.ok(first, 'decoded performance starts at entry')
+    const rms = levels.slice(Math.ceil(first[1] * 10) + 3)
     const maxDelta = Math.max(...rms.slice(1).map((v,i) => Math.abs(v-rms[i])))
     console.log('Edge', browser.version(), 'new requests', requests.slice(count), 'errors', errors,
       'audio starts', starts, 'RMS windows', rms.length, 'max step dB', maxDelta)
-    assert.ok(rms.length > 1300 && maxDelta < 20)
+    console.log('Analyser samples', energies.length, 'peak power', Math.max(...energies))
+    assert.ok(cutoffs.some(hz => Math.abs(hz - 420) < 1))
+    assert.ok(cutoffs.slice(gateStart).some(hz => hz > 1000 && hz < 10000))
+    assert.ok(cutoffs.some(hz => hz > 17995))
+    assert.ok(Math.max(...energies) > .0001)
+    assert.ok(rms.length > 900 && maxDelta < 20)
+    assert.equal(starts.filter(([duration]) => duration > 100).length, 3)
     assert.equal(starts.filter(([duration]) => duration === 24).length, 6)
+    for (const [duration, scheduled, now] of starts) {
+      if ([7, 8, 9].includes(duration)) assert.ok(scheduled <= now, 'action audio has no added delay')
+    }
     assert.deepEqual(errors, [])
     assert.equal(requests.length, count)
   }
