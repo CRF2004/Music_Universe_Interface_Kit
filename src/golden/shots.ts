@@ -173,21 +173,12 @@ export function bridge(c: Ctx, art: Art, take: Take, now: number, t: number, ene
   const away = age - launchTime
   const u = clamp(away / (beckonTime - launchTime))
   const launch = smooth((away + .8) / .8)
-  const x = trace(u, 0) + 43 * (1 - launch)
-  const y = trace(u, 1) - 94 * (1 - launch) + sin(t * 3) * .7
+  const x = trace(u, 0) + 31 * (1 - launch)
+  const y = trace(u, 1) - 30 * (1 - launch) + sin(t * 3) * .7
   const size = 1 - .78 * u
   function child() {
     if (age >= beckonTime) {
       cel(c, art.beckon, 679, 448, 275, .48, t)
-    } else if (away < .8) {
-      glow(c, 644, 444, 59, 10, '#291e1a9c')
-      c.save()
-      c.translate(644, 448)
-      c.scale(2.35, 2.35)
-      const back = smooth(away / .8)
-      reachForBoat(c, art.dip, (x - 644) / 2.35 + 15 * back, (y - 448) / 2.35 - 8 * back,
-        1 - launch, launch * (1 - back))
-      c.restore()
     } else {
       cel(c, art.dip, 650, 448, 169, .56, t)
     }

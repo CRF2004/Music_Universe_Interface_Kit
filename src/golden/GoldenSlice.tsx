@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { loadArt, paint } from './paint'
 import { openScore, renderScore } from './score'
-import { fadeTime, gateHeight, initialAct, input, nextCut, phaseAt, smooth, updateGate, type Act, type Cut, type Phase, type Take } from './timeline'
+import { endCardDelay, fadeTime, gateHeight, initialAct, input, latchCueTime, nextCut, phaseAt, smooth, updateGate, type Act, type Cut, type Phase, type Take } from './timeline'
 import { findRuntimeAsset, loadRuntimeAssetManifest, resolveRuntimeAssetUrl } from '../assets/runtimeAssetManifest'
 import './golden.css'
 
@@ -58,6 +58,8 @@ const targets: Partial<Record<View, number[][]>> = {
 
 export default function GoldenSlice() {
   const [view, show] = useState<View>('loading')
+  const [latchCue, setLatchCue] = useState(false)
+  const [endReady, setEndReady] = useState(false)
   const [muted, mute] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<HTMLDivElement>(null)
@@ -108,6 +110,8 @@ export default function GoldenSlice() {
       const titleStart = performance.now()
       let endStart = 0
       let previous: View = 'loading'
+      let previousLatchCue = false
+      let previousEndReady = false
       const gate = (released: boolean) => {
         if (typeof shot === 'string' || shot.act !== 1) return
         if (updateGate(shot, sound.ctx.currentTime, released)) sound.cue('latch', sound.ctx.currentTime)
@@ -133,6 +137,17 @@ export default function GoldenSlice() {
           if (lines[phase]) sound.cue('ticks', now)
           previous = phase
           show(phase)
+        }
+        const showLatchCue = phase === 'stream' && typeof shot !== 'string' && shot.act === 1
+          && shot.latch !== undefined && now - shot.latch < latchCueTime
+        if (previousLatchCue !== showLatchCue) {
+          previousLatchCue = showLatchCue
+          setLatchCue(showLatchCue)
+        }
+        const showEndCard = phase === 'end' && now - endStart >= endCardDelay
+        if (previousEndReady !== showEndCard) {
+          previousEndReady = showEndCard
+          setEndReady(showEndCard)
         }
         const time = shot === 'title' ? (performance.now() - titleStart) / 1000 : shot === 'end' ? now - endStart : now
         const energy = reduced.matches ? 0 : sound.energy()
@@ -174,13 +189,13 @@ export default function GoldenSlice() {
     }
   }, [])
 
-  useEffect(() => { action.current?.focus({ preventScroll: true }) }, [view])
-  const prompt = prompts[view]
+  useEffect(() => { action.current?.focus({ preventScroll: true }) }, [view, endReady])
+  const prompt = latchCue && view === 'stream' ? '木栓已扣稳，可以松手了' : prompts[view]
   const line = lines[view]
   const poem = poemFor(view)
   return (
     <main className="golden">
-      <div className="film" data-stage={view}>
+      <div className="film" data-stage={view} data-end-ready={view === 'end' && endReady ? 'true' : undefined}>
         <canvas ref={canvas} width={1920} height={1080} aria-hidden />
         {poem && <aside key={poem} className={'thought ' + poem} aria-label="我的独白">
           <span>{poems[poem][0]}</span>
@@ -188,7 +203,7 @@ export default function GoldenSlice() {
         </aside>}
         {view === 'loading' && <span className="hint">正在铺开画卷…</span>}
         {view === 'retry' && <button className="hint" ref={action} onClick={() => location.reload()}>加载失败，点击重试</button>}
-        {(view === 'title' || view === 'end') && <div className="card">
+        {(view === 'title' || (view === 'end' && endReady)) && <div className="card">
           <h1>星落满溪</h1>
           <button ref={action} onClick={() => advance.current(view === 'end' ? 1 : undefined)}>
             {view === 'title' ? '进入这个下午' : '再陪她走一遍这个下午'}

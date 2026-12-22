@@ -81,19 +81,21 @@
   gap: .8cqw;
   justify-items: start;
   z-index: 2;
+  animation: thought-in 1.1s ease both;
 }
 .film[data-stage=end] .card h1 {
   font-size: 3.4cqw;
   text-shadow: 0 2px 14px rgba(14, 10, 18, 0.96), 0 1px 4px rgba(14, 10, 18, 0.92);
 }
 .film[data-stage=end] .card button { font-size: max(12px,1.36cqw) }
-.film[data-stage=end]::before {
+.film[data-stage=end][data-end-ready=true]::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(ellipse 46% 52% at 14% 92%, rgba(16, 12, 18, 0.88), rgba(22, 16, 22, 0.56) 54%, transparent 100%);
+  animation: scrim-in 1.1s ease both;
 }
 .film .caption, .film > .hint {
   position: absolute;
@@ -162,8 +164,14 @@
   from { opacity: 0; transform: translateY(.5em) }
   to { opacity: 1; transform: none }
 }
+@keyframes scrim-in {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
 @media (prefers-reduced-motion: reduce) {
-  .film .thought { animation: none }
+  .film .thought,
+  .film[data-stage=end] .card,
+  .film[data-stage=end][data-end-ready=true]::before { animation: none }
 }
 .film .target:focus-visible { outline: none }
 .film .target:focus-visible:first-of-type::after {

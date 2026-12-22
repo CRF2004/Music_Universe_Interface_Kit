@@ -19,8 +19,10 @@ export type Take = {
 export type Phase = 'title' | 'sluice' | 'stream' | 'chase' | 'drift' | 'wait' | 'jump' | 'land'
   | 'pickup' | 'scoop' | 'hook' | 'unfold' | 'chime' | 'listen' | 'wave' | 'end' | 'transition'
 export const latchTime = 1.1
+export const latchCueTime = 1.8
 export const launchTime = 2.8
 export const beckonTime = launchTime + 4.8
+export const endCardDelay = 1.8
 export const driftTime = 6.5
 export const landingTime = .52
 export const dropTime = .34
