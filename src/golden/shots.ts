@@ -66,8 +66,28 @@ function wash(c: Ctx, x: number, y: number, radius: number, t: number, strength:
   c.restore()
 }
 
-const slot = new Path2D('M176 230 L254 235 V422 L199 413 L186 346 L176 344Z')
+const slot = new Path2D('M176 232 L254 236 V422 L199 413 L186 346 L176 344Z')
 const spill = new Path2D('M176 310 H254 V392 C251 416 263 412 272 402 L323 391 V485 H203 L186 346 H176Z')
+
+// The painted bottom slopes more steeply than the top. Shorten each column
+// toward the thick edge once, before the camera scales the whole board.
+const boards = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
+function fittedBoard(image: HTMLImageElement) {
+  const cached = boards.get(image)
+  if (cached) return cached
+  const board = document.createElement('canvas')
+  board.width = image.width
+  board.height = image.height
+  const ctx = board.getContext('2d')
+  if (!ctx) throw new Error('Cannot draw sluice board')
+  for (let x = 0; x < board.width; x++) {
+    const height = board.height * (1 - .052 * x / board.width)
+    ctx.drawImage(image, x, 0, 1, board.height, x, 0, 1, height)
+  }
+  boards.set(image, board)
+  return board
+}
+
 function sluice(c: Ctx, art: Art, progress: number, t: number, locked: boolean, energy: number) {
   const rise = 79 * progress
   if (progress > 0) {
@@ -86,7 +106,11 @@ function sluice(c: Ctx, art: Art, progress: number, t: number, locked: boolean, 
   }
   c.save()
   c.clip(slot)
-  c.drawImage(art.gate, 171, 312 - rise, 88, 111)
+  // Mirror the thick edge to the left and align the planks with the beam.
+  c.save()
+  c.transform(-1, -.16, 0, 1, 255, 319 - rise)
+  c.drawImage(fittedBoard(art.gate), 0, 0, 80, 108)
+  c.restore()
   glow(c, 176, 361 - rise, 24, 93, '#291c1bac')
   glow(c, 255, 363 - rise, 19, 95, '#291c1bac')
   c.restore()
